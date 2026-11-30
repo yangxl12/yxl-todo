@@ -3,7 +3,6 @@ import { useRef, useState } from 'react'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Modal'
-import { DOMAINS } from '../../lib/domains'
 import type { DomainKey, Goal } from '../../lib/types'
 import { toDateKey, addDays, formatDueDate } from '../../lib/date'
 import { cx } from '../../lib/utils'
@@ -32,9 +31,9 @@ export function GoalEditorSheet({
   // blank draft) is already in state before the dialog takes focus.
   const [title, setTitle] = useState(mode === 'edit' && goal ? goal.title : '')
   const [why, setWhy] = useState(mode === 'edit' && goal ? goal.why : '')
-  const [domain, setDomain] = useState<DomainKey>(
-    mode === 'edit' && goal ? goal.domain : initialDomain,
-  )
+  // The category is no longer something people pick here; it keeps whatever
+  // the goal already had, or follows the filter it was created from.
+  const domain: DomainKey = mode === 'edit' && goal ? goal.domain : initialDomain
   const [dueDate, setDueDate] = useState<string | null>(
     mode === 'edit' && goal ? goal.dueDate : null,
   )
@@ -111,24 +110,6 @@ export function GoalEditorSheet({
           maxLength={120}
         />
         {error ? <p className="field-error">{error}</p> : null}
-      </div>
-
-      <div className="form-field">
-        <span className="field-label">属于哪一类</span>
-        <div className="domain-picker" role="group" aria-label="目标分类">
-          {DOMAINS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={domain === item.key}
-              className={cx('domain-option', `domain-${item.key}`, domain === item.key && 'is-selected')}
-              onClick={() => setDomain(item.key)}
-            >
-              <span className="domain-option-dot" />
-              {item.label}
-            </button>
-          ))}
-        </div>
       </div>
 
       <div className="form-field">

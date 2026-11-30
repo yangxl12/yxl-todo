@@ -2,7 +2,7 @@ import { useCalendarDay } from '../../lib/calendarDay'
 import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Button, IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
-import { DOMAIN_MAP, PRIORITY_LABEL } from '../../lib/domains'
+import { PRIORITY_LABEL } from '../../lib/domains'
 import { formatDueDate, getDueTone } from '../../lib/date'
 import type { Goal, Task } from '../../lib/types'
 import { cx } from '../../lib/utils'
@@ -104,11 +104,12 @@ export const GoalCard = memo(function GoalCard({
   // finger; ordering ignores `done` for the same reason.
   const orderedTasks = expanded ? orderTasks(goal.tasks) : EMPTY_TASKS
 
-  const domain = DOMAIN_MAP[goal.domain]
   const today = useCalendarDay()
   const tone = getDueTone(goal.dueDate, complete, today)
   const tasksId = `goal-tasks-${goal.id}`
-  const percent = Math.round(progress * 100)
+  // Step count and due date are only worth a row once there is something to
+  // report; a fresh goal keeps the card quiet and leans on the first-step CTA.
+  const showMeter = total > 0 || Boolean(goal.dueDate) || expanded
 
   const handleToggleExpanded = useCallback(() => onToggleExpanded(goal.id), [goal.id, onToggleExpanded])
   const handleEdit = useCallback(() => onEdit(goal), [goal, onEdit])
@@ -178,39 +179,34 @@ export const GoalCard = memo(function GoalCard({
           }
         }}
       >
-        <div className="goal-topline">
-          <span className={cx('domain-tag', `domain-${goal.domain}`)}>
-            <span className="domain-dot" />
-            {domain.label}
-          </span>
-          {goal.dueDate ? (
-            <span className={cx('goal-due', tone && `due-${tone}`)}>
-              <Icon name="calendar" size={12} />
-              {formatDueDate(goal.dueDate, today)}
-            </span>
-          ) : null}
-          {complete ? (
-            <span className="achieved-stamp" aria-label="目标已达成">
-              成
-            </span>
-          ) : null}
-        </div>
-
         <h3 className="goal-title">{goal.title}</h3>
         {goal.why ? <p className="goal-why">{goal.why}</p> : null}
 
-        <div className="goal-progress-row">
-          <span className="goal-progress-numbers">
-            {doneCount} / {total} 步
-          </span>
-          <span className="goal-bar" aria-hidden="true">
-            <span style={{ transform: `scaleX(${progress})` }} />
-          </span>
-          <span className="goal-percent">{percent}%</span>
-          <span className={expanded ? 'goal-chevron is-open' : 'goal-chevron'} aria-hidden="true">
-            <Icon name="chevronDown" size={16} />
-          </span>
-        </div>
+        {showMeter ? (
+          <div className="goal-meter">
+            {total ? (
+              <>
+                <span className="goal-progress-numbers">
+                  {doneCount}/{total} 步
+                </span>
+                {/* An empty track reads as a rule under the title, so it only
+                    appears once there is something to fill it. */}
+                <span className={cx('goal-bar', progress <= 0 && 'is-idle')} aria-hidden="true">
+                  <span style={{ transform: `scaleX(${progress})` }} />
+                </span>
+              </>
+            ) : null}
+            {goal.dueDate ? (
+              <span className={cx('goal-due', tone && `due-${tone}`)}>
+                <Icon name="calendar" size={12} />
+                {formatDueDate(goal.dueDate, today)}
+              </span>
+            ) : null}
+            <span className={expanded ? 'goal-chevron is-open' : 'goal-chevron'} aria-hidden="true">
+              <Icon name="chevronDown" size={16} />
+            </span>
+          </div>
+        ) : null}
       </div>
 
       {expanded ? (
