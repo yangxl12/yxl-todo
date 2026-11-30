@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { IDEA_SORTS } from '../../lib/domains'
 import { useApp } from '../../lib/store'
+import { collectTags } from '../../lib/tags'
 import { useTopbarSlot } from '../../lib/topbar'
 import { useTrashAction } from '../../lib/useTrashAction'
 import type { Idea, IdeaSort } from '../../lib/types'
@@ -16,7 +17,22 @@ import { IdeaSheet } from './IdeaSheet'
 
 const PAGE_SIZE = 30
 
-type IdeaSheetState = { mode: 'create' } | { mode: 'edit'; ideaId: string; idea: Idea } | null
+interface StreamMemory {
+  query: string
+  searchOpen: boolean
+  activeTag: string | null
+  visibleCount: number
+}
+
+// Opening a thought swaps this view for its page. The search that found the
+// thought, the tag that narrowed the stream and how far it had been unfolded
+// are still the reader's context, so they come back with the list.
+let streamMemory: StreamMemory = {
+  query: '',
+  searchOpen: false,
+  activeTag: null,
+  visibleCount: PAGE_SIZE,
+}
 
 function normalizeSearch(value: string): string {
   return value.trim().toLocaleLowerCase('zh-CN')
@@ -35,16 +51,19 @@ function ideaSearchBlob(idea: Idea): string {
   return blob
 }
 
-export function IdeasView() {
+interface IdeasViewProps {
+  onOpenIdea: (id: string) => void
+}
+
+export function IdeasView({ onOpenIdea }: IdeasViewProps) {
   const { data, dispatch } = useApp()
   const topbarSlot = useTopbarSlot()
-  const [query, setQuery] = useState('')
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [activeTag, setActiveTag] = useState<string | null>(null)
+  const [query, setQuery] = useState(() => streamMemory.query)
+  const [searchOpen, setSearchOpen] = useState(() => streamMemory.searchOpen)
+  const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
   const [sortOpen, setSortOpen] = useState(false)
-  const [sheet, setSheet] = useState<IdeaSheetState>(null)
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const [composerOpen, setComposerOpen] = useState(false)
+  const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   // A blur can fold an empty search away just before the toolbar button's
@@ -52,17 +71,10 @@ export function IdeasView() {
   // so the button closes instead of immediately reopening it.
   const searchOpenRef = useRef(searchOpen)
   const searchPressedOpenRef = useRef(false)
+  const focusSearchRef = useRef(false)
   searchOpenRef.current = searchOpen
 
-  const allTags = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const idea of data.ideas) {
-      for (const tag of idea.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
-      .map(([tag]) => tag)
-  }, [data.ideas])
+  const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
 
   const filteredIdeas = useMemo(() => {
     const needle = normalizeSearch(query)
@@ -88,9 +100,28 @@ export function IdeasView() {
     return copy
   }, [data.prefs.ideaSort, filteredIdeas])
 
+  // Restored filters keep their own place in the stream; only a real change
+  // starts the list over at the first page.
+  const filtersReady = useRef(false)
   useEffect(() => {
+    if (!filtersReady.current) {
+      filtersReady.current = true
+      return
+    }
     setVisibleCount(PAGE_SIZE)
   }, [query, activeTag, data.prefs.ideaSort])
+
+  useEffect(() => {
+    streamMemory = { query, searchOpen, activeTag, visibleCount }
+  }, [query, searchOpen, activeTag, visibleCount])
+
+  // Restoring a search must not steal focus (or raise a phone keyboard) on
+  // the way back from a thought; only a press on the search button may.
+  useEffect(() => {
+    if (!searchOpen || !focusSearchRef.current) return
+    focusSearchRef.current = false
+    searchInputRef.current?.focus()
+  }, [searchOpen])
 
   useEffect(() => {
     if (activeTag && !allTags.includes(activeTag)) setActiveTag(null)
@@ -102,32 +133,16 @@ export function IdeasView() {
     return () => window.clearTimeout(timer)
   }, [lastAddedId])
 
-  const activeIdea =
-    sheet?.mode === 'edit'
-      ? (data.ideas.find((idea) => idea.id === sheet.ideaId) ?? sheet.idea)
-      : null
-
   const currentSort = IDEA_SORTS.find((item) => item.value === data.prefs.ideaSort) ?? IDEA_SORTS[0]
   const shown = sortedIdeas.slice(0, visibleCount)
   const hasFilters = Boolean(query || activeTag)
 
-  const openIdea = useCallback((idea: Idea) => {
-    setSheet({ mode: 'edit', ideaId: idea.id, idea })
-    setSheetOpen(true)
-  }, [])
-
   const { showToast } = useToast()
   const moveToTrash = useTrashAction()
-  const deleteIdea = useCallback(async (idea: Idea) => {
-    const error = await moveToTrash({ kind: 'idea', id: idea.id })
-    if (!error) setSheetOpen(false)
-    return error
-  }, [moveToTrash])
-
   const deleteCard = useCallback(async (idea: Idea) => {
-    const error = await deleteIdea(idea)
+    const error = await moveToTrash({ kind: 'idea', id: idea.id })
     if (error) showToast(error, { tone: 'error' })
-  }, [deleteIdea, showToast])
+  }, [moveToTrash, showToast])
 
   const clearFilters = () => {
     setQuery('')
@@ -135,10 +150,7 @@ export function IdeasView() {
     setSearchOpen(false)
   }
 
-  const openComposer = () => {
-    setSheet({ mode: 'create' })
-    setSheetOpen(true)
-  }
+  const openComposer = () => setComposerOpen(true)
 
   const closeSearch = () => {
     setSearchOpen(false)
@@ -151,7 +163,7 @@ export function IdeasView() {
     setSearchOpen(false)
     setActiveTag(null)
     setVisibleCount(PAGE_SIZE)
-    setSheetOpen(false)
+    setComposerOpen(false)
   }
 
   return (
@@ -184,7 +196,10 @@ export function IdeasView() {
                   // The blur that this same press caused already dismissed it.
                   if (wasOpen && !searchOpen) return
                   if (searchOpen) closeSearch()
-                  else setSearchOpen(true)
+                  else {
+                    focusSearchRef.current = true
+                    setSearchOpen(true)
+                  }
                 }}
                 className={searchOpen ? 'is-active' : undefined}
               />
@@ -212,7 +227,6 @@ export function IdeasView() {
               }}
               placeholder="搜念头或标签…"
               aria-label="搜索念头或标签"
-              autoFocus
             />
             {query ? (
               <IconButton
@@ -282,7 +296,7 @@ export function IdeasView() {
                   idea={idea}
                   index={index}
                   isNew={idea.id === lastAddedId}
-                  onOpen={openIdea}
+                  onOpen={onOpenIdea}
                   onDelete={deleteCard}
                 />
               ))}
@@ -310,15 +324,11 @@ export function IdeasView() {
       <Fab label="新增念头" onClick={openComposer} />
 
       <IdeaSheet
-        key={sheet?.mode === 'edit' ? `idea-${sheet.ideaId}` : 'idea-create'}
-        open={sheetOpen}
-        mode={sheet?.mode ?? 'create'}
-        idea={activeIdea}
+        open={composerOpen}
         allTags={allTags}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => setComposerOpen(false)}
         onCreated={handleSaved}
         onReopen={openComposer}
-        onRequestDelete={deleteIdea}
       />
 
       <ChoiceSheet<IdeaSort>

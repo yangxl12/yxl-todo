@@ -9,7 +9,7 @@ interface IdeaCardProps {
   idea: Idea
   index: number
   isNew: boolean
-  onOpen: (idea: Idea) => void
+  onOpen: (ideaId: string) => void
   onDelete: (idea: Idea) => void
 }
 
@@ -66,7 +66,7 @@ export const IdeaCard = memo(function IdeaCard({
             type="button"
             className="idea-card-open"
             aria-label={`打开念头：${idea.text.slice(0, 40)}`}
-            onClick={() => onOpen(idea)}
+            onClick={() => onOpen(idea.id)}
           >
             打开
             <Icon name="arrowUpRight" size={14} />

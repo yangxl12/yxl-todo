@@ -477,25 +477,208 @@
   color: var(--vermilion);
 }
 
-/* Idea detail */
-.idea-detail-sheet .sheet-head {
+/* Idea detail — a saved thought opens as a page, not a sheet */
+.idea-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.idea-page-top {
+  display: flex;
   align-items: center;
-  padding-bottom: 5px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 13px;
 }
 
-.idea-detail-sheet .sheet-head > .icon-btn {
-  margin-top: 0;
+.idea-page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  margin-left: -4px;
+  padding: 0 9px 0 4px;
+  border-radius: 3px;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  transition: color var(--dur-fast) ease;
 }
 
-.idea-detail-head {
+.idea-page-back svg {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.idea-page-back:hover {
+  color: var(--ink);
+}
+
+.idea-page-back:hover svg {
+  transform: translateX(-2px);
+}
+
+.idea-page-hint {
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-ghost);
+}
+
+/* A shortcut hint is noise on a touch screen. */
+@media (hover: none) {
+  .idea-page-hint {
+    display: none;
+  }
+}
+
+.idea-page-paper {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(20px, 4vw, 34px) clamp(18px, 4vw, 34px) 22px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--card-solid);
+  box-shadow: var(--shadow-sm);
+}
+
+.idea-page-paper.is-pinned::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 56px;
+  height: 2px;
+  background: var(--vermilion);
+}
+
+.idea-page-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 13px;
+  gap: 4px 14px;
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
-  line-height: 1.45;
+  line-height: 1.5;
+}
+
+.idea-page-text {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: clamp(230px, 44dvh, 480px);
+  margin: 16px 0 8px;
+  padding: 2px 1px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--vermilion);
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.96;
+  letter-spacing: 0.025em;
+}
+
+.idea-page-text::placeholder {
+  color: var(--ink-faint);
+  opacity: 0.9;
+}
+
+.idea-page-text:focus {
+  outline: 0;
+}
+
+.idea-page-tags {
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.idea-page-tags .field-label {
+  margin-bottom: 9px;
+}
+
+.idea-page-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin-top: 16px;
+  color: var(--ink-ghost);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.idea-page-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.idea-page-save.is-saved svg {
+  color: var(--moss);
+}
+
+.idea-page-save.is-pending svg {
+  color: var(--brass);
+}
+
+.idea-page-save.is-warn,
+.idea-page-save.is-warn svg {
+  color: var(--vermilion);
+}
+
+.idea-page-retry {
+  color: var(--vermilion);
+  font-size: 9.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.idea-page-foot-note {
+  color: var(--vermilion);
+}
+
+/*
+ * The action bar is the page's one fixed-in-place affordance: it stays at the
+ * bottom edge while the paper scrolls, and bleeds into the page gutters so it
+ * reads as part of the page rather than a floating card.
+ */
+.idea-page-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px calc(var(--page-gutter) * -1) 0;
+  padding: 10px var(--page-gutter) calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.idea-page-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.idea-page-bar > .btn {
+  flex: 0 0 auto;
 }
 
 .idea-detail-record {
@@ -530,36 +713,6 @@
   font-size: 9.5px;
 }
 
-.idea-detail-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.idea-detail-tags {
-  margin-top: 4px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.idea-detail-tags .field-label {
-  margin-bottom: 8px;
-}
-
-.idea-detail-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: 9px;
-}
-
-.idea-detail-sub-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .detail-tool {
   display: inline-flex;
   align-items: center;
@@ -583,6 +736,15 @@
 }
 
 .detail-tool-danger:hover {
+  color: var(--vermilion);
+  background: var(--vermilion-soft);
+}
+
+.detail-tool-ai {
+  color: var(--vermilion);
+}
+
+.detail-tool-ai:hover {
   color: var(--vermilion);
   background: var(--vermilion-soft);
 }
@@ -1119,8 +1281,9 @@
     min-height: 176px;
   }
 
-  .idea-detail-body {
-    padding-top: 4px;
+  .idea-page-text {
+    font-size: 19px;
+    min-height: clamp(260px, 46dvh, 520px);
   }
 
   .ai-output {
@@ -1128,15 +1291,34 @@
   }
 }
 
+@media (max-width: 380px) {
+  /* Three tools plus 完成 share one row; icons keep the row within reach. */
+  .idea-page-tools .detail-tool span {
+    display: none;
+  }
+
+  .idea-page-tools .detail-tool {
+    width: 38px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  /* 润色 keeps its words: the icon alone asks too much of a first-time read. */
+  .idea-page-tools .detail-tool-ai {
+    width: auto;
+    padding: 0 5px;
+  }
+
+  .idea-page-tools .detail-tool-ai span {
+    display: inline;
+  }
+
+  .idea-page-hint {
+    display: none;
+  }
+}
+
 @media (max-width: 420px) {
-  .idea-detail-actions {
-    flex-wrap: wrap;
-  }
-
-  .idea-detail-actions .btn {
-    flex: 1;
-  }
-
   .ai-footer-hint {
     display: none;
   }

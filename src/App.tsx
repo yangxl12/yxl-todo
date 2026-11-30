@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Brand } from './components/Brand'
 import { IconButton } from './components/Button'
@@ -14,6 +14,7 @@ import { daysSinceEpoch, formatFullDate } from './lib/date'
 import { InstallProvider } from './lib/useInstallPrompt'
 import { TopbarSlotProvider } from './lib/topbar'
 import { cx } from './lib/utils'
+import { IdeaDetailView } from './features/ideas/IdeaDetailView'
 import { IdeasView } from './features/ideas/IdeasView'
 import { GoalsView } from './features/goals/GoalsView'
 import { FIRE_ITEMS, getDailyFireIndex } from './features/fire/fireContent'
@@ -33,7 +34,7 @@ function BootScreen() {
 function AppContent() {
   const { data, dispatch, ready, problem, flushSave } = useApp()
   const today = useCalendarDay()
-  const { tab, navigate } = useHashRoute()
+  const { tab, ideaId, navigate, openIdea, closeIdea } = useHashRoute()
   const { resolvedDark } = useTheme(data.prefs.theme)
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Page controls are rendered by each view but live in the header row, so a
@@ -51,6 +52,24 @@ function AppContent() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [tab])
+
+  // A thought page and the stream are two views of the same tab, so opening
+  // one starts at the top and 完成 puts the reader back where they left the
+  // list — including when the browser's own back gesture does the closing.
+  const listScroll = useRef(0)
+  const previousIdeaId = useRef<string | null>(null)
+  const openFromList = useCallback(
+    (id: string) => {
+      listScroll.current = window.scrollY
+      openIdea(id)
+    },
+    [openIdea],
+  )
+  useLayoutEffect(() => {
+    if (ideaId) window.scrollTo(0, 0)
+    else if (previousIdeaId.current) window.scrollTo(0, listScroll.current)
+    previousIdeaId.current = ideaId
+  }, [ideaId])
 
   const [dataEpoch, setDataEpoch] = useState(0)
   const { dismissToast } = useToast()
@@ -112,9 +131,16 @@ function AppContent() {
 
           <StorageNotice />
 
-          <main className="main-content" id="main-content" tabIndex={-1}>
-            <div className={cx('page-container', `page-${tab}`)} key={`${tab}-${dataEpoch}`}>
-              {tab === 'ideas' ? <IdeasView /> : null}
+          <main className={cx('main-content', ideaId && 'main-content-detail')} id="main-content" tabIndex={-1}>
+            <div
+              className={cx('page-container', `page-${tab}`, ideaId && 'page-idea-detail')}
+              key={ideaId ? `idea-${ideaId}` : `${tab}-${dataEpoch}`}
+            >
+              {tab === 'ideas' ? (
+                ideaId
+                  ? <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
+                  : <IdeasView onOpenIdea={openFromList} />
+              ) : null}
               {tab === 'goals' ? <GoalsView /> : null}
               {tab === 'fire' ? <FireView /> : null}
             </div>
@@ -122,7 +148,7 @@ function AppContent() {
         </div>
       </div>
 
-      <BottomNav active={tab} onNavigate={navigate} />
+      {ideaId ? null : <BottomNav active={tab} onNavigate={navigate} />}
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {needRefresh ? (

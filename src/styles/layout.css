@@ -165,6 +165,21 @@
   padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 28px);
 }
 
+/* A thought page ends in its own action bar, so the dock's clearance is not
+   needed and the bar can sit on the true bottom edge. Letting the page grow
+   through the column keeps that bar on the edge even when the text is short. */
+.main-content.main-content-detail {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.main-content-detail .page-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
 .page-container {
   width: 100%;
   max-width: calc(var(--page-max) + var(--page-gutter) * 2);
@@ -180,6 +195,11 @@
 .page-ideas,
 .page-goals {
   --page-top-trim: 10px;
+}
+
+/* 念头详情：页面以返回行为首，留白再收一点。 */
+.page-idea-detail {
+  --page-top-trim: 4px;
 }
 
 @keyframes pageArrive {
