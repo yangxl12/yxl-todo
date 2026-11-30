@@ -231,11 +231,19 @@
   opacity: 0.6;
 }
 
-.goal-edit-button {
+/* Two marks share the title's first line on the right edge: add a step, then
+   the goal's own menu. Their centres land on the same vertical line. */
+.goal-actions {
   position: absolute;
   top: var(--goal-pad-top);
   right: 8px;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.goal-actions .icon-btn {
   width: 33px;
   height: var(--goal-title-line);
   border-radius: 4px;
@@ -244,33 +252,32 @@
     background-color var(--dur-fast) ease;
 }
 
-.goal-edit-button:hover {
+.goal-actions .icon-btn:hover,
+.goal-actions .icon-btn:focus-visible {
   opacity: 1;
 }
 
 .goal-summary {
   position: relative;
   padding: var(--goal-pad-top) 15px 14px var(--goal-pad-x);
-  cursor: pointer;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-
-.goal-summary:focus-visible {
-  outline: 1px solid var(--vermilion);
-  outline-offset: -4px;
 }
 
 .goal-title {
-  /* Leaves the top-right corner to the more button, on every wrapped line. */
-  padding-right: 42px;
   font-family: var(--font-serif);
   font-size: 22px;
   font-weight: 500;
   line-height: var(--goal-title-line);
   letter-spacing: 0.035em;
   overflow-wrap: anywhere;
+}
+
+/* Only the first line gives way to the add and more buttons — wrapped lines
+   use the full width instead of carrying a permanent gutter. */
+.goal-title::before {
+  content: '';
+  float: right;
+  width: 72px;
+  height: var(--goal-title-line);
 }
 
 .goal-why {
@@ -319,16 +326,6 @@
   visibility: hidden;
 }
 
-.goal-progress-numbers {
-  flex: 0 0 auto;
-  color: var(--ink-faint);
-  font-family: var(--font-display);
-  font-size: 10.5px;
-  letter-spacing: 0.03em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .goal-due {
   display: inline-flex;
   align-items: center;
@@ -344,55 +341,10 @@
   color: var(--vermilion);
 }
 
-/* Two right-edge marks share one axis: the more button up top, the chevron
-   down here — their centres land on the same vertical line. */
-.goal-chevron {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 19px;
-  height: 19px;
-  color: var(--ink-ghost);
-}
-
-.goal-chevron svg {
-  transition: transform var(--dur-base) var(--ease-out);
-}
-
-.goal-chevron.is-open svg {
-  transform: rotate(180deg);
-}
-
+/* Steps are always in plain sight: no expand step, no enter animation — the
+   list is part of the card from the first paint. */
 .goal-tasks {
   padding: 0 var(--goal-pad-x) 15px;
-  animation: goalTasksIn var(--dur-base) var(--ease-out) both;
-}
-
-@keyframes goalTasksIn {
-  from {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.task-add-open {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 38px;
-  padding: 2px 0 2px 9px;
-  margin-top: 2px;
-  color: var(--ink-ghost);
-  transition: color var(--dur-fast) ease;
-}
-
-.task-add-open:hover,
-.task-add-open:focus-visible {
-  color: var(--vermilion);
 }
 
 .task-list {
@@ -560,6 +512,11 @@
   align-items: center;
   gap: 6px;
   margin-top: 4px;
+}
+
+/* Only a form the reader just called for slides in; the one a goal starts
+   with is simply already there. */
+.task-add.is-open {
   animation: taskAddIn var(--dur-fast) var(--ease-out) both;
 }
 
@@ -641,15 +598,6 @@
   flex: 0 0 auto;
   margin-top: 1px;
   color: var(--moss);
-}
-
-.goal-quiet-cta {
-  padding: 0 var(--goal-pad-x) 12px;
-}
-
-.goal-quiet-cta .btn {
-  color: var(--ink-faint);
-  padding-left: 0;
 }
 
 .goal-card.is-complete {
@@ -888,7 +836,7 @@
     opacity: 0.6;
   }
 
-  .goal-edit-button {
+  .goal-actions .icon-btn {
     opacity: 0.65;
   }
 }

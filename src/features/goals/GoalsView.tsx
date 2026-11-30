@@ -1,5 +1,5 @@
 import { useCalendarDay } from '../../lib/calendarDay'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '../../components/Button'
 import { ChoiceSheet } from '../../components/ChoiceSheet'
@@ -35,7 +35,6 @@ export function GoalsView() {
   const { data, dispatch, getData } = useApp()
   const { showToast } = useToast()
   const topbarSlot = useTopbarSlot()
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
   const [completedOpen, setCompletedOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
   const [domainFilter, setDomainFilter] = useState<DomainKey | null>(null)
@@ -48,7 +47,6 @@ export function GoalsView() {
   const [newGoalId, setNewGoalId] = useState<string | null>(null)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [todayOpen, setTodayOpen] = useState(false)
-  const didAutoExpand = useRef(false)
 
   const { active: sortedActive, completed: sortedCompleted } = useMemo(
     () => groupGoals(data.goals, data.prefs.goalSort),
@@ -87,12 +85,6 @@ export function GoalsView() {
   const currentSort = GOAL_SORTS.find((item) => item.value === data.prefs.goalSort) ?? GOAL_SORTS[0]
 
   useEffect(() => {
-    if (didAutoExpand.current || !sortedActive.length) return
-    didAutoExpand.current = true
-    setExpandedIds(new Set([sortedActive[0].id]))
-  }, [sortedActive])
-
-  useEffect(() => {
     if (!newGoalId) return
     // Make sure a newly created goal is inside the rendered window before we
     // scroll to it (its sort position can put it past the first page).
@@ -115,15 +107,6 @@ export function GoalsView() {
     ? (data.goals.find((goal) => goal.id === taskEditor.goal.id) ?? taskEditor.goal)
     : null
   const taskObject = taskGoal?.tasks.find((task) => task.id === taskEditor?.task.id) ?? taskEditor?.task ?? null
-
-  const toggleExpanded = useCallback((goalId: string) => {
-    setExpandedIds((current) => {
-      const next = new Set(current)
-      if (next.has(goalId)) next.delete(goalId)
-      else next.add(goalId)
-      return next
-    })
-  }, [])
 
   const openNewGoal = () => {
     setGoalEditor({ mode: 'create' })
@@ -187,7 +170,6 @@ export function GoalsView() {
         priority: 'normal',
       }
       dispatch({ type: 'task/add', goalId, task })
-      setExpandedIds((current) => new Set(current).add(goalId))
     },
     [dispatch],
   )
@@ -211,7 +193,6 @@ export function GoalsView() {
         tasks: [],
       }
       dispatch({ type: 'goal/add', goal })
-      setExpandedIds((current) => new Set(current).add(goal.id))
       setDomainFilter(null)
       setVisibleCount(PAGE_SIZE)
       setNewGoalId(goal.id)
@@ -249,8 +230,6 @@ export function GoalsView() {
     <GoalCard
       key={goal.id}
       goal={goal}
-      expanded={expandedIds.has(goal.id)}
-      onToggleExpanded={toggleExpanded}
       onEdit={openEditGoal}
       onToggleTask={toggleTask}
       onEditTask={openTaskEditor}

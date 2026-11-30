@@ -1,6 +1,6 @@
 import { useCalendarDay } from '../../lib/calendarDay'
 import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { Button, IconButton } from '../../components/Button'
+import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { PRIORITY_LABEL } from '../../lib/domains'
 import { formatDueDate, getDueTone } from '../../lib/date'
@@ -10,15 +10,11 @@ import { goalStats, orderTasks } from './taskUtils'
 
 interface GoalCardProps {
   goal: Goal
-  expanded: boolean
-  onToggleExpanded: (goalId: string) => void
   onEdit: (goal: Goal) => void
   onToggleTask: (goalId: string, taskId: string) => void
   onEditTask: (goalId: string, task: Task) => void
   onAddTask: (goalId: string, title: string) => void
 }
-
-const EMPTY_TASKS: Task[] = []
 
 interface TaskRowProps {
   task: Task
@@ -83,8 +79,6 @@ const TaskRow = memo(function TaskRow({ task, goalTitle, onToggle, onEdit }: Tas
 
 export const GoalCard = memo(function GoalCard({
   goal,
-  expanded,
-  onToggleExpanded,
   onEdit,
   onToggleTask,
   onEditTask,
@@ -93,7 +87,11 @@ export const GoalCard = memo(function GoalCard({
   const [taskTitle, setTaskTitle] = useState('')
   const [adding, setAdding] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { total, done: doneCount, complete, progress } = goalStats(goal)
+  const { total, complete, progress } = goalStats(goal)
+
+  // A goal with no steps keeps the input open: the card is the place to start,
+  // so it should not need a tap before there is somewhere to type.
+  const showAddForm = adding || total === 0
 
   // A quiet plus is enough until someone actually wants to type.
   useEffect(() => {
@@ -102,16 +100,14 @@ export const GoalCard = memo(function GoalCard({
 
   // Done steps stay in place so ticking one never moves the row under the
   // finger; ordering ignores `done` for the same reason.
-  const orderedTasks = expanded ? orderTasks(goal.tasks) : EMPTY_TASKS
+  const orderedTasks = orderTasks(goal.tasks)
 
   const today = useCalendarDay()
   const tone = getDueTone(goal.dueDate, complete, today)
-  const tasksId = `goal-tasks-${goal.id}`
-  // Step count and due date are only worth a row once there is something to
-  // report; a fresh goal keeps the card quiet and leans on the first-step CTA.
-  const showMeter = total > 0 || Boolean(goal.dueDate) || expanded
+  // Progress and due date are only worth a row once there is something to
+  // report; a fresh goal keeps the card quiet.
+  const showMeter = total > 0 || Boolean(goal.dueDate)
 
-  const handleToggleExpanded = useCallback(() => onToggleExpanded(goal.id), [goal.id, onToggleExpanded])
   const handleEdit = useCallback(() => onEdit(goal), [goal, onEdit])
   const handleToggleTask = useCallback(
     (task: Task) => onToggleTask(goal.id, task.id),
@@ -122,6 +118,22 @@ export const GoalCard = memo(function GoalCard({
     [goal.id, onEditTask],
   )
 
+  const closeAdding = () => {
+    setAdding(false)
+    setTaskTitle('')
+  }
+
+  const openAdding = () => {
+    // A goal with no steps already shows the input, so the plus only puts the
+    // caret back in it; everywhere else the plus brings the form out. Tapping
+    // the card again never hides what was just typed — Escape and blur do.
+    if (total === 0) {
+      inputRef.current?.focus()
+      return
+    }
+    setAdding(true)
+  }
+
   const submitTask = (event?: FormEvent) => {
     event?.preventDefault()
     const cleaned = taskTitle.trim()
@@ -131,12 +143,8 @@ export const GoalCard = memo(function GoalCard({
     }
     onAddTask(goal.id, cleaned)
     setTaskTitle('')
+    setAdding(true)
     window.requestAnimationFrame(() => inputRef.current?.focus())
-  }
-
-  const closeAdding = () => {
-    setAdding(false)
-    setTaskTitle('')
   }
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -157,44 +165,36 @@ export const GoalCard = memo(function GoalCard({
       id={`goal-${goal.id}`}
     >
       <div className="goal-accent" aria-hidden="true" />
-      <IconButton
-        label="编辑目标"
-        icon="more"
-        size={18}
-        subtle
-        className="goal-edit-button"
-        onClick={handleEdit}
-      />
-      <div
-        className="goal-summary"
-        role="button"
-        tabIndex={0}
-        aria-expanded={expanded}
-        aria-controls={tasksId}
-        onClick={handleToggleExpanded}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            handleToggleExpanded()
-          }
-        }}
-      >
+      <div className="goal-actions">
+        <IconButton
+          label={`为「${goal.title}」添加一步`}
+          icon="plus"
+          size={17}
+          subtle
+          className="goal-add-button"
+          onClick={openAdding}
+        />
+        <IconButton
+          label="编辑目标"
+          icon="more"
+          size={18}
+          subtle
+          className="goal-edit-button"
+          onClick={handleEdit}
+        />
+      </div>
+      <div className="goal-summary">
         <h3 className="goal-title">{goal.title}</h3>
         {goal.why ? <p className="goal-why">{goal.why}</p> : null}
 
         {showMeter ? (
           <div className="goal-meter">
             {total ? (
-              <>
-                <span className="goal-progress-numbers">
-                  {doneCount}/{total} 步
-                </span>
-                {/* An empty track reads as a rule under the title, so it only
-                    appears once there is something to fill it. */}
-                <span className={cx('goal-bar', progress <= 0 && 'is-idle')} aria-hidden="true">
-                  <span style={{ transform: `scaleX(${progress})` }} />
-                </span>
-              </>
+              /* An empty track reads as a rule under the title, so it only
+                 appears once there is something to fill it. */
+              <span className={cx('goal-bar', progress <= 0 && 'is-idle')} aria-hidden="true">
+                <span style={{ transform: `scaleX(${progress})` }} />
+              </span>
             ) : null}
             {goal.dueDate ? (
               <span className={cx('goal-due', tone && `due-${tone}`)}>
@@ -202,83 +202,61 @@ export const GoalCard = memo(function GoalCard({
                 {formatDueDate(goal.dueDate, today)}
               </span>
             ) : null}
-            <span className={expanded ? 'goal-chevron is-open' : 'goal-chevron'} aria-hidden="true">
-              <Icon name="chevronDown" size={16} />
-            </span>
           </div>
         ) : null}
       </div>
 
-      {expanded ? (
-        <div className="goal-tasks" id={tasksId}>
-          {orderedTasks.length ? (
-            <ul className="task-list">
-              {orderedTasks.map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  goalTitle={goal.title}
-                  onToggle={handleToggleTask}
-                  onEdit={handleEditTask}
-                />
-              ))}
-            </ul>
-          ) : null}
-
-          {adding ? (
-            <form className="task-add" onSubmit={submitTask}>
-              <span className="task-add-mark" aria-hidden="true">
-                <Icon name="plus" size={15} />
-              </span>
-              <input
-                ref={inputRef}
-                value={taskTitle}
-                onChange={(event) => setTaskTitle(event.target.value)}
-                onKeyDown={onInputKeyDown}
-                onBlur={() => {
-                  if (!taskTitle.trim()) setAdding(false)
-                }}
-                placeholder="下一步，先做点什么？"
-                aria-label={`为「${goal.title}」添加一步`}
-                maxLength={300}
-                enterKeyHint="done"
+      <div className="goal-tasks">
+        {orderedTasks.length ? (
+          <ul className="task-list">
+            {orderedTasks.map((task) => (
+              <TaskRow
+                key={task.id}
+                task={task}
+                goalTitle={goal.title}
+                onToggle={handleToggleTask}
+                onEdit={handleEditTask}
               />
-              <button
-                type="submit"
-                className="task-add-submit"
-                disabled={!taskTitle.trim()}
-                aria-label="添加这一步"
-              >
-                <Icon name="arrowRight" size={16} />
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              className="task-add-open"
+            ))}
+          </ul>
+        ) : null}
+
+        {showAddForm ? (
+          <form className={cx('task-add', adding && 'is-open')} onSubmit={submitTask}>
+            <span className="task-add-mark" aria-hidden="true">
+              <Icon name="plus" size={15} />
+            </span>
+            <input
+              ref={inputRef}
+              value={taskTitle}
+              onChange={(event) => setTaskTitle(event.target.value)}
+              onKeyDown={onInputKeyDown}
+              onBlur={() => {
+                if (!taskTitle.trim()) closeAdding()
+              }}
+              placeholder="下一步，先做点什么？"
               aria-label={`为「${goal.title}」添加一步`}
-              onClick={() => setAdding(true)}
+              maxLength={300}
+              enterKeyHint="done"
+            />
+            <button
+              type="submit"
+              className="task-add-submit"
+              disabled={!taskTitle.trim()}
+              aria-label="添加这一步"
             >
-              <Icon name="plus" size={16} />
+              <Icon name="arrowRight" size={16} />
             </button>
-          )}
+          </form>
+        ) : null}
 
-          {complete ? (
-            <div className="goal-finished-note">
-              <Icon name="checkCircle" size={15} />
-              所有步子都已走完。想继续，就在上面添新的一步。
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      {!expanded && !goal.tasks.length ? (
-        <div className="goal-quiet-cta">
-          <Button variant="ghost" size="small" icon="plus" onClick={handleToggleExpanded}>
-            写下第一步
-          </Button>
-        </div>
-      ) : null}
+        {complete ? (
+          <div className="goal-finished-note">
+            <Icon name="checkCircle" size={15} />
+            所有步子都已走完。想继续，就再添一步。
+          </div>
+        ) : null}
+      </div>
     </article>
   )
 })
