@@ -75,7 +75,12 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   moon: <path d="M20 15.2A8.6 8.6 0 0 1 8.8 4a8.7 8.7 0 1 0 11.2 11.2Z" />,
-  pin: <path d="M9 3h6l-1 6 3.2 3.2-7.4 1.1L5 20l1.5-4.9L9 13l.1-6-3-1.6L9 3Z" />,
+  pin: (
+    <>
+      <path d="M8.4 3.2h7.2l-1.1 6.8 3.3 2.8H6.2l3.3-2.8-1.1-6.8Z" />
+      <path d="M12 12.8v6.8" />
+    </>
+  ),
   trash: (
     <>
       <path d="M4.5 7h15M9 7V4.8h6V7M7 7l.8 13h8.4L17 7M10 11v5.5M14 11v5.5" />

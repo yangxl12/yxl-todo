@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import { Icon } from './Icon'
 import { normalizeTags } from '../lib/tags'
 import { cx } from '../lib/utils'
@@ -10,6 +10,7 @@ interface TagEditorProps {
   compact?: boolean
   placeholder?: string
   id?: string
+  inputRef?: RefObject<HTMLInputElement | null>
 }
 
 export function TagEditor({
@@ -19,6 +20,7 @@ export function TagEditor({
   compact,
   placeholder = '加一个标签，回车确认',
   id,
+  inputRef,
 }: TagEditorProps) {
   const [input, setInput] = useState('')
   const available = useMemo(
@@ -73,6 +75,7 @@ export function TagEditor({
         <Icon name="tag" size={15} className="tag-input-icon" />
         <input
           id={id}
+          ref={inputRef}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={onKeyDown}

@@ -10,6 +10,7 @@ import {
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
+import { Sheet } from '../../components/Modal'
 import { TagEditor } from '../../components/TagEditor'
 import { useToast } from '../../components/Toast'
 import { formatRecordTime } from '../../lib/date'
@@ -43,8 +44,10 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   const [text, setText] = useState(idea?.text ?? '')
   const [tags, setTags] = useState<string[]>(idea?.tags ?? [])
   const [aiOpen, setAiOpen] = useState(false)
+  const [tagOpen, setTagOpen] = useState(false)
   const [aiUndo, setAiUndo] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const tagInputRef = useRef<HTMLInputElement>(null)
   const latestText = useRef(text)
   const snapshot = useRef<Idea | null>(idea)
   const resizeFrame = useRef<number | null>(null)
@@ -166,7 +169,6 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   }
 
   const count = text.trim().length
-  const saveTone = saveStatus === 'failed' || saveStatus === 'conflict' ? 'warn' : saveStatus === 'pending' ? 'pending' : 'saved'
 
   return (
     <div className="idea-page">
@@ -218,39 +220,23 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
           </p>
         ) : null}
 
-        <div className="idea-page-tags">
-          <p className="field-label">分类</p>
-          <TagEditor
-            value={tags}
-            onChange={updateTags}
-            suggestions={allTags}
-            placeholder="加一个标签，回车确认"
-          />
-        </div>
-
-        <div className="idea-page-foot">
-          <span className={cx('idea-page-save', `is-${saveTone}`)}>
-            <Icon
-              name={saveTone === 'saved' ? 'checkCircle' : saveTone === 'pending' ? 'clock' : 'alert'}
-              size={13}
-            />
-            {saveStatus === 'pending'
-              ? '正在保存…'
-              : saveStatus === 'failed'
-                ? '还没写进本地库'
-                : saveStatus === 'conflict'
-                  ? '另一页已保存新版'
-                  : '已自动保存'}
-          </span>
-          {saveStatus === 'failed' ? (
-            <button type="button" className="idea-page-retry" onClick={() => void flushSave()}>
-              重试
-            </button>
-          ) : null}
-          {saveStatus === 'conflict' ? (
-            <span className="idea-page-foot-note">这里的编辑还没有合并，先别关掉这一页。</span>
-          ) : null}
-        </div>
+        {/* Saving is silent: only a save that did not land earns a line here. */}
+        {saveStatus === 'failed' || saveStatus === 'conflict' ? (
+          <div className="idea-page-foot">
+            <span className="idea-page-save is-warn">
+              <Icon name="alert" size={13} />
+              {saveStatus === 'failed' ? '还没写进本地库' : '另一页已保存新版'}
+            </span>
+            {saveStatus === 'failed' ? (
+              <button type="button" className="idea-page-retry" onClick={() => void flushSave()}>
+                重试
+              </button>
+            ) : null}
+            {saveStatus === 'conflict' ? (
+              <span className="idea-page-foot-note">这里的编辑还没有合并，先别关掉这一页。</span>
+            ) : null}
+          </div>
+        ) : null}
       </article>
 
       <div className="idea-page-bar">
@@ -276,6 +262,20 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
             <Icon name="trash" size={16} />
             <span>删除</span>
           </button>
+          <button
+            type="button"
+            className={cx('detail-tool detail-tool-tag', tags.length > 0 && 'is-active')}
+            onClick={() => setTagOpen(true)}
+            aria-label={tags.length ? `分类标签，已加 ${tags.length} 个` : '添加分类标签'}
+            title="分类标签"
+          >
+            <Icon name="tag" size={16} />
+            {tags.length > 0 ? (
+              <i className="detail-tool-badge" aria-hidden="true">
+                {tags.length}
+              </i>
+            ) : null}
+          </button>
           {count ? (
             <button
               type="button"
@@ -285,14 +285,45 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
               title="AI 润色"
             >
               <Icon name="spark" size={16} />
-              <span>AI 润色</span>
             </button>
           ) : null}
         </div>
-        <Button variant="primary" icon="check" onClick={finish}>
-          完成
-        </Button>
+        <Button
+          variant="primary"
+          className="detail-done"
+          icon="check"
+          onClick={finish}
+          aria-label="完成"
+          title="完成"
+        />
       </div>
+
+      <Sheet
+        open={tagOpen}
+        onClose={() => setTagOpen(false)}
+        title="分类标签"
+        subtitle="加了标签，以后才好翻回来。"
+        titleId="idea-tag-title"
+        initialFocusRef={tagInputRef}
+        footer={
+          <>
+            <span className="ai-footer-hint">
+              {tags.length ? `已加 ${tags.length} 个标签` : '还没有标签'}
+            </span>
+            <Button variant="primary" icon="check" onClick={() => setTagOpen(false)}>
+              好了
+            </Button>
+          </>
+        }
+      >
+        <TagEditor
+          value={tags}
+          onChange={updateTags}
+          suggestions={allTags}
+          placeholder="加一个标签，回车确认"
+          inputRef={tagInputRef}
+        />
+      </Sheet>
 
       <AiPolishSheet
         open={aiOpen}

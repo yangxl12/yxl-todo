@@ -549,16 +549,6 @@
   outline: 0;
 }
 
-.idea-page-tags {
-  margin-top: 10px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.idea-page-tags .field-label {
-  margin-bottom: 9px;
-}
-
 .idea-page-foot {
   display: flex;
   align-items: center;
@@ -575,14 +565,6 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-
-.idea-page-save.is-saved svg {
-  color: var(--moss);
-}
-
-.idea-page-save.is-pending svg {
-  color: var(--brass);
 }
 
 .idea-page-save.is-warn,
@@ -666,6 +648,7 @@
 }
 
 .detail-tool {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -692,6 +675,37 @@
   background: var(--vermilion-soft);
 }
 
+/* Tag and polish sit side by side as a pair of icons: a square target each. */
+.detail-tool-tag,
+.detail-tool-ai {
+  justify-content: center;
+  width: 38px;
+  padding: 0;
+}
+
+.detail-tool-tag.is-active {
+  background: var(--vermilion-soft);
+}
+
+.detail-tool-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: var(--vermilion);
+  color: var(--vermilion-ink);
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
 .detail-tool-ai {
   color: var(--vermilion);
 }
@@ -699,6 +713,14 @@
 .detail-tool-ai:hover {
   color: var(--vermilion);
   background: var(--vermilion-soft);
+}
+
+/* The one way out of the page, reduced to its mark. */
+.idea-page-bar > .detail-done {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
 }
 
 /* AI sheet */
@@ -1244,7 +1266,7 @@
 }
 
 @media (max-width: 380px) {
-  /* Three tools plus 完成 share one row; icons keep the row within reach. */
+  /* Four tools plus 完成 share one row; icons keep the row within reach. */
   .idea-page-tools .detail-tool span {
     display: none;
   }
@@ -1253,16 +1275,6 @@
     width: 38px;
     justify-content: center;
     padding: 0;
-  }
-
-  /* 润色 keeps its words: the icon alone asks too much of a first-time read. */
-  .idea-page-tools .detail-tool-ai {
-    width: auto;
-    padding: 0 5px;
-  }
-
-  .idea-page-tools .detail-tool-ai span {
-    display: inline;
   }
 }
 
