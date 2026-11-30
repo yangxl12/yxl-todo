@@ -1,42 +1,4 @@
-/* Idea composer sheet */
-.idea-composer-sheet {
-  max-width: 660px;
-}
-
-.idea-composer-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.idea-sheet-text {
-  display: block;
-  width: 100%;
-  flex: 0 0 auto;
-  min-height: 156px;
-  max-height: 48dvh;
-  padding: 7px 1px 9px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  resize: none;
-  font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 1.92;
-  letter-spacing: 0.025em;
-  field-sizing: content;
-  overflow-y: auto;
-}
-
-.idea-sheet-text::placeholder {
-  color: var(--ink-faint);
-  opacity: 0.9;
-}
-
-.idea-sheet-text:focus {
-  outline: 0;
-}
-
+/* A draft found again on the page where a new thought is written */
 .composer-restore {
   display: flex;
   align-items: center;
@@ -55,69 +17,6 @@
   color: var(--vermilion);
   border-bottom: 1px solid var(--vermilion-line);
   padding-bottom: 1px;
-}
-
-.composer-tags {
-  margin-top: 2px;
-}
-
-.composer-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-}
-
-.composer-foot-tools {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.composer-foot-submit {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex: 0 0 auto;
-}
-
-.tool-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 0 8px;
-  border-radius: 3px;
-  color: var(--ink-faint);
-  font-size: 11.5px;
-  letter-spacing: 0.02em;
-  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
-}
-
-.tool-button:hover,
-.tool-button.is-active {
-  color: var(--ink);
-  background: var(--line-soft);
-}
-
-.tool-ai {
-  color: var(--vermilion);
-}
-
-.tool-ai:hover {
-  color: var(--vermilion);
-  background: var(--vermilion-soft);
-}
-
-.keyboard-hint {
-  display: none;
-  font-family: var(--font-display);
-  font-size: 8px;
-  letter-spacing: 0.06em;
-  color: var(--ink-ghost);
 }
 
 /* Ideas stream */
@@ -1244,15 +1143,6 @@
 
   .idea-card {
     padding: 19px 18px 15px;
-  }
-
-  .keyboard-hint {
-    display: inline;
-  }
-
-  .idea-sheet-text {
-    font-size: 19px;
-    min-height: 176px;
   }
 
   .idea-page-text {

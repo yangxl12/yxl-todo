@@ -34,7 +34,7 @@ function BootScreen() {
 function AppContent() {
   const { data, dispatch, ready, problem, flushSave } = useApp()
   const today = useCalendarDay()
-  const { tab, ideaId, navigate, openIdea, closeIdea } = useHashRoute()
+  const { tab, ideaId, composing, navigate, openIdea, openComposer, closeIdea } = useHashRoute()
   const { resolvedDark } = useTheme(data.prefs.theme)
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Page controls are rendered by each view but live in the header row, so a
@@ -53,9 +53,11 @@ function AppContent() {
     window.scrollTo(0, 0)
   }, [tab])
 
-  // A thought page and the stream are two views of the same tab, so opening
-  // one starts at the top and 完成 puts the reader back where they left the
-  // list — including when the browser's own back gesture does the closing.
+  // A thought page — saved or still being written — and the stream are two
+  // views of the same tab, so opening one starts at the top and 完成 puts the
+  // reader back where they left the list, including when the browser's own
+  // back gesture does the closing.
+  const onThoughtPage = Boolean(ideaId || composing)
   const listScroll = useRef(0)
   const previousIdeaId = useRef<string | null>(null)
   const openFromList = useCallback(
@@ -66,10 +68,10 @@ function AppContent() {
     [openIdea],
   )
   useLayoutEffect(() => {
-    if (ideaId) window.scrollTo(0, 0)
+    if (onThoughtPage) window.scrollTo(0, 0)
     else if (previousIdeaId.current) window.scrollTo(0, listScroll.current)
     previousIdeaId.current = ideaId
-  }, [ideaId])
+  }, [ideaId, onThoughtPage])
 
   const [dataEpoch, setDataEpoch] = useState(0)
   const { dismissToast } = useToast()
@@ -110,7 +112,7 @@ function AppContent() {
             <div className="topbar-left">
               {/* A thought page is about one thought: the way back takes the
                   brand's seat, and the date/local chip step aside. */}
-              {ideaId ? (
+              {onThoughtPage ? (
                 <button type="button" className="topbar-back" onClick={backToIdeas}>
                   <Icon name="arrowLeft" size={15} />
                   <span>念头</span>
@@ -131,7 +133,7 @@ function AppContent() {
               )}
             </div>
             <div className="topbar-actions">
-              {ideaId ? (
+              {onThoughtPage ? (
                 <span className="topbar-shortcut" aria-hidden="true">
                   {isMac() ? '⌘ ↵' : 'Ctrl ↵'} 完成
                 </span>
@@ -154,15 +156,15 @@ function AppContent() {
 
           <StorageNotice />
 
-          <main className={cx('main-content', ideaId && 'main-content-detail')} id="main-content" tabIndex={-1}>
+          <main className={cx('main-content', onThoughtPage && 'main-content-detail')} id="main-content" tabIndex={-1}>
             <div
-              className={cx('page-container', `page-${tab}`, ideaId && 'page-idea-detail')}
-              key={ideaId ? `idea-${ideaId}` : `${tab}-${dataEpoch}`}
+              className={cx('page-container', `page-${tab}`, onThoughtPage && 'page-idea-detail')}
+              key={ideaId ? `idea-${ideaId}` : composing ? 'idea-new' : `${tab}-${dataEpoch}`}
             >
               {tab === 'ideas' ? (
-                ideaId
+                ideaId || composing
                   ? <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
-                  : <IdeasView onOpenIdea={openFromList} />
+                  : <IdeasView onOpenIdea={openFromList} onCompose={openComposer} />
               ) : null}
               {tab === 'goals' ? <GoalsView /> : null}
               {tab === 'fire' ? <FireView /> : null}
@@ -171,7 +173,7 @@ function AppContent() {
         </div>
       </div>
 
-      {ideaId ? null : <BottomNav active={tab} onNavigate={navigate} />}
+      {onThoughtPage ? null : <BottomNav active={tab} onNavigate={navigate} />}
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {needRefresh ? (

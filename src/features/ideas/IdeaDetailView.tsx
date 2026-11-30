@@ -14,15 +14,18 @@ import { Sheet } from '../../components/Modal'
 import { TagEditor } from '../../components/TagEditor'
 import { useToast } from '../../components/Toast'
 import { formatRecordTime } from '../../lib/date'
+import { clearDraft, loadDraft, saveDraft } from '../../lib/draft'
 import { useApp } from '../../lib/store'
 import { collectTags } from '../../lib/tags'
 import type { Idea } from '../../lib/types'
 import { useTrashAction } from '../../lib/useTrashAction'
-import { cx } from '../../lib/utils'
+import { cx, newId } from '../../lib/utils'
 import { AiPolishSheet } from './AiPolishSheet'
+import { rememberNewIdea } from './stream'
 
 interface IdeaDetailViewProps {
-  ideaId: string
+  /** null while a new thought is being written: the page creates it on the first word. */
+  ideaId: string | null
   onBack: () => void
 }
 
@@ -31,18 +34,22 @@ function sameTags(a: string[], b: string[]): boolean {
 }
 
 /**
- * A saved thought as a page of its own. Unlike the composer sheet, this page
- * has room for the whole text, the tags and the save state at once, and it
- * keeps a URL of its own so the back gesture and a cold link both work.
+ * One thought as a page of its own — the saved one, and the one being written.
+ * A new thought starts with the draft last left behind, and exists from its
+ * first word, so leaving the page never strands what was typed.
  */
 export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   const { data, dispatch, flushSave, saveStatus } = useApp()
   const { showToast } = useToast()
   const moveToTrash = useTrashAction()
-  const idea = data.ideas.find((item) => item.id === ideaId) ?? null
+  const composing = ideaId === null
+  const [localId] = useState(() => ideaId ?? newId())
+  const idea = data.ideas.find((item) => item.id === localId) ?? null
   const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
-  const [text, setText] = useState(idea?.text ?? '')
-  const [tags, setTags] = useState<string[]>(idea?.tags ?? [])
+  const [initialDraft] = useState(() => (composing ? loadDraft() : null))
+  const [text, setText] = useState(idea?.text ?? initialDraft?.text ?? '')
+  const [tags, setTags] = useState<string[]>(idea?.tags ?? initialDraft?.tags ?? [])
+  const [restored, setRestored] = useState(Boolean(initialDraft))
   const [aiOpen, setAiOpen] = useState(false)
   const [tagOpen, setTagOpen] = useState(false)
   const [aiUndo, setAiUndo] = useState<string | null>(null)
@@ -51,6 +58,9 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   const latestText = useRef(text)
   const snapshot = useRef<Idea | null>(idea)
   const resizeFrame = useRef<number | null>(null)
+  // A page opened on a saved thought always has one; the composer gets its
+  // idea the moment the first word is written.
+  const created = useRef(ideaId !== null)
 
   const applyHeight = useCallback(() => {
     const element = textareaRef.current
@@ -102,33 +112,77 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     textareaRef.current?.focus({ preventScroll: true })
   }, [])
 
-  const updateText = (next: string) => {
+  const persistDraft = (nextText: string, nextTags: string[]) => {
+    if (nextText.trim() || nextTags.length) {
+      saveDraft({ text: nextText, tags: nextTags, updatedAt: Date.now() })
+    } else {
+      clearDraft()
+    }
+  }
+
+  /**
+   * The first word is what makes a thought exist. Until then there is nothing
+   * to save but the draft, which is why an empty page leaves no trace.
+   */
+  const ensureIdea = (nextText: string): boolean => {
+    if (created.current) return true
+    if (!nextText.trim()) return false
+    const now = Date.now()
+    const nextIdea: Idea = {
+      id: localId,
+      text: nextText,
+      tags,
+      pinned: false,
+      pinnedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }
+    if (!dispatch({ type: 'idea/add', idea: nextIdea })) {
+      // Not written yet: keep the words in the draft instead of dropping them.
+      persistDraft(nextText, tags)
+      return false
+    }
+    created.current = true
+    clearDraft()
+    // The stream hands this card its arrival when the page closes.
+    rememberNewIdea(localId)
+    return true
+  }
+
+  const writeText = (next: string) => {
     setText(next)
     latestText.current = next
+    setRestored(false)
     setAiUndo(null)
     queueResize()
+    if (!ensureIdea(next)) return
     if (next.trim()) {
-      dispatch({ type: 'idea/update', id: ideaId, patch: { text: next, tags } })
+      dispatch({ type: 'idea/update', id: localId, patch: { text: next, tags } })
     }
+  }
+
+  const updateText = (next: string) => {
+    writeText(next)
+    // Once the thought exists there is nothing left to keep as a draft.
+    if (!created.current) persistDraft(next, tags)
   }
 
   const updateTags = (next: string[]) => {
     setTags(next)
+    if (!created.current) {
+      persistDraft(latestText.current, next)
+      return
+    }
     dispatch({
       type: 'idea/update',
-      id: ideaId,
+      id: localId,
       patch: { tags: next, ...(latestText.current.trim() ? { text: latestText.current } : {}) },
     })
   }
 
   const restoreAiText = (previous: string) => {
-    setText(previous)
-    latestText.current = previous
-    setAiUndo(null)
-    queueResize()
-    if (previous.trim()) {
-      dispatch({ type: 'idea/update', id: ideaId, patch: { text: previous, tags } })
-    }
+    writeText(previous)
+    if (!created.current) persistDraft(previous, tags)
   }
 
   const finish = () => {
@@ -137,7 +191,13 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   }
 
   const remove = async () => {
-    const error = await moveToTrash({ kind: 'idea', id: ideaId })
+    // Nothing was written, so there is nothing to throw away but the draft.
+    if (!created.current) {
+      clearDraft()
+      onBack()
+      return
+    }
+    const error = await moveToTrash({ kind: 'idea', id: localId })
     if (error) {
       showToast(error, { tone: 'error' })
       return
@@ -152,7 +212,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     }
   }
 
-  if (!idea) {
+  if (!composing && !idea) {
     return (
       <div className="idea-page">
         <EmptyState
@@ -172,17 +232,19 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
 
   return (
     <div className="idea-page">
-      <article className={cx('idea-page-paper', idea.pinned && 'is-pinned')}>
-        <h1 className="sr-only">念头详情</h1>
+      <article className={cx('idea-page-paper', idea?.pinned && 'is-pinned')}>
+        <h1 className="sr-only">{composing ? '新念头' : '念头详情'}</h1>
 
         <div className="idea-page-meta">
-          <span className="idea-detail-record">
-            <span className="idea-detail-record-label">最后记录</span>
-            <time dateTime={new Date(idea.updatedAt).toISOString()}>
-              {formatRecordTime(idea.updatedAt)}
-            </time>
-          </span>
-          {idea.pinned ? (
+          {idea ? (
+            <span className="idea-detail-record">
+              <span className="idea-detail-record-label">最后记录</span>
+              <time dateTime={new Date(idea.updatedAt).toISOString()}>
+                {formatRecordTime(idea.updatedAt)}
+              </time>
+            </span>
+          ) : null}
+          {idea?.pinned ? (
             <span className="idea-detail-pin">
               <Icon name="pin" size={12} filled />
               已置顶
@@ -198,10 +260,20 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
           value={text}
           onChange={(event) => updateText(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="把这一念写完整…"
+          placeholder={composing ? '此刻在想什么？先写下来，不求完整。' : '把这一念写完整…'}
           aria-label="念头正文"
           spellCheck={false}
         />
+
+        {restored && text.trim() ? (
+          <div className="composer-restore">
+            <Icon name="clock" size={14} />
+            <span>已找回上次没写完的草稿</span>
+            <button type="button" onClick={() => setRestored(false)}>
+              知道了
+            </button>
+          </div>
+        ) : null}
 
         {aiUndo !== null ? (
           <div className="inline-undo">
@@ -216,7 +288,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
         {!text.trim() ? (
           <p className="field-hint field-hint-warn">
             <Icon name="alert" size={13} />
-            至少写一句才会保存；或用下方删除这则念头。
+            {composing ? '写下第一句，它就会自动收下。' : '至少写一句才会保存；或用下方删除这则念头。'}
           </p>
         ) : null}
 
@@ -241,26 +313,28 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
 
       <div className="idea-page-bar">
         <div className="idea-page-tools">
-          <button
-            type="button"
-            className={cx('detail-tool', idea.pinned && 'is-active')}
-            onClick={() => dispatch({ type: 'idea/togglePin', id: ideaId })}
-            aria-pressed={idea.pinned}
-            aria-label={idea.pinned ? '取消置顶' : '置顶这一念'}
-            title={idea.pinned ? '取消置顶' : '置顶'}
-          >
-            <Icon name="pin" size={16} filled={idea.pinned} />
-            <span>{idea.pinned ? '已置顶' : '置顶'}</span>
-          </button>
+          {idea ? (
+            <button
+              type="button"
+              className={cx('detail-tool', idea.pinned && 'is-active')}
+              onClick={() => dispatch({ type: 'idea/togglePin', id: localId })}
+              aria-pressed={idea.pinned}
+              aria-label={idea.pinned ? '取消置顶' : '置顶这一念'}
+              title={idea.pinned ? '取消置顶' : '置顶'}
+            >
+              <Icon name="pin" size={16} filled={idea.pinned} />
+              <span>{idea.pinned ? '已置顶' : '置顶'}</span>
+            </button>
+          ) : null}
           <button
             type="button"
             className="detail-tool detail-tool-danger"
             onClick={remove}
-            aria-label="删除这一念"
-            title="删除这一念"
+            aria-label={idea ? '删除这一念' : '放弃这一念'}
+            title={idea ? '删除这一念' : '放弃这一念'}
           >
             <Icon name="trash" size={16} />
-            <span>删除</span>
+            <span>{idea ? '删除' : '放弃'}</span>
           </button>
           <button
             type="button"
@@ -332,14 +406,12 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
           textareaRef.current?.focus({ preventScroll: true })
         }}
         sourceText={text}
-        contextLabel="润色这则已经收下的念头"
+        contextLabel={composing ? '润色正在写的这则念头' : '润色这则已经收下的念头'}
         onApply={(next) => {
           const previous = text
-          setText(next)
-          latestText.current = next
+          writeText(next)
           setAiUndo(previous)
-          queueResize()
-          dispatch({ type: 'idea/update', id: ideaId, patch: { text: next, tags } })
+          if (!created.current) persistDraft(next, tags)
         }}
       />
     </div>

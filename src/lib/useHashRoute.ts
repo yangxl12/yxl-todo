@@ -13,29 +13,35 @@ export const TABS: Array<{
   { key: 'fire', label: '火种', english: 'KINDLING', title: '拾焰 · 火种' },
 ]
 
+/** `#/ideas/new` writes a thought on the same page a saved one opens. */
+const COMPOSER_PATH = 'new'
+
 interface Route {
   tab: TabKey
   /** A thought has its own page under `#/ideas/<id>`. */
   ideaId: string | null
+  /** A thought that does not exist yet is written there under `#/ideas/new`. */
+  composing: boolean
 }
 
 function readRoute(): Route {
   const path = window.location.hash.replace(/^#\/?/, '').split('?')[0]
   const [tab, second] = path.split('/')
-  if (tab === 'goals' || tab === 'fire') return { tab, ideaId: null }
+  if (tab === 'goals' || tab === 'fire') return { tab, ideaId: null, composing: false }
+  if (tab === 'ideas' && second === COMPOSER_PATH) return { tab, ideaId: null, composing: true }
   if (tab === 'ideas' && second) {
     try {
-      return { tab, ideaId: decodeURIComponent(second) || null }
+      return { tab, ideaId: decodeURIComponent(second) || null, composing: false }
     } catch {
-      return { tab, ideaId: second }
+      return { tab, ideaId: second, composing: false }
     }
   }
-  return { tab: 'ideas', ideaId: null }
+  return { tab: 'ideas', ideaId: null, composing: false }
 }
 
 export function useHashRoute() {
   const [route, setRoute] = useState<Route>(readRoute)
-  const { tab, ideaId } = route
+  const { tab, ideaId, composing } = route
 
   useEffect(() => {
     if (!window.location.hash) {
@@ -53,8 +59,8 @@ export function useHashRoute() {
 
   useEffect(() => {
     const definition = TABS.find((item) => item.key === tab)
-    document.title = definition?.title ?? '拾焰'
-  }, [tab])
+    document.title = composing ? '拾焰 · 新念头' : definition?.title ?? '拾焰'
+  }, [tab, composing])
 
   // Swapping the current history entry keeps the stack free of pages the
   // reader has already closed; a plain hash assignment would push a new one.
@@ -68,13 +74,13 @@ export function useHashRoute() {
   const navigate = useCallback(
     (next: TabKey) => {
       if (next === tab) {
-        if (ideaId) replaceHash('/ideas')
+        if (ideaId || composing) replaceHash('/ideas')
         else window.scrollTo({ top: 0, behavior: 'smooth' })
         return
       }
       window.location.hash = `/${next}`
     },
-    [tab, ideaId, replaceHash],
+    [tab, ideaId, composing, replaceHash],
   )
 
   // Opening a thought pushes one history entry, so the platform back gesture
@@ -83,10 +89,17 @@ export function useHashRoute() {
     window.location.hash = `/ideas/${encodeURIComponent(id)}`
   }, [])
 
+  // Writing a new thought is a page, not a sheet, so it gets its own entry
+  // too: back leaves the page without ever showing a dialog.
+  const openComposer = useCallback(() => {
+    if (window.location.hash === `#/ideas/${COMPOSER_PATH}`) return
+    window.location.hash = `/ideas/${COMPOSER_PATH}`
+  }, [])
+
   // 完成 replaces the thought's entry with the list instead of stacking a
   // second one. Back then never lands on a page the reader just closed, and a
   // cold link still falls back to the list rather than leaving the app.
   const closeIdea = useCallback(() => replaceHash('/ideas'), [replaceHash])
 
-  return { tab, ideaId, navigate, openIdea, closeIdea }
+  return { tab, ideaId, composing, navigate, openIdea, openComposer, closeIdea }
 }

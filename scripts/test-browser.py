@@ -137,8 +137,10 @@ class BrowserTest(unittest.TestCase):
     def create_idea(self, text, page=None):
         page = page or self.page
         page.get_by_role("button", name="新增念头", exact=True).click()
-        page.get_by_role("textbox", name="写下一个念头").fill(text)
-        page.get_by_role("button", name="收下", exact=True).click()
+        # A new thought gets its own page; the same page a saved thought opens.
+        expect(page.get_by_role("textbox", name="念头正文")).to_be_visible()
+        page.get_by_role("textbox", name="念头正文").fill(text)
+        page.get_by_role("button", name="完成", exact=True).click()
         expect(page.get_by_text(text, exact=True)).to_be_visible()
 
     def settings(self):

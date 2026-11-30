@@ -13,26 +13,7 @@ import { useTopbarSlot } from '../../lib/topbar'
 import { useTrashAction } from '../../lib/useTrashAction'
 import type { Idea, IdeaSort } from '../../lib/types'
 import { IdeaCard } from './IdeaCard'
-import { IdeaSheet } from './IdeaSheet'
-
-const PAGE_SIZE = 30
-
-interface StreamMemory {
-  query: string
-  searchOpen: boolean
-  activeTag: string | null
-  visibleCount: number
-}
-
-// Opening a thought swaps this view for its page. The search that found the
-// thought, the tag that narrowed the stream and how far it had been unfolded
-// are still the reader's context, so they come back with the list.
-let streamMemory: StreamMemory = {
-  query: '',
-  searchOpen: false,
-  activeTag: null,
-  visibleCount: PAGE_SIZE,
-}
+import { PAGE_SIZE, streamMemory } from './stream'
 
 function normalizeSearch(value: string): string {
   return value.trim().toLocaleLowerCase('zh-CN')
@@ -53,18 +34,18 @@ function ideaSearchBlob(idea: Idea): string {
 
 interface IdeasViewProps {
   onOpenIdea: (id: string) => void
+  onCompose: () => void
 }
 
-export function IdeasView({ onOpenIdea }: IdeasViewProps) {
+export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
   const { data, dispatch } = useApp()
   const topbarSlot = useTopbarSlot()
   const [query, setQuery] = useState(() => streamMemory.query)
   const [searchOpen, setSearchOpen] = useState(() => streamMemory.searchOpen)
   const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
   const [sortOpen, setSortOpen] = useState(false)
-  const [composerOpen, setComposerOpen] = useState(false)
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
-  const [lastAddedId, setLastAddedId] = useState<string | null>(null)
+  const [lastAddedId, setLastAddedId] = useState<string | null>(() => streamMemory.justAddedId)
   const searchInputRef = useRef<HTMLInputElement>(null)
   // A blur can fold an empty search away just before the toolbar button's
   // click lands. Remember whether the search was open when the press started,
@@ -112,7 +93,7 @@ export function IdeasView({ onOpenIdea }: IdeasViewProps) {
   }, [query, activeTag, data.prefs.ideaSort])
 
   useEffect(() => {
-    streamMemory = { query, searchOpen, activeTag, visibleCount }
+    Object.assign(streamMemory, { query, searchOpen, activeTag, visibleCount })
   }, [query, searchOpen, activeTag, visibleCount])
 
   // Restoring a search must not steal focus (or raise a phone keyboard) on
@@ -129,7 +110,10 @@ export function IdeasView({ onOpenIdea }: IdeasViewProps) {
 
   useEffect(() => {
     if (!lastAddedId) return
-    const timer = window.setTimeout(() => setLastAddedId(null), 1200)
+    const timer = window.setTimeout(() => {
+      streamMemory.justAddedId = null
+      setLastAddedId(null)
+    }, 1200)
     return () => window.clearTimeout(timer)
   }, [lastAddedId])
 
@@ -150,20 +134,9 @@ export function IdeasView({ onOpenIdea }: IdeasViewProps) {
     setSearchOpen(false)
   }
 
-  const openComposer = () => setComposerOpen(true)
-
   const closeSearch = () => {
     setSearchOpen(false)
     setQuery('')
-  }
-
-  const handleSaved = (id: string) => {
-    setLastAddedId(id)
-    setQuery('')
-    setSearchOpen(false)
-    setActiveTag(null)
-    setVisibleCount(PAGE_SIZE)
-    setComposerOpen(false)
   }
 
   return (
@@ -272,7 +245,7 @@ export function IdeasView({ onOpenIdea }: IdeasViewProps) {
             title="纸上还空着"
             body="第一念不必完整。一句疑惑、一个想试的方向，先让它落下来。"
           >
-            <Button variant="secondary" icon="feather" onClick={openComposer}>
+            <Button variant="secondary" icon="feather" onClick={onCompose}>
               写下第一念
             </Button>
           </EmptyState>
@@ -321,15 +294,7 @@ export function IdeasView({ onOpenIdea }: IdeasViewProps) {
         )}
       </section>
 
-      <Fab label="新增念头" onClick={openComposer} />
-
-      <IdeaSheet
-        open={composerOpen}
-        allTags={allTags}
-        onClose={() => setComposerOpen(false)}
-        onCreated={handleSaved}
-        onReopen={openComposer}
-      />
+      <Fab label="新增念头" onClick={onCompose} />
 
       <ChoiceSheet<IdeaSort>
         open={sortOpen}
