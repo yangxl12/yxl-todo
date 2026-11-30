@@ -90,10 +90,13 @@ export function useHashRoute() {
   }, [])
 
   // Writing a new thought is a page, not a sheet, so it gets its own entry
-  // too: back leaves the page without ever showing a dialog.
+  // too: back leaves the page without ever showing a dialog. The entry is
+  // pushed and the route applied in the same task as the tap, so the focus
+  // that raises the phone's keyboard still counts as the reader's gesture.
   const openComposer = useCallback(() => {
     if (window.location.hash === `#/ideas/${COMPOSER_PATH}`) return
-    window.location.hash = `/ideas/${COMPOSER_PATH}`
+    window.history.pushState(null, '', `#/ideas/${COMPOSER_PATH}`)
+    setRoute(readRoute())
   }, [])
 
   // 完成 replaces the thought's entry with the list instead of stacking a

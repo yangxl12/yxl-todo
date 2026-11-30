@@ -105,12 +105,22 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     if (!sameTags(idea.tags, tags)) setTags(idea.tags)
   }, [idea, tags, queueResize])
 
-  // A page reached by a mouse is opened for editing; a phone keeps its
-  // keyboard down until the reader taps into the text.
-  useEffect(() => {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
-    textareaRef.current?.focus({ preventScroll: true })
-  }, [])
+  // Walking into the composer means "write now": the caret lands in the text
+  // and the phone raises its keyboard with it. A saved thought only takes the
+  // caret on a mouse — opening it must not cover the page with a keyboard.
+  // Focusing in the layout pass keeps it inside the tap that opened the page,
+  // which is what mobile browsers ask for before showing the keyboard.
+  useLayoutEffect(() => {
+    const element = textareaRef.current
+    if (!element) return
+    if (!composing && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    element.focus({ preventScroll: true })
+    if (composing) {
+      // A restored draft is meant to be continued, so the caret goes after it.
+      const end = element.value.length
+      element.setSelectionRange(end, end)
+    }
+  }, [composing])
 
   const persistDraft = (nextText: string, nextTags: string[]) => {
     if (nextText.trim() || nextTags.length) {
