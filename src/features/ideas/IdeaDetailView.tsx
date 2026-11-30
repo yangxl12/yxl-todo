@@ -17,7 +17,7 @@ import { useApp } from '../../lib/store'
 import { collectTags } from '../../lib/tags'
 import type { Idea } from '../../lib/types'
 import { useTrashAction } from '../../lib/useTrashAction'
-import { cx, isMac } from '../../lib/utils'
+import { cx } from '../../lib/utils'
 import { AiPolishSheet } from './AiPolishSheet'
 
 interface IdeaDetailViewProps {
@@ -149,22 +149,9 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     }
   }
 
-  const backRow = (
-    <div className="idea-page-top">
-      <button type="button" className="idea-page-back" onClick={finish}>
-        <Icon name="arrowLeft" size={15} />
-        <span>念头</span>
-      </button>
-      <span className="idea-page-hint" aria-hidden="true">
-        {isMac() ? '⌘ ↵' : 'Ctrl ↵'} 完成
-      </span>
-    </div>
-  )
-
   if (!idea) {
     return (
       <div className="idea-page">
-        {backRow}
         <EmptyState
           mark="失"
           title="这一念不在了"
@@ -183,8 +170,6 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
 
   return (
     <div className="idea-page">
-      {backRow}
-
       <article className={cx('idea-page-paper', idea.pinned && 'is-pinned')}>
         <h1 className="sr-only">念头详情</h1>
 

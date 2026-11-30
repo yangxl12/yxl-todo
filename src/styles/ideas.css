@@ -487,54 +487,6 @@
   margin-inline: auto;
 }
 
-.idea-page-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 0 13px;
-}
-
-.idea-page-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  margin-left: -4px;
-  padding: 0 9px 0 4px;
-  border-radius: 3px;
-  color: var(--ink-faint);
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
-  transition: color var(--dur-fast) ease;
-}
-
-.idea-page-back svg {
-  transition: transform var(--dur-base) var(--ease-out);
-}
-
-.idea-page-back:hover {
-  color: var(--ink);
-}
-
-.idea-page-back:hover svg {
-  transform: translateX(-2px);
-}
-
-.idea-page-hint {
-  font-family: var(--font-display);
-  font-size: 8.5px;
-  letter-spacing: 0.06em;
-  color: var(--ink-ghost);
-}
-
-/* A shortcut hint is noise on a touch screen. */
-@media (hover: none) {
-  .idea-page-hint {
-    display: none;
-  }
-}
-
 .idea-page-paper {
   position: relative;
   display: flex;
@@ -1311,10 +1263,6 @@
 
   .idea-page-tools .detail-tool-ai span {
     display: inline;
-  }
-
-  .idea-page-hint {
-    display: none;
   }
 }
 

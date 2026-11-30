@@ -13,7 +13,7 @@ import { CalendarDayProvider, useCalendarDay } from './lib/calendarDay'
 import { daysSinceEpoch, formatFullDate } from './lib/date'
 import { InstallProvider } from './lib/useInstallPrompt'
 import { TopbarSlotProvider } from './lib/topbar'
-import { cx } from './lib/utils'
+import { cx, isMac } from './lib/utils'
 import { IdeaDetailView } from './features/ideas/IdeaDetailView'
 import { IdeasView } from './features/ideas/IdeasView'
 import { GoalsView } from './features/goals/GoalsView'
@@ -82,6 +82,13 @@ function AppContent() {
     return () => window.removeEventListener('shiyan:data-changed', reset)
   }, [dismissToast])
 
+  // The thought page's way out lives in the header now, so the header owns
+  // the flush-before-leave that the page used to do itself.
+  const backToIdeas = useCallback(() => {
+    void flushSave()
+    closeIdea()
+  }, [flushSave, closeIdea])
+
   if (!ready) return problem ? <StorageRecovery /> : <BootScreen />
 
   const daily = FIRE_ITEMS[getDailyFireIndex(daysSinceEpoch(today))]
@@ -101,18 +108,34 @@ function AppContent() {
         <div className="app-column">
           <header className="topbar">
             <div className="topbar-left">
-              <div className="topbar-mobile-brand">
-                <Brand />
-              </div>
-              <div className="topbar-context">
-                <span className="topbar-date">{formatFullDate(today)}</span>
-                <span className="local-chip">
-                  <Icon name="lock" size={12} />
-                  仅此设备
-                </span>
-              </div>
+              {/* A thought page is about one thought: the way back takes the
+                  brand's seat, and the date/local chip step aside. */}
+              {ideaId ? (
+                <button type="button" className="topbar-back" onClick={backToIdeas}>
+                  <Icon name="arrowLeft" size={15} />
+                  <span>念头</span>
+                </button>
+              ) : (
+                <>
+                  <div className="topbar-mobile-brand">
+                    <Brand />
+                  </div>
+                  <div className="topbar-context">
+                    <span className="topbar-date">{formatFullDate(today)}</span>
+                    <span className="local-chip">
+                      <Icon name="lock" size={12} />
+                      仅此设备
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
             <div className="topbar-actions">
+              {ideaId ? (
+                <span className="topbar-shortcut" aria-hidden="true">
+                  {isMac() ? '⌘ ↵' : 'Ctrl ↵'} 完成
+                </span>
+              ) : null}
               <div className="topbar-page-actions" ref={bindActions} />
               <IconButton
                 label={resolvedDark ? '切换到纸色主题' : '切换到墨色主题'}
