@@ -21,6 +21,19 @@ import { FIRE_ITEMS, getDailyFireIndex } from './features/fire/fireContent'
 import { FireView } from './features/fire/FireView'
 import { SettingsSheet } from './features/settings/SettingsSheet'
 
+/**
+ * A page swap lands on its line before the first frame. The stylesheet scrolls
+ * smoothly for taps and carets; a restore that inherited it would slide the
+ * list down from the top in plain sight, so it is lifted for this one call.
+ */
+function jumpTo(top: number) {
+  const root = document.documentElement
+  const previous = root.style.scrollBehavior
+  root.style.scrollBehavior = 'auto'
+  window.scrollTo({ top, behavior: 'instant' })
+  root.style.scrollBehavior = previous
+}
+
 function BootScreen() {
   return (
     <div className="boot-screen" aria-label="拾焰正在打开">
@@ -49,17 +62,15 @@ function AppContent() {
     updateServiceWorker,
   } = useRegisterSW()
 
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [tab])
-
   // A thought page — saved or still being written — and the stream are two
   // views of the same tab, so opening one starts at the top and 完成 puts the
   // reader back where they left the list, including when the browser's own
-  // back gesture does the closing.
+  // back gesture does the closing. Neither swap animates: the list is already
+  // standing on its old line when the page appears, not sliding toward it.
   const onThoughtPage = Boolean(ideaId || composing)
   const listScroll = useRef(0)
-  const previousIdeaId = useRef<string | null>(null)
+  const previousTab = useRef(tab)
+  const wasOnThoughtPage = useRef(false)
   const openFromList = useCallback(
     (id: string) => {
       listScroll.current = window.scrollY
@@ -67,11 +78,18 @@ function AppContent() {
     },
     [openIdea],
   )
+  const composeFromList = useCallback(() => {
+    listScroll.current = window.scrollY
+    openComposer()
+  }, [openComposer])
   useLayoutEffect(() => {
-    if (onThoughtPage) window.scrollTo(0, 0)
-    else if (previousIdeaId.current) window.scrollTo(0, listScroll.current)
-    previousIdeaId.current = ideaId
-  }, [ideaId, onThoughtPage])
+    const changedTab = previousTab.current !== tab
+    const cameFromThoughtPage = wasOnThoughtPage.current
+    previousTab.current = tab
+    wasOnThoughtPage.current = onThoughtPage
+    if (changedTab || onThoughtPage) jumpTo(0)
+    else if (cameFromThoughtPage && tab === 'ideas') jumpTo(listScroll.current)
+  }, [onThoughtPage, tab])
 
   const [dataEpoch, setDataEpoch] = useState(0)
   const { dismissToast } = useToast()
@@ -164,7 +182,7 @@ function AppContent() {
               {tab === 'ideas' ? (
                 ideaId || composing
                   ? <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
-                  : <IdeasView onOpenIdea={openFromList} onCompose={openComposer} />
+                  : <IdeasView onOpenIdea={openFromList} onCompose={composeFromList} />
               ) : null}
               {tab === 'goals' ? <GoalsView /> : null}
               {tab === 'fire' ? <FireView /> : null}
