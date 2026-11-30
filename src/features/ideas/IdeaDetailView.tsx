@@ -13,6 +13,7 @@ import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Modal'
 import { TagEditor } from '../../components/TagEditor'
 import { useToast } from '../../components/Toast'
+import { caretLineBottom } from '../../lib/caretLine'
 import { formatRecordTime } from '../../lib/date'
 import { clearDraft, loadDraft, saveDraft } from '../../lib/draft'
 import { useApp } from '../../lib/store'
@@ -63,6 +64,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   const snapshot = useRef<Idea | null>(idea)
   const resizeFrame = useRef<number | null>(null)
   const caretFrame = useRef<number | null>(null)
+  const catchUpTimer = useRef<number | null>(null)
   // A page opened on a saved thought always has one; the composer gets its
   // idea the moment the first word is written.
   const created = useRef(ideaId !== null)
@@ -84,55 +86,78 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
 
   /**
    * The page grows as the thought does, so the browser scrolls just far enough
-   * to keep the newest line visible — and that landing spot is exactly where
-   * the action bar and the raised keyboard sit. Once the caret's line would
-   * fall underneath, pull the page up by the overlap, no further.
-   *
-   * The end of the text is the one caret position that can be read straight
-   * off the box: a growing textarea ends on the line the caret is on.
+   * to keep the caret visible — and that landing spot is exactly where the
+   * action bar, or the keyboard under it, covers the page. Once the caret's
+   * line would fall underneath, pull the page up by the overlap, no further.
+   * A tap that raises the keyboard lands the same way, without a keystroke.
    */
   const catchUpCaret = useCallback(() => {
     const element = textareaRef.current
     const bar = barRef.current
     if (!element || !bar || document.activeElement !== element) return
-    if (element.selectionStart !== element.value.length) return
-    const paddingBottom = parseFloat(window.getComputedStyle(element).paddingBottom) || 0
-    const caretBottom = element.getBoundingClientRect().bottom - paddingBottom
     const view = window.visualViewport
     // The keyboard covers the bar rather than pushing it up, so take whichever
-    // of the two stands higher.
+    // of the two stands higher, and skip everything when even the end of the
+    // field sits above both.
     const covered = Math.min(bar.getBoundingClientRect().top, view ? view.offsetTop + view.height : window.innerHeight)
-    const overlap = caretBottom - (covered - CARET_AIR)
+    const limit = covered - CARET_AIR
+    const box = element.getBoundingClientRect()
+    if (box.bottom <= limit) return
+    // Writing at the end — the common case, every keystroke — needs no
+    // measurement: a growing field ends on the caret's line. Any other caret
+    // has to be laid out again to be found.
+    const caretBottom = element.selectionStart === element.value.length
+      ? box.bottom - (Number.parseFloat(window.getComputedStyle(element).paddingBottom) || 0)
+      : caretLineBottom(element)
+    if (caretBottom === null) return
+    const overlap = caretBottom - limit
     if (overlap <= 0) return
     // Instant: the page scrolls smoothly, and a smooth chase would trail the caret.
     window.scrollBy({ top: overlap, behavior: 'instant' })
   }, [])
 
   const scheduleCatchUp = useCallback(() => {
-    if (caretFrame.current !== null) return
-    caretFrame.current = window.requestAnimationFrame(() => {
-      caretFrame.current = null
+    if (caretFrame.current === null) {
+      caretFrame.current = window.requestAnimationFrame(() => {
+        caretFrame.current = null
+        catchUpCaret()
+      })
+    }
+    // The browser's own caret scroll can land after this frame — on the way up
+    // with the keyboard, mostly — so look again once it has settled.
+    if (catchUpTimer.current !== null) window.clearTimeout(catchUpTimer.current)
+    catchUpTimer.current = window.setTimeout(() => {
+      catchUpTimer.current = null
       catchUpCaret()
-    })
+    }, 260)
   }, [catchUpCaret])
 
   /**
-   * The keyboard changes the height the page can use, so the caret that was in
-   * sight a moment ago can end up under the bar without a single keystroke.
-   * Only a real height change — not the small shifts iOS reports while the page
-   * scrolls — is worth chasing.
+   * Where the caret can end up under the bar without a keystroke: a tap that
+   * puts it there, and the keyboard resizing the page under it. A selection
+   * change is the tap; only a real height change — not the small shifts iOS
+   * reports while the page scrolls — is worth chasing.
    */
   useEffect(() => {
     const view = window.visualViewport
-    if (!view) return
-    let lastHeight = view.height
+    let lastHeight = view?.height ?? 0
     const onResize = () => {
-      if (Math.abs(view.height - lastHeight) < 40) return
+      if (!view || Math.abs(view.height - lastHeight) < 40) return
       lastHeight = view.height
       scheduleCatchUp()
     }
-    view.addEventListener('resize', onResize)
-    return () => view.removeEventListener('resize', onResize)
+    const onSelectionChange = () => scheduleCatchUp()
+    const onFocus = () => scheduleCatchUp()
+    const element = textareaRef.current
+    element?.addEventListener('focus', onFocus)
+    document.addEventListener('selectionchange', onSelectionChange)
+    view?.addEventListener('resize', onResize)
+    return () => {
+      element?.removeEventListener('focus', onFocus)
+      document.removeEventListener('selectionchange', onSelectionChange)
+      view?.removeEventListener('resize', onResize)
+      if (catchUpTimer.current !== null) window.clearTimeout(catchUpTimer.current)
+    }
   }, [scheduleCatchUp])
 
   useLayoutEffect(() => {
@@ -143,6 +168,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     () => () => {
       if (resizeFrame.current !== null) window.cancelAnimationFrame(resizeFrame.current)
       if (caretFrame.current !== null) window.cancelAnimationFrame(caretFrame.current)
+      if (catchUpTimer.current !== null) window.clearTimeout(catchUpTimer.current)
       // Leaving the page must never strand a keystroke in memory only.
       void flushSave()
     },
