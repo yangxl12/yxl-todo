@@ -33,6 +33,9 @@ function sameTags(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((tag, index) => tag === b[index])
 }
 
+/** Air kept between the caret's line and whatever covers the bottom edge. */
+const CARET_AIR = 16
+
 /**
  * One thought as a page of its own — the saved one, and the one being written.
  * A new thought starts with the draft last left behind, and exists from its
@@ -54,10 +57,12 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   const [tagOpen, setTagOpen] = useState(false)
   const [aiUndo, setAiUndo] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
   const tagInputRef = useRef<HTMLInputElement>(null)
   const latestText = useRef(text)
   const snapshot = useRef<Idea | null>(idea)
   const resizeFrame = useRef<number | null>(null)
+  const caretFrame = useRef<number | null>(null)
   // A page opened on a saved thought always has one; the composer gets its
   // idea the moment the first word is written.
   const created = useRef(ideaId !== null)
@@ -77,6 +82,59 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     })
   }, [applyHeight])
 
+  /**
+   * The page grows as the thought does, so the browser scrolls just far enough
+   * to keep the newest line visible — and that landing spot is exactly where
+   * the action bar and the raised keyboard sit. Once the caret's line would
+   * fall underneath, pull the page up by the overlap, no further.
+   *
+   * The end of the text is the one caret position that can be read straight
+   * off the box: a growing textarea ends on the line the caret is on.
+   */
+  const catchUpCaret = useCallback(() => {
+    const element = textareaRef.current
+    const bar = barRef.current
+    if (!element || !bar || document.activeElement !== element) return
+    if (element.selectionStart !== element.value.length) return
+    const paddingBottom = parseFloat(window.getComputedStyle(element).paddingBottom) || 0
+    const caretBottom = element.getBoundingClientRect().bottom - paddingBottom
+    const view = window.visualViewport
+    // The keyboard covers the bar rather than pushing it up, so take whichever
+    // of the two stands higher.
+    const covered = Math.min(bar.getBoundingClientRect().top, view ? view.offsetTop + view.height : window.innerHeight)
+    const overlap = caretBottom - (covered - CARET_AIR)
+    if (overlap <= 0) return
+    // Instant: the page scrolls smoothly, and a smooth chase would trail the caret.
+    window.scrollBy({ top: overlap, behavior: 'instant' })
+  }, [])
+
+  const scheduleCatchUp = useCallback(() => {
+    if (caretFrame.current !== null) return
+    caretFrame.current = window.requestAnimationFrame(() => {
+      caretFrame.current = null
+      catchUpCaret()
+    })
+  }, [catchUpCaret])
+
+  /**
+   * The keyboard changes the height the page can use, so the caret that was in
+   * sight a moment ago can end up under the bar without a single keystroke.
+   * Only a real height change — not the small shifts iOS reports while the page
+   * scrolls — is worth chasing.
+   */
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!view) return
+    let lastHeight = view.height
+    const onResize = () => {
+      if (Math.abs(view.height - lastHeight) < 40) return
+      lastHeight = view.height
+      scheduleCatchUp()
+    }
+    view.addEventListener('resize', onResize)
+    return () => view.removeEventListener('resize', onResize)
+  }, [scheduleCatchUp])
+
   useLayoutEffect(() => {
     applyHeight()
   }, [applyHeight])
@@ -84,6 +142,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   useEffect(
     () => () => {
       if (resizeFrame.current !== null) window.cancelAnimationFrame(resizeFrame.current)
+      if (caretFrame.current !== null) window.cancelAnimationFrame(caretFrame.current)
       // Leaving the page must never strand a keystroke in memory only.
       void flushSave()
     },
@@ -165,6 +224,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     setRestored(false)
     setAiUndo(null)
     queueResize()
+    scheduleCatchUp()
     if (!ensureIdea(next)) return
     if (next.trim()) {
       dispatch({ type: 'idea/update', id: localId, patch: { text: next, tags } })
@@ -321,7 +381,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
         ) : null}
       </article>
 
-      <div className="idea-page-bar">
+      <div className="idea-page-bar" ref={barRef}>
         <div className="idea-page-tools">
           {idea ? (
             <button
