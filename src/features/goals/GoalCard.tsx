@@ -105,8 +105,9 @@ export const GoalCard = memo(function GoalCard({
   const today = useCalendarDay()
   const tone = getDueTone(goal.dueDate, complete, today)
   // Progress and due date are only worth a row once there is something to
-  // report; a fresh goal keeps the card quiet.
-  const showMeter = total > 0 || Boolean(goal.dueDate)
+  // report; a row with neither would just be a hole between the title and the
+  // first step.
+  const showMeter = progress > 0 || Boolean(goal.dueDate)
 
   const handleEdit = useCallback(() => onEdit(goal), [goal, onEdit])
   const handleToggleTask = useCallback(
@@ -189,10 +190,10 @@ export const GoalCard = memo(function GoalCard({
 
         {showMeter ? (
           <div className="goal-meter">
-            {total ? (
-              /* An empty track reads as a rule under the title, so it only
-                 appears once there is something to fill it. */
-              <span className={cx('goal-bar', progress <= 0 && 'is-idle')} aria-hidden="true">
+            {progress > 0 ? (
+              /* An empty track reads as a rule under the title, so the bar
+                 only appears once there is something to fill it. */
+              <span className="goal-bar" aria-hidden="true">
                 <span style={{ transform: `scaleX(${progress})` }} />
               </span>
             ) : null}

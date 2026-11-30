@@ -322,10 +322,6 @@
   transition: transform 520ms var(--ease-out);
 }
 
-.goal-bar.is-idle {
-  visibility: hidden;
-}
-
 .goal-due {
   display: inline-flex;
   align-items: center;
