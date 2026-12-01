@@ -160,19 +160,25 @@ function MethodHero({ item, nav }: { item: FireMethod; nav: ReactNode }) {
         <p>{item.practice}</p>
       </div>
 
-      <div className="deck-foot">
-        <span className="deck-note">
+      {/* 依据摊在卡里，不藏在折叠层：这条方法凭什么成立，得能当场读完。 */}
+      <div className="hero-evidence">
+        <span className="evidence-label">
+          <Icon name="flask" size={12} />
+          研究依据
+        </span>
+        <p className="evidence-body">{item.evidence}</p>
+        <p className="evidence-citation">
+          {item.citation}
           {item.sourceUrl ? (
             <a href={item.sourceUrl} target="_blank" rel="noreferrer">
-              研究依据
+              {item.sourceLabel ?? '来源'}
               <Icon name="external" size={11} />
             </a>
-          ) : (
-            '有研究依据'
-          )}
-        </span>
-        {nav}
+          ) : null}
+        </p>
       </div>
+
+      <div className="deck-foot">{nav}</div>
     </article>
   )
 }

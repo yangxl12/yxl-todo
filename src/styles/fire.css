@@ -530,6 +530,66 @@ html[data-theme='dark'] .hero-card::after {
   letter-spacing: 0.1em;
 }
 
+/* 研究依据直接摊在卡里：一条细线隔开，正文和出处都留在原地读完。 */
+.hero-evidence {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(245, 237, 223, 0.1);
+}
+
+.evidence-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #cbaa72;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+}
+
+.evidence-label svg {
+  color: #b9c8af;
+  opacity: 0.9;
+}
+
+.evidence-body {
+  max-width: 36em;
+  color: rgba(245, 237, 223, 0.66);
+  font-size: 12px;
+  line-height: 1.85;
+  text-wrap: pretty;
+}
+
+.evidence-citation {
+  margin-top: 2px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(245, 237, 223, 0.16);
+  color: rgba(190, 178, 160, 0.55);
+  font-family: var(--font-display);
+  font-size: 9px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.evidence-citation a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 5px;
+  color: #cbaa72;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.evidence-citation a:hover {
+  color: var(--ember-text);
+}
+
 /* The ember card's own controls: hairline and glyphs have to lift off the
    dark ground rather than sit on paper. */
 .hero-card .deck-foot {
