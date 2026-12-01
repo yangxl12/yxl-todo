@@ -253,6 +253,15 @@ html[data-theme='dark'] .goal-item.is-dragging .goal-card {
   transition: transform 200ms var(--ease-out);
 }
 
+/* Finishing a drag moves the cards in the document itself, so their offsets
+   have to disappear in that same frame. With a transition left on, every card
+   would animate the offset the drag left them with back to zero and the list
+   would slide after the card had already landed. */
+.goal-list[data-committing] .goal-item,
+.goal-list[data-committing] .goal-item .goal-card {
+  transition: none;
+}
+
 body.is-reordering {
   cursor: grabbing;
   -webkit-user-select: none;

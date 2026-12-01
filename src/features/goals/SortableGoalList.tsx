@@ -18,6 +18,10 @@ const TOUCH_SLOP = 8
 const MOUSE_SLOP = 6
 /* Long enough to read as a settle, short enough that nothing feels stuck. */
 const SETTLE_MS = 200
+/* The drop hands the list a new order and React commits it a few frames
+   later. Offsets must not transition across that commit, so the list keeps its
+   transitions switched off until the commit is certainly behind us. */
+const COMMIT_QUIET_MS = 320
 const EDGE_ZONE = 88
 const MAX_SCROLL_STEP = 16
 
@@ -116,6 +120,9 @@ export function SortableGoalList<T extends { id: string }>({
     const session = sessionRef.current
     const container = containerRef.current
     if (!session || !container || session.active) return
+    /* A quick second drag may begin while the previous drop is still inside
+       its quiet window; the new one wants its transitions back. */
+    container.removeAttribute('data-committing')
     const cards = Array.from(container.children) as HTMLElement[]
     if (!cards.length) return
     const scroll = window.scrollY
@@ -211,13 +218,25 @@ export function SortableGoalList<T extends { id: string }>({
     const id = session.id
     const to = session.to
     session.settle = window.setTimeout(() => {
+      const list = containerRef.current
+      /* The cards are about to move in the document on this frame. Their
+         offsets have to drop with them: leaving the transition on would make
+         every card animate the old offset back to zero, and the whole list
+         visibly slides after the card has already landed. The flag lives on a
+         data attribute because React owns `className` here and would wipe a
+         hand-added class on the very render that follows. */
+      list?.setAttribute('data-committing', '')
       sessionRef.current = null
-      containerRef.current?.style.removeProperty('--drag-y')
       document.body.classList.remove('is-reordering')
       setDragId(null)
       setPressedId(null)
       setSettling(false)
       if (moved) onReorder(id, to)
+      window.setTimeout(() => {
+        const settled = containerRef.current
+        settled?.style.removeProperty('--drag-y')
+        settled?.removeAttribute('data-committing')
+      }, COMMIT_QUIET_MS)
     }, SETTLE_MS)
   }, [onReorder])
 
