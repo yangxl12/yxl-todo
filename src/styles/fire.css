@@ -1,15 +1,16 @@
-/* Two decks at the top of the page: methods on paper, quotes on ember. One
-   card in view, always in order, and the stopping point is kept per device. */
+/* Two decks at the top of the page: both cut from the same dark plate, one lit
+   by brass and one by vermilion. One card in view, always in order, and the
+   stopping point is kept per device. */
 .deck {
   margin: 0 0 14px;
 }
 
 .deck-viewport {
-  /* The card travels past the page edge while it is being turned; clipping the
-     horizontal bleed keeps the swipe from widening the document. Vertical
-     overflow stays visible so the card keeps its shadow. */
-  overflow-x: clip;
-  overflow-y: visible;
+  /* Three cards share one rail; the rail is clipped at the deck's edge so a
+     turn cannot widen the document. The height is handed in by the deck and
+     travels with the turn, so nothing below jumps while a card changes. */
+  position: relative;
+  overflow: clip;
   touch-action: pan-y;
 }
 
@@ -18,15 +19,24 @@
   user-select: none;
 }
 
-.deck-stage {
-  position: relative;
+.deck-track {
+  position: absolute;
+  inset: 0;
   will-change: transform;
+}
+
+.deck-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
 }
 
 /* The hairline that grows along the top edge is the position readout: no dot
    row to count, and it reads the same on both decks. */
 .deck-progress {
   position: absolute;
+  z-index: 2;
   top: 0;
   left: 0;
   right: 0;
@@ -37,9 +47,9 @@
   transition: transform var(--dur-slow) var(--ease-out);
 }
 
-.deck-paper .deck-progress {
-  background: var(--brass);
-  opacity: 0.55;
+.deck-brass .deck-progress {
+  background: linear-gradient(90deg, rgba(214, 176, 110, 0.95), rgba(201, 168, 108, 0.7));
+  opacity: 0.9;
 }
 
 .deck-ember .deck-progress {
@@ -215,7 +225,8 @@
   background: var(--vermilion-soft);
 }
 
-.daily-ember {
+/* —— 顶部两叠：同一块深色卡，一盏被朱砂照亮，一盏被铜色照亮 —— */
+.hero-card {
   position: relative;
   min-height: 236px;
   padding: 21px 18px 15px;
@@ -238,7 +249,9 @@
   }
 }
 
-.daily-ember::after {
+/* A hairline around the plate: in the dark theme the card and the page are
+   nearly the same value, and the edge is what keeps them apart. */
+.hero-card::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -247,7 +260,18 @@
   border-radius: inherit;
 }
 
-.daily-halo {
+html[data-theme='dark'] .hero-card::after {
+  border-color: rgba(245, 237, 223, 0.09);
+}
+
+/* 燃句：朱砂的光晕与两圈细环。 */
+.quote-hero {
+  background:
+    radial-gradient(122% 96% at 92% -10%, rgba(207, 94, 58, 0.16), transparent 62%),
+    linear-gradient(136deg, var(--ember-bg) 0%, var(--ember-bg-2) 100%);
+}
+
+.quote-halo {
   position: absolute;
   top: -105px;
   right: -58px;
@@ -259,7 +283,7 @@
   pointer-events: none;
 }
 
-.daily-halo::after {
+.quote-halo::after {
   content: '';
   position: absolute;
   inset: 48px;
@@ -267,7 +291,7 @@
   border-radius: 50%;
 }
 
-.daily-watermark {
+.quote-watermark {
   position: absolute;
   right: -0.08em;
   bottom: -0.32em;
@@ -329,28 +353,28 @@
   white-space: nowrap;
 }
 
-.daily-ember .fire-type {
+.hero-card .fire-type {
   color: var(--ember-muted);
   border-color: rgba(245, 237, 223, 0.16);
   background: transparent;
 }
 
-.daily-ember .fire-type-method {
+.hero-card .fire-type-method {
   color: #b9c8af;
   border-color: rgba(185, 200, 175, 0.2);
 }
 
-.daily-ember .fire-type-quote {
+.hero-card .fire-type-quote {
   color: #e1997e;
   border-color: rgba(225, 153, 126, 0.25);
 }
 
-.daily-ember .theme-tag {
+.hero-card .theme-tag {
   color: var(--ember-muted);
   border-color: rgba(245, 237, 223, 0.11);
 }
 
-.daily-quote {
+.quote-body {
   position: relative;
   z-index: 1;
   margin: 25px 0 22px;
@@ -364,7 +388,7 @@
   text-wrap: pretty;
 }
 
-.daily-attribution {
+.quote-byline {
   position: relative;
   z-index: 1;
   display: flex;
@@ -395,39 +419,18 @@
   letter-spacing: 0.04em;
 }
 
-/* —— 科学方法卡：一张纸，四角带裁切线 —— */
+/* —— 科学方法卡：同一块深色板，换成一盏铜色的灯，四角留裁切线 —— */
 .method-hero {
-  position: relative;
-  min-height: 272px;
-  padding: 19px 18px 15px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  overflow: hidden;
+  min-height: 258px;
   background:
-    radial-gradient(132% 96% at 100% 0%, var(--brass-soft), transparent 60%),
-    var(--card-solid);
-  box-shadow: var(--shadow-sm);
+    radial-gradient(118% 92% at 100% 0%, rgba(201, 168, 108, 0.17), transparent 62%),
+    linear-gradient(136deg, var(--ember-bg) 0%, var(--ember-bg-2) 100%);
 }
 
-/* On dark paper the two decks would otherwise merge into one dark block, so
-   the sheet gets a brass hairline while the ember card keeps its glow. */
-html[data-theme='dark'] .method-hero {
-  border-color: rgba(194, 155, 91, 0.22);
-  background:
-    radial-gradient(132% 96% at 100% 0%, rgba(194, 155, 91, 0.1), transparent 58%),
-    #1e1c16;
-}
-
-html[data-theme='dark'] .hero-crop::before,
-html[data-theme='dark'] .hero-crop::after {
-  opacity: 0.5;
-}
-
-/* Two corner brackets instead of a full frame: the sheet reads as cropped,
-   not as a box drawn around the text. */
+/* 纸样的既定动作：两角裁切线，换成暗底也还在。 */
 .hero-crop {
   position: absolute;
-  inset: 7px;
+  inset: 9px;
   pointer-events: none;
 }
 
@@ -437,8 +440,8 @@ html[data-theme='dark'] .hero-crop::after {
   position: absolute;
   width: 12px;
   height: 12px;
-  border-color: var(--brass);
-  opacity: 0.38;
+  border-color: #c9a86c;
+  opacity: 0.42;
 }
 
 .hero-crop::before {
@@ -455,37 +458,67 @@ html[data-theme='dark'] .hero-crop::after {
   border-left: 1px solid;
 }
 
-.method-hero-title {
-  margin: 15px 0 9px;
+.method-watermark {
+  position: absolute;
+  right: -0.06em;
+  bottom: -0.3em;
   font-family: var(--font-serif);
-  font-size: clamp(21px, 4.6vw, 30px);
+  font-size: clamp(150px, 28vw, 210px);
   font-weight: 500;
-  line-height: 1.58;
+  line-height: 1;
+  color: var(--ember-text);
+  opacity: 0.03;
+  pointer-events: none;
+  user-select: none;
+}
+
+.method-hero-title {
+  position: relative;
+  z-index: 1;
+  margin: 16px 0 10px;
+  font-family: var(--font-serif);
+  font-size: clamp(21px, 4.6vw, 29px);
+  font-weight: 500;
+  line-height: 1.55;
   letter-spacing: 0.04em;
+  color: var(--ember-text);
   text-wrap: pretty;
 }
 
 .method-hero-summary {
-  max-width: 36em;
-  color: var(--ink-soft);
+  position: relative;
+  z-index: 1;
+  max-width: 34em;
+  color: rgba(245, 237, 223, 0.62);
   font-size: 12.5px;
   line-height: 1.9;
   text-wrap: pretty;
 }
 
+/* 这一格是卡的用处：唯一要动手做的动作，从标题里单独拎出来。 */
 .method-hero-practice {
+  position: relative;
+  z-index: 1;
   display: grid;
-  gap: 5px;
-  margin-top: 15px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+  gap: 4px;
+  margin-top: 16px;
+  padding: 11px 13px 12px;
+  border: 1px solid rgba(245, 237, 223, 0.08);
+  border-left: 2px solid rgba(201, 168, 108, 0.6);
+  border-radius: 2px;
+  background: rgba(245, 237, 223, 0.045);
+}
+
+.method-hero-practice .practice-label {
+  color: #cbaa72;
 }
 
 .method-hero-practice p {
   font-family: var(--font-serif);
   font-size: 13.5px;
-  line-height: 1.88;
+  line-height: 1.85;
   letter-spacing: 0.02em;
+  color: rgba(245, 237, 223, 0.92);
 }
 
 .practice-label {
@@ -499,62 +532,62 @@ html[data-theme='dark'] .hero-crop::after {
 
 /* The ember card's own controls: hairline and glyphs have to lift off the
    dark ground rather than sit on paper. */
-.daily-ember .deck-foot {
+.hero-card .deck-foot {
   border-top-color: rgba(245, 237, 223, 0.14);
 }
 
-.daily-ember .deck-count {
+.hero-card .deck-count {
   color: rgba(190, 178, 160, 0.7);
 }
 
-.daily-ember .deck-count b {
+.hero-card .deck-count b {
   color: var(--ember-text);
 }
 
-.daily-ember .deck-note {
+.hero-card .deck-note {
   color: rgba(190, 178, 160, 0.72);
 }
 
-.daily-ember .deck-note a {
+.hero-card .deck-note a {
   border-bottom-color: rgba(245, 237, 223, 0.2);
   color: var(--ember-muted);
 }
 
-.daily-ember .deck-note a:hover {
+.hero-card .deck-note a:hover {
   color: var(--ember-text);
 }
 
-.daily-ember .deck-arrow {
+.hero-card .deck-arrow {
   border-color: rgba(245, 237, 223, 0.16);
   color: var(--ember-muted);
 }
 
-.daily-ember .deck-arrow:hover {
+.hero-card .deck-arrow:hover {
   color: var(--ember-text);
   border-color: rgba(245, 237, 223, 0.34);
   background: rgba(245, 237, 223, 0.06);
 }
 
-.daily-ember .hero-actions .save-button,
-.daily-ember .hero-actions .copy-button {
+.hero-card .hero-actions .save-button,
+.hero-card .hero-actions .copy-button {
   border-color: rgba(245, 237, 223, 0.16);
   color: var(--ember-muted);
 }
 
-.daily-ember .hero-actions .copy-button:hover,
-.daily-ember .hero-actions .save-button:not(.is-saved):hover {
+.hero-card .hero-actions .copy-button:hover,
+.hero-card .hero-actions .save-button:not(.is-saved):hover {
   color: var(--ember-text);
   border-color: rgba(245, 237, 223, 0.32);
   background: rgba(245, 237, 223, 0.05);
 }
 
-.daily-ember .hero-actions .save-button.is-saved {
+.hero-card .hero-actions .save-button.is-saved {
   color: #e1997e;
   border-color: rgba(225, 153, 126, 0.34);
   background: rgba(207, 94, 58, 0.14);
 }
 
-.daily-ember .hero-actions .copy-button.is-copied {
+.hero-card .hero-actions .copy-button.is-copied {
   color: #b9c8af;
   border-color: rgba(185, 200, 175, 0.3);
   background: rgba(185, 200, 175, 0.1);
@@ -912,24 +945,20 @@ html[data-theme='dark'] .hero-crop::after {
     display: flex;
   }
 
-  .method-hero {
-    padding: 24px 26px 17px;
-  }
-
   .method-hero-practice {
     grid-template-columns: 76px minmax(0, 1fr);
     align-items: baseline;
-    column-gap: 16px;
-    margin-top: 17px;
-    padding-top: 14px;
+    column-gap: 18px;
+    margin-top: 18px;
+    padding: 13px 16px 14px;
   }
 
-  .daily-ember {
+  .hero-card {
     padding: 26px 30px 17px;
     min-height: 260px;
   }
 
-  .daily-quote {
+  .quote-body {
     margin-top: 26px;
   }
 

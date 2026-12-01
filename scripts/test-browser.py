@@ -380,7 +380,7 @@ class BrowserTest(unittest.TestCase):
         self.assertTrue(self.page.url.endswith("#/goals"))
         self.page.go_forward()
         self.assertTrue(self.page.url.endswith("#/fire"))
-        quote = self.page.locator(".daily-quote")
+        quote = self.page.locator('section[aria-label="燃句"] [data-slot="0"] .quote-body')
         before = quote.inner_text()
         self.page.clock.fast_forward(10 * 60 * 1000)
         # 首屏不再跟着日期换：看到哪一句，跨日之后还是哪一句。

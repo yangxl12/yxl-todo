@@ -130,13 +130,16 @@ function ScienceDetails({ item }: { item: FireMethod }) {
   )
 }
 
-/* The method card is paper: a specimen sheet with crop marks in the corners,
-   so it reads as a different material from the ember card below it rather
-   than a recoloured copy. */
+/* The method card is the same plate as the quote below it, cut differently:
+   brass instead of vermilion, crop marks instead of rings, and the one step it
+   asks for sits in its own compartment. Same family, different job. */
 function MethodHero({ item, nav }: { item: FireMethod; nav: ReactNode }) {
   return (
-    <article className="method-hero">
+    <article className="hero-card method-hero">
       <span className="hero-crop" aria-hidden="true" />
+      <span className="method-watermark" aria-hidden="true">
+        法
+      </span>
       <div className="hero-meta">
         <TypeBadge kind="method" />
         <span className="theme-tag">{item.theme}</span>
@@ -151,7 +154,7 @@ function MethodHero({ item, nav }: { item: FireMethod; nav: ReactNode }) {
 
       <div className="method-hero-practice">
         <span className="practice-label">
-          <Icon name="bulb" size={13} />
+          <Icon name="bulb" size={12} />
           现在就做
         </span>
         <p>{item.practice}</p>
@@ -176,9 +179,9 @@ function MethodHero({ item, nav }: { item: FireMethod; nav: ReactNode }) {
 
 function QuoteHero({ item, nav }: { item: FireQuote; nav: ReactNode }) {
   return (
-    <article className="daily-ember">
-      <span className="daily-halo" aria-hidden="true" />
-      <span className="daily-watermark" aria-hidden="true">
+    <article className="hero-card quote-hero">
+      <span className="quote-halo" aria-hidden="true" />
+      <span className="quote-watermark" aria-hidden="true">
         燃
       </span>
       <div className="hero-meta">
@@ -190,8 +193,8 @@ function QuoteHero({ item, nav }: { item: FireQuote; nav: ReactNode }) {
         </div>
       </div>
 
-      <blockquote className="daily-quote">{item.body}</blockquote>
-      <div className="daily-attribution">
+      <blockquote className="quote-body">{item.body}</blockquote>
+      <div className="quote-byline">
         <span className="attribution-line" aria-hidden="true" />
         <span>{item.attribution}</span>
         <span className="attribution-work">{item.source}</span>
@@ -309,13 +312,13 @@ export function FireView() {
       {method ? (
         <FireDeck
           label="科学方法"
-          tone="paper"
+          tone="brass"
+          items={methods}
           index={methodCursor.index}
-          total={methodCursor.total}
-          announcement={`第 ${methodCursor.index + 1} 条，共 ${methodCursor.total} 条：${method.title}`}
           onStep={methodCursor.step}
+          announce={(item, at) => `第 ${at + 1} 条，共 ${methods.length} 条：${item.title}`}
         >
-          {(nav) => <MethodHero item={method} nav={nav} />}
+          {(item, nav) => <MethodHero item={item} nav={nav} />}
         </FireDeck>
       ) : null}
 
@@ -323,12 +326,12 @@ export function FireView() {
         <FireDeck
           label="燃句"
           tone="ember"
+          items={quotes}
           index={quoteCursor.index}
-          total={quoteCursor.total}
-          announcement={`第 ${quoteCursor.index + 1} 条，共 ${quoteCursor.total} 条：${quote.body}`}
           onStep={quoteCursor.step}
+          announce={(item, at) => `第 ${at + 1} 条，共 ${quotes.length} 条：${item.body}`}
         >
-          {(nav) => <QuoteHero item={quote} nav={nav} />}
+          {(item, nav) => <QuoteHero item={item} nav={nav} />}
         </FireDeck>
       ) : null}
 
