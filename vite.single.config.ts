@@ -38,6 +38,11 @@ function extractHtmlInlineStyles(): Plugin {
 export default defineConfig({
   base: './',
   publicDir: false,
+  // 单文件版不会自己上网取新版本，标记固定成常量即可：写死的值不会让
+  // 每次构建出来的 shiyan.html 都不一样，仓库里那份才不会一直变脏。
+  define: {
+    __APP_VERSION__: JSON.stringify({ id: 'portable', builtAt: '' }),
+  },
   plugins: [react(), extractHtmlInlineStyles()],
   resolve: {
     alias: [

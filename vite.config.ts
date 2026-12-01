@@ -1,4 +1,7 @@
-import { defineConfig } from 'vite'
+import { execFileSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -8,17 +11,55 @@ function normalizeBase(input?: string) {
   return clean ? `/${clean}/` : '/'
 }
 
+interface BuildStamp {
+  id: string
+  builtAt: string
+}
+
+// 版本标记取自当前提交，而不是构建那一刻的时钟：同一次提交在任何机器上
+// 构建出来的标记都一样，提交进仓库的 shiyan.html 才不会每次构建都变。
+function readStamp(): BuildStamp {
+  try {
+    const id = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
+    const builtAt = execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf8' }).trim()
+    if (id) return { id, builtAt }
+  } catch {
+    // 没有 git 时退回当前时间，只影响本地预览。
+  }
+  return { id: `t${Date.now().toString(36)}`, builtAt: new Date().toISOString() }
+}
+
+// 把这次构建的标记写进 dist/version.json。页面拿它和手里的标记比对，
+// 就知道线上是不是已经换了新版本。
+function versionFile(stamp: BuildStamp): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'shiyan:version-file',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      writeFileSync(path.join(outDir, 'version.json'), `${JSON.stringify(stamp, null, 2)}\n`)
+    },
+  }
+}
+
 export default defineConfig(() => {
   const base = normalizeBase(process.env.BASE_PATH)
+  const stamp = readStamp()
 
   return {
     base,
+    define: {
+      __APP_VERSION__: JSON.stringify(stamp),
+    },
     server: {
       port: 7173,
       strictPort: true,
     },
     plugins: [
       react(),
+      versionFile(stamp),
       VitePWA({
         registerType: 'prompt',
         injectRegister: false,
@@ -80,7 +121,20 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-          navigateFallback: `${base}index.html`,
+          // 页面不再由预缓存直接应答：每次导航先问网络，push 之后刷新就能
+          // 看到新页面；网络不通或太慢时才回落到预缓存里的那一份。
+          navigateFallback: undefined,
+          runtimeCaching: [
+            {
+              urlPattern: (context: { request: Request }) => context.request.mode === 'navigate',
+              handler: 'NetworkFirst' as const,
+              options: {
+                cacheName: 'shiyan-pages',
+                networkTimeoutSeconds: 3,
+                precacheFallback: { fallbackURL: `${base}index.html` },
+              },
+            },
+          ],
         },
       }),
     ],

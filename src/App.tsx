@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Brand } from './components/Brand'
 import { IconButton } from './components/Button'
 import { Icon } from './components/Icon'
@@ -7,6 +6,7 @@ import { BottomNav, SideRail } from './components/Navigation'
 import { StorageNotice, StorageRecovery } from './components/StorageStatus'
 import { ToastProvider, useToast } from './components/Toast'
 import { useApp } from './lib/store'
+import { takeUpdateReturn, UpdateProvider, useAppUpdate } from './lib/appUpdate'
 import { useHashRoute } from './lib/useHashRoute'
 import { useTheme } from './lib/useTheme'
 import { CalendarDayProvider, useCalendarDay } from './lib/calendarDay'
@@ -49,7 +49,8 @@ function AppContent() {
   const today = useCalendarDay()
   const { tab, ideaId, composing, navigate, openIdea, openComposer, closeIdea } = useHashRoute()
   const { resolvedDark } = useTheme(data.prefs.theme)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  // 刚从「检查更新」换过来，就把设置接着摊开，让人看见版本确实动了。
+  const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
   // Page controls are rendered by each view but live in the header row, so a
   // stable callback ref hands them the slot instead of making them duplicate
   // the header markup.
@@ -57,10 +58,7 @@ function AppContent() {
   const bindActions = useCallback((node: HTMLDivElement | null) => {
     setActionsHost(node)
   }, [])
-  const {
-    needRefresh: [needRefresh],
-    updateServiceWorker,
-  } = useRegisterSW()
+  const { needRefresh, applyReady } = useAppUpdate()
 
   // A thought page — saved or still being written — and the stream are two
   // views of the same tab, so opening one starts at the top and 完成 puts the
@@ -197,7 +195,7 @@ function AppContent() {
       {needRefresh ? (
         <div className="update-banner" role="status">
           <span>新版本的拾焰已经备好。</span>
-          <button type="button" onClick={async () => { if (await flushSave()) await updateServiceWorker(true) }}>
+          <button type="button" onClick={applyReady}>
             更新
           </button>
         </div>
@@ -211,7 +209,9 @@ export default function App() {
     <InstallProvider>
       <ToastProvider>
         <CalendarDayProvider>
-          <AppContent />
+          <UpdateProvider>
+            <AppContent />
+          </UpdateProvider>
         </CalendarDayProvider>
       </ToastProvider>
     </InstallProvider>

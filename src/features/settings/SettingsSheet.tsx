@@ -2,6 +2,7 @@ import { Sheet } from '../../components/Modal'
 import { AiSettings } from './AiSettings'
 import { DataSettings } from './DataSettings'
 import { ThemeSettings, InstallSettings } from './AppearanceSettings'
+import { UpdateSettings } from './UpdateSettings'
 
 interface SettingsSheetProps {
   open: boolean
@@ -23,6 +24,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
       <ThemeSettings />
       <DataSettings open={open} />
       <InstallSettings />
+      <UpdateSettings />
       <footer className="settings-about">
         <div className="about-brand">
           <span className="about-seal" aria-hidden="true">
@@ -30,7 +32,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
           </span>
           <div>
             <p>拾焰 · 念行手记</p>
-            <span>v1.0 · 本地优先</span>
+            <span>本地优先 · 无账号</span>
           </div>
         </div>
         <p>
