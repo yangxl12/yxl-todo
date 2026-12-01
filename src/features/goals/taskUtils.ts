@@ -95,7 +95,14 @@ function sortActiveGoals(
   stats: Map<string, GoalStats>,
 ): Goal[] {
   const progressOf = (goal: Goal) => stats.get(goal.id)?.progress ?? 0
+  // A goal the reader has never dragged has no weight of its own, so it keeps
+  // the newest-first place it was given at creation.
+  const weightOf = (goal: Goal) => goal.order ?? goal.createdAt
   return [...goals].sort((a, b) => {
+    if (sort === 'manual') {
+      const diff = weightOf(b) - weightOf(a)
+      return diff !== 0 ? diff : b.createdAt - a.createdAt
+    }
     if (sort === 'due') {
       if (a.dueDate !== b.dueDate) {
         if (!a.dueDate) return 1

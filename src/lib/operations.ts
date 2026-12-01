@@ -80,7 +80,12 @@ export function restoreFromTrash(state: AppData, entryId: string, now: number): 
   if (entry.kind === 'goal' && entry.goal) {
     const goal = entry.goal
     if (state.goals.some((item) => item.id === goal.id)) return { data: state, status: 'duplicate' }
-    return { data: { ...state, goals: [goal, ...state.goals], trash }, status: 'restored' }
+    // A restored goal comes back to the front of a hand-arranged list, where
+    // the reader will look for it first.
+    return {
+      data: { ...state, goals: [{ ...goal, order: topWeight(state.goals) + 1 }, ...state.goals], trash },
+      status: 'restored',
+    }
   }
   if (entry.kind === 'task' && entry.task) {
     const { goalId, task } = entry.task
@@ -91,6 +96,42 @@ export function restoreFromTrash(state: AppData, entryId: string, now: number): 
     return { data: { ...next, trash }, status: 'restored' }
   }
   return { data: state, status: 'missing' }
+}
+
+function goalWeight(goal: Goal): number {
+  return goal.order ?? goal.createdAt
+}
+
+function topWeight(goals: Goal[]): number {
+  let top = 0
+  for (const goal of goals) top = Math.max(top, goalWeight(goal))
+  return top
+}
+
+/** Hand-arranging works on the weights, not on the array: the card keeps a
+ *  whole new run of them so a later restore or a new goal can still slot in
+ *  above without renumbering everything. */
+function reorderGoals(state: AppData, id: string, beforeId: string | null): AppData {
+  const ordered = [...state.goals].sort((a, b) => goalWeight(b) - goalWeight(a))
+  const from = ordered.findIndex((goal) => goal.id === id)
+  if (from === -1) return state
+  const moving = ordered[from]
+  const rest = ordered.filter((_, index) => index !== from)
+  let insert = rest.length
+  if (beforeId !== null) {
+    insert = rest.findIndex((goal) => goal.id === beforeId)
+    if (insert === -1) return state
+  }
+  if (insert === from) return state
+  const next = [...rest.slice(0, insert), moving, ...rest.slice(insert)]
+  const total = next.length
+  return {
+    ...state,
+    goals: next.map((goal, index) => {
+      const weight = total - index
+      return goal.order === weight ? goal : { ...goal, order: weight }
+    }),
+  }
 }
 
 export function reduceData(state: AppData, action: AppAction, now: number): AppData {
@@ -123,6 +164,8 @@ export function reduceData(state: AppData, action: AppAction, now: number): AppD
         : { ...state, goals: [action.goal, ...state.goals] }
     case 'goal/update':
       return editGoal(state, action.id, now, (goal) => patchFields(goal, action.patch))
+    case 'goal/reorder':
+      return reorderGoals(state, action.id, action.beforeId)
     case 'task/add':
       return editGoal(state, action.goalId, now, (goal) => goal.tasks.some((task) => task.id === action.task.id)
         ? goal : { ...goal, tasks: [...goal.tasks, action.task] })

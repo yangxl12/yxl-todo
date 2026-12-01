@@ -37,6 +37,9 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
   const legacy = value.version === undefined
   const isDueDate = (value: unknown) => value === null || (isText(value) &&
     (changes ? parseDateKey(value) !== null : /^\d{4}-\d{2}-\d{2}$/.test(value)))
+  // Absent is legal here — snapshots written before hand-ordering simply carry
+  // no weight and fall back to when the goal was created.
+  const isOptionalTime = (value: unknown) => value === undefined || isTime(value)
 
   const report = (group: Collection, change: Repair) => {
     if (!changes) throw new Error('本地数据有无法读取的记录。')
@@ -114,7 +117,7 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     if (!isText(raw.title) || !raw.title.trim()) return null
     return fields<Goal>({ ...raw, tasks: records(raw.tasks, 'tasks', readTask) }, 'goals', {
       ...dateDefaults(raw), why: '', domain: 'life', dueDate: null,
-    }, { ...timestamps, why: isText, domain: isDomain, dueDate: isDueDate })
+    }, { ...timestamps, why: isText, domain: isDomain, dueDate: isDueDate, order: isOptionalTime })
   }
 
   const readTrash = (raw: Raw): TrashEntry | null => {
@@ -154,7 +157,7 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     model: (v) => v === POLISH_MODEL.id || v === 'deepseek-v4-pro',
     theme: (v) => v === 'system' || v === 'light' || v === 'dark',
     ideaSort: (v) => v === 'recent' || v === 'oldest',
-    goalSort: (v) => v === 'due' || v === 'newest' || v === 'progress',
+    goalSort: (v) => v === 'due' || v === 'newest' || v === 'progress' || v === 'manual',
   })
   // Keep the v1 snapshot shape and migrate the previous selectable model in place.
   prefs.model = POLISH_MODEL.id

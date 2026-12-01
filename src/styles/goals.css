@@ -189,6 +189,76 @@
   margin-top: 12px;
 }
 
+/* Hand-arranging: the list keeps its own layout and only the pressed card
+   leaves it. Every other card slides into the place the drag would leave, so
+   the list looks like it is making room instead of re-sorting itself. */
+.goal-list.is-reorderable {
+  touch-action: pan-y;
+}
+
+.goal-item {
+  position: relative;
+  transform: translate3d(0, var(--shift, 0px), 0);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+/* A press has to answer before the hold matures, otherwise the card looks
+   dead for the first third of a second. It settles onto the page instead of
+   floating above it. */
+.goal-item.is-pressed .goal-card {
+  transform: scale(0.997);
+  box-shadow: none;
+  transition-duration: 90ms;
+}
+
+/* A long press must not start selecting the card's own text. */
+@media (hover: none), (pointer: coarse) {
+  .goal-item {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+.goal-item.is-dragging {
+  z-index: 4;
+  transform: translate3d(0, var(--drag-y, 0px), 0);
+  transition: none;
+  cursor: grabbing;
+}
+
+/* The card itself lifts: a slightly larger sheet with a deeper shadow, so it
+   never reads as glued to whatever it happens to sit on. Paint containment is
+   dropped while lifted, otherwise it would clip the shadow at the edge. */
+.goal-item.is-dragging .goal-card {
+  contain: none;
+  transform: scale(1.02);
+  border-color: var(--line-strong);
+  background: var(--card-solid);
+  box-shadow: 0 4px 12px rgba(35, 27, 17, 0.16), 0 18px 40px rgba(35, 27, 17, 0.32);
+}
+
+.goal-item.is-dragging.is-settling .goal-card {
+  transform: scale(1);
+}
+
+/* Ink on dark paper separates by value, not by shadow: the lifted sheet gets
+   a lighter body so it still reads as sitting above the rest. */
+html[data-theme='dark'] .goal-item.is-dragging .goal-card {
+  background: var(--card-deep);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+.goal-item.is-dragging.is-settling {
+  transition: transform 200ms var(--ease-out);
+}
+
+body.is-reordering {
+  cursor: grabbing;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* One quiet surface: a colour spine on the left, a title, an optional line
    of why, and a single meta row. No dividers anywhere inside the card — the
    spacing carries the structure instead. */

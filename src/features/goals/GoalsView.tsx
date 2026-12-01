@@ -16,6 +16,7 @@ import type { DomainKey, Goal, GoalSort, Task } from '../../lib/types'
 import { getDueTone } from '../../lib/date'
 import { GoalCard } from './GoalCard'
 import { GoalEditorSheet } from './GoalEditorSheet'
+import { SortableGoalList } from './SortableGoalList'
 import { TaskEditorSheet } from './TaskEditorSheet'
 import { getTodayEntries, groupGoals } from './taskUtils'
 import { cx } from '../../lib/utils'
@@ -182,6 +183,10 @@ export function GoalsView() {
   }) => {
     if (goalEditor?.mode === 'create') {
       const now = Date.now()
+      // A fresh goal sits on top of a hand-arranged list, exactly where the
+      // "newest first" sort would have put it.
+      let order = now
+      for (const goal of data.goals) order = Math.max(order, goal.order ?? goal.createdAt)
       const goal: Goal = {
         id: newId(),
         title: values.title,
@@ -190,6 +195,7 @@ export function GoalsView() {
         dueDate: values.dueDate,
         createdAt: now,
         updatedAt: now,
+        order: order + 1,
         tasks: [],
       }
       dispatch({ type: 'goal/add', goal })
@@ -235,6 +241,22 @@ export function GoalsView() {
       onEditTask={openTaskEditor}
       onAddTask={addTask}
     />
+  )
+
+  /* The drag only knows the cards on screen; the filter and the paging decide
+     what they mean in the full list. A card dropped after the last visible one
+     lands before the next goal that is still waiting to be shown, so it never
+     jumps past everything. */
+  const reorderGoals = useCallback(
+    (id: string, to: number) => {
+      const others = visibleActive.filter((goal) => goal.id !== id)
+      const beforeId = to < others.length ? others[to].id : null
+      dispatch({ type: 'goal/reorder', id, beforeId })
+      if (getData().prefs.goalSort !== 'manual') {
+        dispatch({ type: 'prefs/update', patch: { goalSort: 'manual' } })
+      }
+    },
+    [dispatch, getData, visibleActive],
   )
 
   const emptyAfterFilter = data.goals.length > 0 && visibleActive.length === 0 && visibleCompleted.length === 0
@@ -376,7 +398,9 @@ export function GoalsView() {
         <>
           {visibleActive.length ? (
             <>
-              <div className="goal-list">{shownActive.map(renderGoal)}</div>
+              <SortableGoalList items={shownActive} onReorder={reorderGoals}>
+                {renderGoal}
+              </SortableGoalList>
               {visibleActive.length > shownActive.length ? (
                 <div className="load-more">
                   <Button
@@ -485,7 +509,12 @@ export function GoalsView() {
         titleId="goal-sort-title"
         options={GOAL_SORTS}
         value={data.prefs.goalSort}
-        onChange={(value) => dispatch({ type: 'prefs/update', patch: { goalSort: value } })}
+        onChange={(value) => {
+          dispatch({ type: 'prefs/update', patch: { goalSort: value } })
+          /* Choosing to arrange the list by hand is the only place the gesture
+             gets announced; every other road into it is the gesture itself. */
+          if (value === 'manual') showToast('长按卡片，就能上下拖动排序', { duration: 3600 })
+        }}
       />
 
       <Fab label="新增目标" onClick={openNewGoal} />

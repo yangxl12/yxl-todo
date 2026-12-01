@@ -4,7 +4,7 @@ export type { DeepSeekModel } from './models'
 export type DomainKey = 'work' | 'study' | 'health' | 'life' | 'create'
 export type Priority = 'high' | 'normal' | 'low'
 export type IdeaSort = 'recent' | 'oldest'
-export type GoalSort = 'newest' | 'due' | 'progress'
+export type GoalSort = 'newest' | 'due' | 'progress' | 'manual'
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export interface Idea {
@@ -37,6 +37,9 @@ export interface Goal {
   dueDate: string | null
   createdAt: number
   updatedAt: number
+  /** Weight for the hand-arranged order; bigger sits higher. Missing on older
+   *  snapshots, where the creation stamp stands in for it. */
+  order?: number
   tasks: Task[]
 }
 
@@ -91,6 +94,7 @@ export type AppAction =
   | { type: 'idea/undoAdd'; idea: Idea }
   | { type: 'goal/add'; goal: Goal }
   | { type: 'goal/update'; id: string; patch: Partial<Pick<Goal, 'title' | 'why' | 'domain' | 'dueDate'>> }
+  | { type: 'goal/reorder'; id: string; beforeId: string | null }
   | { type: 'task/add'; goalId: string; task: Task }
   | { type: 'task/update'; goalId: string; taskId: string; patch: Partial<Pick<Task, 'title' | 'dueDate' | 'priority'>> }
   | { type: 'task/toggle'; goalId: string; taskId: string; completionId: string }

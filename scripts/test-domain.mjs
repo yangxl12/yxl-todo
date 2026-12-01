@@ -146,6 +146,33 @@ test('目标分组和今日清单可用同一个日期重算', () => {
   assert.deepEqual(groupGoals(goals, 'due').completed.map((item) => item.id), ['done'])
 })
 
+test('拖动排序换位置并留下权重，原地移动不再写入', () => {
+  const empty = createEmptyData()
+  const goals = [goal('a'), goal('b'), goal('c')].map((item, index) => ({ ...item, order: 3 - index }))
+  const state = { ...empty, goals, prefs: { ...empty.prefs, goalSort: 'manual' } }
+  const moved = reduceData(state, { type: 'goal/reorder', id: 'c', beforeId: 'a' }, 10)
+  assert.deepEqual(moved.goals.map((item) => item.id), ['c', 'a', 'b'])
+  assert.deepEqual(groupGoals(moved.goals, 'manual').active.map((item) => item.id), ['c', 'a', 'b'])
+  assert.equal(reduceData(moved, { type: 'goal/reorder', id: 'c', beforeId: 'a' }, 10), moved)
+  const toEnd = reduceData(moved, { type: 'goal/reorder', id: 'c', beforeId: null }, 10)
+  assert.deepEqual(groupGoals(toEnd.goals, 'manual').active.map((item) => item.id), ['a', 'b', 'c'])
+})
+
+test('旧快照没有排序权重时按创建时间接上', () => {
+  const empty = createEmptyData()
+  const decoded = decodeLocalData({
+    version: 1,
+    ideas: [],
+    favorites: [],
+    trash: [],
+    prefs: { ...empty.prefs, goalSort: 'manual' },
+    goals: [{ id: 'g', title: '方向', why: '', domain: 'life', dueDate: null, createdAt: 42, updatedAt: 42, tasks: [] }],
+  })
+  // No weight stored: the goal keeps the newest-first slot it was created in.
+  assert.equal(decoded.goals[0].order, undefined)
+  assert.deepEqual(groupGoals(decoded.goals, 'manual').active.map((item) => item.id), ['g'])
+})
+
 const message = ': keep-alive\r\n\r\ndata: {"choices":\r\ndata: [{"delta":{"content":"《中文输出》"}}]}\r\n\n'
 const end = (reason) => 'data: {"choices":[{"finish_reason":"' + reason + '"}]}\n\ndata: [DONE]\n\n'
 const options = { apiKey: 'mock', mode: 'clear', text: '原文', thinking: false }
