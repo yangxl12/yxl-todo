@@ -51,18 +51,18 @@
 
 .today-strip h2 {
   font-family: var(--font-serif);
-  font-size: 22px;
+  font-size: var(--fs-title);
   font-weight: 500;
   letter-spacing: 0.08em;
-  line-height: 1.35;
+  line-height: var(--lh-title);
 }
 
 .today-summary {
   margin-top: 4px;
   color: var(--today-muted);
   font-family: var(--font-serif);
-  font-size: 10.5px;
-  line-height: 1.7;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
   letter-spacing: 0.03em;
 }
 
@@ -70,8 +70,8 @@
   max-width: 16em;
   color: var(--today-muted);
   font-family: var(--font-serif);
-  font-size: 10px;
-  line-height: 1.7;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
   text-align: right;
 }
 
@@ -86,10 +86,10 @@
   display: block;
   width: 100%;
   margin-top: 2px;
-  padding: 9px 0 5px;
+  padding: 13px 0 9px;
   border-top: 1px solid var(--today-line);
   color: var(--today-muted);
-  font-size: 10.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.04em;
   text-align: center;
   transition: color var(--dur-fast) ease;
@@ -142,9 +142,8 @@
   -webkit-line-clamp: 2;
   text-align: left;
   color: var(--today-text);
-  font-size: 12.5px;
-  line-height: 1.6;
-  letter-spacing: 0.015em;
+  font-size: var(--fs-label);
+  line-height: var(--lh-snug);
 }
 
 .today-task-title:hover {
@@ -167,7 +166,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--today-muted);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
 }
 
 .today-strip .domain-dot {
@@ -176,7 +175,7 @@
 
 .today-overdue {
   color: #e7a088;
-  font-size: 9px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -275,8 +274,8 @@ body.is-reordering {
   --goal-pad-top: 15px;
   --goal-pad-x: 18px;
   /* The meta button rides exactly on the title's first line, so this height
-     is the shared anchor for both. */
-  --goal-title-line: 32px;
+     is the shared anchor for both. 22px × 1.35 ≈ 30px. */
+  --goal-title-line: 30px;
   position: relative;
   scroll-margin-top: calc(var(--topbar-height) + 24px);
   border: 1px solid var(--line);
@@ -343,7 +342,7 @@ body.is-reordering {
 
 .goal-title {
   font-family: var(--font-serif);
-  font-size: 22px;
+  font-size: var(--fs-title);
   font-weight: 500;
   line-height: var(--goal-title-line);
   letter-spacing: 0.035em;
@@ -355,7 +354,7 @@ body.is-reordering {
 .goal-title::before {
   content: '';
   float: right;
-  width: 72px;
+  width: 78px;
   height: var(--goal-title-line);
 }
 
@@ -367,8 +366,8 @@ body.is-reordering {
   margin-top: 3px;
   color: var(--ink-faint);
   font-family: var(--font-serif);
-  font-size: 12.5px;
-  line-height: 1.75;
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
   letter-spacing: 0.02em;
 }
 
@@ -406,14 +405,14 @@ body.is-reordering {
   align-items: center;
   gap: 4px;
   color: var(--ink-faint);
-  font-size: 10.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .goal-due.due-overdue,
 .goal-due.due-today {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 /* Steps are always in plain sight: no expand step, no enter animation — the
@@ -431,7 +430,7 @@ body.is-reordering {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 3px 0;
 }
 
@@ -453,7 +452,7 @@ body.is-reordering {
   position: absolute;
   width: 21px;
   height: 21px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-control);
   border-radius: 50%;
   transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
@@ -503,16 +502,15 @@ body.is-reordering {
   width: 100%;
   padding: 1px 0;
   color: var(--ink);
-  font-size: 13px;
-  line-height: 1.6;
-  letter-spacing: 0.015em;
+  font-size: var(--fs-label);
+  line-height: var(--lh-snug);
   text-align: left;
   overflow-wrap: anywhere;
   transition: color var(--dur-fast) ease;
 }
 
 .task-title:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .task-row.is-done .task-title {
@@ -535,14 +533,14 @@ body.is-reordering {
   align-items: center;
   gap: 3px;
   color: var(--ink-faint);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .task-due.due-overdue,
 .task-due.due-today {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .task-due.due-tomorrow {
@@ -553,14 +551,14 @@ body.is-reordering {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   white-space: nowrap;
   color: var(--ink-faint);
 }
 
 .task-priority.priority-high,
 .priority-option.priority-high {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .task-priority.priority-low,
@@ -610,9 +608,9 @@ body.is-reordering {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 21px;
-  height: 21px;
-  border: 1px solid var(--line);
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-control);
   border-radius: 50%;
   color: var(--ink-faint);
 }
@@ -620,10 +618,10 @@ body.is-reordering {
 .task-add input {
   flex: 1;
   min-width: 0;
-  min-height: 36px;
+  min-height: 40px;
   border: 0;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--ink);
 }
 
@@ -639,15 +637,15 @@ body.is-reordering {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   color: var(--ink-faint);
   transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .task-add-submit:hover:not(:disabled) {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   background: var(--vermilion-soft);
 }
 
@@ -665,8 +663,8 @@ body.is-reordering {
   border: 1px solid var(--line-soft);
   background: var(--moss-soft);
   color: var(--ink-soft);
-  font-size: 9.5px;
-  line-height: 1.6;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
 }
 
 .goal-finished-note svg {
@@ -713,7 +711,7 @@ body.is-reordering {
   align-items: center;
   gap: 8px;
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: var(--fs-body);
   letter-spacing: 0.08em;
   color: var(--ink-soft);
 }
@@ -725,7 +723,7 @@ body.is-reordering {
   height: 24px;
   border: 1px solid var(--moss);
   color: var(--moss);
-  font-size: 12px;
+  font-size: var(--fs-label);
   transform: rotate(-4deg);
 }
 
@@ -734,7 +732,7 @@ body.is-reordering {
   align-items: center;
   gap: 4px;
   color: var(--ink-faint);
-  font-size: 9px;
+  font-size: var(--fs-micro);
 }
 
 .goal-list-completed {
@@ -760,20 +758,20 @@ body.is-reordering {
   border: 1px solid var(--moss);
   color: var(--moss);
   font-family: var(--font-serif);
-  font-size: 21px;
+  font-size: var(--fs-title);
   transform: rotate(-3deg);
 }
 
 .all-done-note h3 {
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: var(--fs-body);
   letter-spacing: 0.05em;
 }
 
 .all-done-note p {
   margin-top: 3px;
   color: var(--ink-faint);
-  font-size: 10px;
+  font-size: var(--fs-micro);
 }
 
 /* Goal and task forms */
@@ -792,11 +790,11 @@ body.is-reordering {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 36px;
-  border: 1px solid var(--line);
+  min-height: 40px;
+  border: 1px solid var(--line-control);
   border-radius: 3px;
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: var(--fs-label);
   transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
@@ -834,15 +832,7 @@ body.is-reordering {
   .goal-card {
     --goal-pad-top: 18px;
     --goal-pad-x: 23px;
-    --goal-title-line: 36px;
-  }
-
-  .goal-title {
-    font-size: 25px;
-  }
-
-  .task-title {
-    font-size: 13.5px;
+    --goal-title-line: 32px;
   }
 
   .task-meta {
@@ -859,7 +849,7 @@ body.is-reordering {
   }
 
   .today-strip h2 {
-    font-size: 26px;
+    font-size: var(--fs-title-l);
   }
 
   .today-task {
@@ -868,7 +858,7 @@ body.is-reordering {
   }
 
   .today-task-title {
-    font-size: 13px;
+    font-size: var(--fs-label);
   }
 
   .today-task-goal {
@@ -913,5 +903,24 @@ body.is-reordering {
 
   .goal-actions .icon-btn {
     opacity: 0.65;
+  }
+}
+
+/* 触控：步行的编辑钮拿到 44。目标卡右上那两个按钮夹在一起，各自撑到 44
+   会互相压住，所以只提亮不改尺寸。 */
+@media (pointer: coarse) {
+  .task-edit {
+    width: 44px;
+    height: 44px;
+    opacity: 0.75;
+  }
+
+  .goal-actions .icon-btn {
+    opacity: 0.8;
+  }
+
+  .priority-option,
+  .task-add-submit {
+    min-height: 44px;
   }
 }

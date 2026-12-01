@@ -5,30 +5,53 @@
   --font-sans: "Avenir Next", "Avenir", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
     "Microsoft YaHei", "Segoe UI", sans-serif;
 
+  /* 字号：八档，语义命名。任何文字不小于 --fs-micro（12px），中文方块字
+     在 12px 以下横画会粘连成灰块。正文永远用 --fs-body（16px），手机
+     输入框继承它就不再触发 iOS 的聚焦放大。 */
+  --fs-micro: 12px;
+  --fs-label: 13px;
+  --fs-body-s: 14px;
+  --fs-body: 16px;
+  --fs-title-s: 18px;
+  --fs-title: 22px;
+  --fs-title-l: 28px;
+  --fs-display: clamp(30px, 5.2vw, 38px);
+
+  /* 行高：五档。跟着行宽走——桌面长正文 1.8，手机短行 1.7。 */
+  --lh-body: 1.8;
+  --lh-snug: 1.7;
+  --lh-ui: 1.5;
+  --lh-title: 1.35;
+  --lh-display: 1.2;
+
   --paper: #f3eee3;
   --paper-raised: #faf7ef;
   --paper-deep: #e9e1d1;
   --paper-wash: #ede5d7;
   --ink: #201e19;
   --ink-soft: #555045;
-  --ink-faint: #6d6659;
-  --ink-ghost: #746c5f;
+  --ink-faint: #5f594d;
+  --ink-ghost: #665f53;
+  /* --line 是装饰线；控件边界必须用 --line-control，1.29:1 的框在户外等于没有框。 */
   --line: rgba(32, 30, 25, 0.13);
   --line-soft: rgba(32, 30, 25, 0.07);
   --line-strong: rgba(32, 30, 25, 0.28);
+  --line-control: rgba(32, 30, 25, 0.52);
   --card: rgba(250, 247, 239, 0.78);
   --card-solid: #faf7ef;
   --card-deep: #f4eddf;
   --sheet: #f7f2e7;
+  /* 填充与文字分家：填充色当文字用会在纸底上踩线。 */
   --vermilion: #b23e27;
+  --vermilion-text: #a8381f;
   --vermilion-bright: #c64a2d;
   --vermilion-ink: #fdfffb;
   --vermilion-soft: rgba(178, 62, 39, 0.09);
   --vermilion-line: rgba(178, 62, 39, 0.28);
   --moss: #52624e;
   --moss-soft: rgba(82, 98, 78, 0.1);
-  --brass: #8a6b3a;
-  --brass-soft: rgba(138, 107, 58, 0.1);
+  --brass: #775a2e;
+  --brass-soft: rgba(119, 90, 46, 0.1);
   --scrim: rgba(27, 23, 17, 0.46);
   --shadow-sm: 0 1px 1px rgba(44, 35, 22, 0.03), 0 8px 22px rgba(44, 35, 22, 0.04);
   --shadow-md: 0 2px 4px rgba(44, 35, 22, 0.04), 0 18px 48px rgba(44, 35, 22, 0.08);
@@ -74,22 +97,25 @@ html[data-theme='dark'] {
   --paper-raised: #211e17;
   --paper-deep: #100f0b;
   --paper-wash: #1c1913;
-  --ink: #eee7d9;
+  /* 暗色不是反色：正文收到 13–14:1，纯白在 OLED 上会 halation。 */
+  --ink: #eae2d3;
   --ink-soft: #b6ad9b;
   --ink-faint: #a79e8d;
-  --ink-ghost: #8c8373;
+  --ink-ghost: #978d7c;
   --line: rgba(238, 231, 217, 0.12);
   --line-soft: rgba(238, 231, 217, 0.06);
   --line-strong: rgba(238, 231, 217, 0.28);
+  --line-control: rgba(238, 231, 217, 0.4);
   --card: rgba(32, 29, 22, 0.8);
   --card-solid: #201d16;
   --card-deep: #26221a;
   --sheet: #1c1913;
-  --vermilion: #d75b3c;
-  --vermilion-bright: #e66b49;
+  --vermilion: #e06a49;
+  --vermilion-text: #e06a49;
+  --vermilion-bright: #ee7d5c;
   --vermilion-ink: #18140f;
-  --vermilion-soft: rgba(215, 91, 60, 0.13);
-  --vermilion-line: rgba(215, 91, 60, 0.34);
+  --vermilion-soft: rgba(224, 106, 73, 0.13);
+  --vermilion-line: rgba(224, 106, 73, 0.34);
   --moss: #9aac91;
   --moss-soft: rgba(154, 172, 145, 0.12);
   --brass: #c29b5b;
@@ -137,4 +163,16 @@ html[data-theme='dark'] {
 }
 .domain-create {
   --domain-color: var(--domain-create);
+}
+
+/*
+ * 手机断点。clamp() 的下限在窄屏上是陷阱：clamp(30px, 5.2vw, 38px) 在 375
+ * 宽上算出 19.5px，被下限顶成 30px，vw 那一段等于白写。行高则跟着行宽走——
+ * 手机上每行只有 20 字上下，1.8 会把 6 行段落散成 6 块。
+ */
+@media (max-width: 619px) {
+  :root {
+    --fs-display: clamp(26px, 8vw, 32px);
+    --lh-body: 1.7;
+  }
 }

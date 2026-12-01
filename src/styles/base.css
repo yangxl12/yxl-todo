@@ -25,6 +25,16 @@ html {
   }
 }
 
+/*
+ * 手机上把滚动条占位还给正文。移动浏览器的滚动条是浮层，本来就不吃宽度，
+ * 留着 10px 的空档等于每行少半个字；弹窗打开时也不会因为滚动条消失而跳动。
+ */
+@media (max-width: 619px) and (pointer: coarse) {
+  html {
+    scrollbar-gutter: auto;
+  }
+}
+
 body {
   margin: 0;
   min-width: 300px;
@@ -35,8 +45,8 @@ body {
   background-repeat: no-repeat;
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.65;
+  font-size: var(--fs-body);
+  line-height: var(--lh-snug);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -145,13 +155,29 @@ dialog :focus-visible {
   transform: translateY(-160%);
   background: var(--ink);
   color: var(--paper);
-  font-size: 13px;
+  font-size: var(--fs-label);
   border-radius: 3px;
   transition: transform var(--dur-base) var(--ease-out);
 }
 
 .skip-link:focus-visible {
   transform: translateY(0);
+}
+
+/* 热区补足：视觉尺寸不动，指针命中范围撑到 44×44。
+   手指是 8–10mm，没有 hover 兜底，点错就是点错。 */
+.hit-44 {
+  position: relative;
+}
+
+.hit-44::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 
 html.modal-open,
@@ -193,16 +219,16 @@ html.modal-open body {
   width: 58px;
   height: 58px;
   border: 1px solid var(--vermilion);
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   font-family: var(--font-serif);
-  font-size: 30px;
+  font-size: var(--fs-display);
   line-height: 1;
   transform: rotate(-2deg);
 }
 
 .boot-word {
   font-family: var(--font-serif);
-  font-size: 15px;
+  font-size: var(--fs-body);
   letter-spacing: 0.5em;
   padding-left: 0.5em;
   color: var(--ink-soft);

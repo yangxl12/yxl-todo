@@ -10,7 +10,7 @@
   background: transparent;
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 500;
   letter-spacing: 0.055em;
   line-height: 1;
@@ -30,9 +30,9 @@
 }
 
 .btn-small {
-  min-height: 36px;
+  min-height: 40px;
   padding-inline: 12px;
-  font-size: 11.5px;
+  font-size: var(--fs-label);
 }
 
 .btn-full {
@@ -98,8 +98,8 @@
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   color: var(--ink-faint);
   transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
@@ -111,7 +111,7 @@
 }
 
 .icon-btn.is-active {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   background: var(--vermilion-soft);
 }
 
@@ -126,12 +126,12 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 38px;
-  padding: 0 8px;
+  min-height: 44px;
+  padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 3px;
   color: var(--ink-faint);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   letter-spacing: 0.02em;
   white-space: nowrap;
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
@@ -140,7 +140,7 @@
 
 .sort-trigger:hover {
   color: var(--ink);
-  border-color: var(--line);
+  border-color: var(--line-control);
   background: var(--line-soft);
 }
 
@@ -148,8 +148,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
   color: var(--ink-soft);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
@@ -158,17 +158,17 @@
 }
 
 .text-link:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .text-action {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 32px;
+  min-height: 36px;
   padding: 2px 0;
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: var(--fs-label);
   letter-spacing: 0.02em;
   border-bottom: 1px solid transparent;
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
@@ -184,14 +184,14 @@
 }
 
 .text-action.is-danger:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .danger-link {
   margin-top: 18px;
   padding: 8px 0;
   color: var(--ink-faint);
-  font-size: 12px;
+  font-size: var(--fs-label);
   text-decoration: underline;
   text-decoration-color: var(--line);
   text-underline-offset: 4px;
@@ -199,27 +199,27 @@
 }
 
 .danger-link:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .mini-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-control);
   border-radius: 99px;
   background: transparent;
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: var(--fs-label);
   letter-spacing: 0.03em;
   transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease,
     background-color var(--dur-fast) ease;
 }
 
 .mini-action:hover {
-  border-color: var(--line-strong);
+  border-color: var(--ink-faint);
   color: var(--ink);
 }
 
@@ -232,14 +232,14 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 23px;
-  padding: 2px 8px;
-  border: 1px solid var(--line);
+  min-height: 28px;
+  padding: 2px 9px;
+  border: 1px solid var(--line-control);
   border-radius: 99px;
   color: var(--ink-faint);
-  font-size: 10.5px;
-  letter-spacing: 0.045em;
-  line-height: 1.25;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.02em;
+  line-height: var(--lh-ui);
   white-space: nowrap;
 }
 
@@ -251,15 +251,15 @@
 .tag-chip-editable button {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  margin: -1px -2px -1px 0;
+  width: 28px;
+  height: 28px;
+  margin: -1px -3px -1px 0;
   border-radius: 50%;
   color: var(--ink-faint);
 }
 
 .tag-chip-editable button:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   background: var(--vermilion-soft);
 }
 
@@ -269,16 +269,17 @@
   align-items: center;
   gap: 6px;
   width: 100%;
-  min-height: 42px;
-  padding: 7px 9px;
-  border: 1px solid var(--line);
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-control);
   border-radius: 3px;
   background: var(--paper-raised);
   transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .tag-editor:focus-within {
-  border-color: var(--line-strong);
+  border-color: var(--vermilion);
+  box-shadow: 0 0 0 3px var(--vermilion-soft);
 }
 
 .tag-editor-values {
@@ -287,8 +288,9 @@
   gap: 5px;
 }
 
+/* 紧凑版只在弹窗里用，视觉留 36 会让整行卡在手指误差里，直接给到 44。 */
 .tag-editor-compact {
-  min-height: 36px;
+  min-height: 44px;
   padding: 5px 7px;
   background: transparent;
 }
@@ -308,12 +310,12 @@
 
 .tag-input-row input {
   width: 100%;
-  min-height: 28px;
+  min-height: 34px;
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 12.5px;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-body);
+  letter-spacing: 0;
 }
 
 .tag-input-row input::placeholder {
@@ -334,34 +336,35 @@
 }
 
 .tag-suggestions-label {
-  font-size: 9px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.1em;
   color: var(--ink-ghost);
 }
 
 .tag-suggestion {
   color: var(--ink-faint);
-  font-size: 10.5px;
+  font-size: var(--fs-micro);
   border-bottom: 1px dotted var(--line-strong);
-  padding: 0 1px 2px;
+  padding: 4px 3px;
 }
 
 .tag-suggestion:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .empty-state {
   display: flex;
   align-items: flex-start;
-  gap: 23px;
-  padding: 34px 26px;
+  gap: 20px;
+  /* 手机上 34/26 的内距会把行宽吃到 15 字，收到 17 才回到 19–20 字。 */
+  padding: clamp(20px, 3vw, 26px) clamp(17px, 3vw, 24px);
   border: 1px dashed var(--line);
   border-radius: 3px;
   background: color-mix(in srgb, var(--paper-raised) 42%, transparent);
 }
 
 .empty-state-compact {
-  padding: 24px 20px;
+  padding: 22px 17px;
 }
 
 .empty-mark {
@@ -371,17 +374,17 @@
   width: 56px;
   height: 68px;
   border: 1px solid var(--line);
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   font-family: var(--font-serif);
-  font-size: 27px;
+  font-size: var(--fs-title-l);
   opacity: 0.8;
   transform: rotate(-1.5deg);
 }
 
 .empty-title {
   font-family: var(--font-serif);
-  font-size: 20px;
-  line-height: 1.5;
+  font-size: var(--fs-title);
+  line-height: var(--lh-ui);
   letter-spacing: 0.05em;
   text-wrap: balance;
 }
@@ -390,8 +393,8 @@
   margin-top: 7px;
   max-width: 33em;
   color: var(--ink-faint);
-  font-size: 12.5px;
-  line-height: 1.85;
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
   text-wrap: pretty;
 }
 
@@ -408,7 +411,7 @@
   padding: 7px 10px;
   border: 1px solid var(--line-soft);
   background: var(--moss-soft);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.02em;
   color: var(--ink-soft);
 }
@@ -419,8 +422,8 @@
 
 .inline-undo button {
   margin-left: auto;
-  color: var(--vermilion);
-  font-size: 10px;
+  color: var(--vermilion-text);
+  font-size: var(--fs-micro);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -431,10 +434,10 @@
   gap: 6px;
   color: var(--ink-soft);
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   font-weight: 500;
-  letter-spacing: 0.11em;
-  line-height: 1.4;
+  letter-spacing: 0.09em;
+  line-height: var(--lh-ui);
 }
 
 .field-optional {
@@ -446,23 +449,23 @@
 
 .field-hint {
   color: var(--ink-faint);
-  font-size: 11px;
-  line-height: 1.7;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
 }
 
 .field-hint-warn {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .field-error {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--vermilion);
-  font-size: 11.5px;
+  color: var(--vermilion-text);
+  font-size: var(--fs-micro);
 }
 
 .form-field {
@@ -481,12 +484,13 @@
 .date-field,
 .secret-field input {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: 3px;
   background: var(--paper-raised);
   color: var(--ink);
-  font-size: 14px;
-  line-height: 1.6;
+  /* 低于 16px 时 iOS Safari 聚焦会自动放大整页，且缩不回去。 */
+  font-size: var(--fs-body);
+  line-height: var(--lh-snug);
   transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease,
     background-color var(--dur-fast) ease;
 }
@@ -515,8 +519,8 @@
 .date-field:focus,
 .secret-field input:focus {
   outline: 0;
-  border-color: var(--line-strong);
-  box-shadow: 0 0 0 3px var(--line-soft);
+  border-color: var(--vermilion);
+  box-shadow: 0 0 0 3px var(--vermilion-soft);
 }
 
 .text-field.has-error {
@@ -551,8 +555,8 @@
 
 .date-field {
   flex: 1;
-  min-width: 146px;
-  max-width: 200px;
+  min-width: 168px;
+  max-width: 210px;
 }
 
 .date-field::-webkit-calendar-picker-indicator {
@@ -568,8 +572,8 @@
   padding-top: 14px;
   border-top: 1px solid var(--line-soft);
   color: var(--ink-faint);
-  font-size: 11px;
-  line-height: 1.7;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
 }
 
 .form-footnote svg {
@@ -629,8 +633,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
 }
 
 .toast-copy svg {
@@ -646,9 +650,9 @@
 }
 
 .toast-action {
-  padding: 5px 8px;
+  padding: 8px 10px;
   color: var(--toast-accent);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   letter-spacing: 0.05em;
 }
 
@@ -660,8 +664,8 @@
 .toast-close {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   color: var(--toast-muted);
   border-radius: 50%;
 }
@@ -712,6 +716,22 @@
   50% {
     opacity: 1;
     transform: translateY(-2px);
+  }
+}
+
+/* Pointer affordances: hover is a desk luxury, a finger needs the full 44. */
+@media (pointer: coarse) {
+  .btn-small,
+  .mini-action,
+  .text-action,
+  .toast-action,
+  .tag-suggestion {
+    min-height: 44px;
+  }
+
+  .icon-btn-subtle {
+    width: 40px;
+    height: 40px;
   }
 }
 

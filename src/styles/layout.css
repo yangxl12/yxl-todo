@@ -44,7 +44,7 @@
 
 .topbar-date {
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: var(--fs-label);
   letter-spacing: 0.08em;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
@@ -54,8 +54,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.04em;
   color: var(--ink-faint);
   white-space: nowrap;
 }
@@ -91,12 +91,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 44px;
   margin-left: -6px;
   padding: 0 8px 0 6px;
   border-radius: 3px;
   color: var(--ink-soft);
-  font-size: 11.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.08em;
   transition:
     color var(--dur-fast) ease,
@@ -123,7 +123,7 @@
 .topbar-shortcut {
   margin-right: 7px;
   font-family: var(--font-display);
-  font-size: 8.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.06em;
   color: var(--ink-ghost);
   white-space: nowrap;
@@ -136,14 +136,15 @@
 }
 
 .topbar .sort-trigger {
-  min-height: 40px;
+  min-height: 44px;
 }
 
 /* Below this width the header is too tight for the sort label; the icon and
-   its accessible name carry the meaning on their own. */
+   its accessible name carry the meaning on their own. The box keeps its full
+   44 instead of the old 34 — it is the only page control up there. */
 @media (max-width: 640px) {
   .topbar .sort-trigger {
-    width: 34px;
+    width: 44px;
     justify-content: center;
     padding: 0;
   }
@@ -177,16 +178,16 @@
 
 .brand-name {
   font-family: var(--font-serif);
-  font-size: 19px;
-  line-height: 1.15;
+  font-size: var(--fs-title-s);
+  line-height: var(--lh-display);
   letter-spacing: 0.12em;
   color: var(--ink);
 }
 
 .brand-sub {
   font-family: var(--font-display);
-  font-size: 7.8px;
-  line-height: 1.4;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-ui);
   letter-spacing: 0.13em;
   color: var(--ink-faint);
   white-space: nowrap;
@@ -202,12 +203,12 @@
 }
 
 .brand-large .brand-name {
-  font-size: 26px;
+  font-size: var(--fs-title-l);
   letter-spacing: 0.16em;
 }
 
 .brand-large .brand-sub {
-  font-size: 8px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.18em;
   margin-top: 4px;
 }
@@ -286,7 +287,7 @@
   bottom: 34%;
   writing-mode: vertical-rl;
   font-family: var(--font-serif);
-  font-size: 12px;
+  font-size: var(--fs-label);
   letter-spacing: 0.42em;
   color: var(--ink);
   opacity: 0.12;
@@ -297,8 +298,8 @@
   margin-top: 22px;
   max-width: 17em;
   font-family: var(--font-serif);
-  font-size: 12px;
-  line-height: 1.9;
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
   letter-spacing: 0.04em;
   color: var(--ink-faint);
 }
@@ -359,14 +360,14 @@
 
 .rail-nav-label {
   font-family: var(--font-serif);
-  font-size: 21px;
-  line-height: 1.3;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
   letter-spacing: 0.12em;
 }
 
 .rail-nav-en {
   font-family: var(--font-display);
-  font-size: 7.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.2em;
   color: var(--ink-faint);
 }
@@ -382,7 +383,7 @@
 .rail-nav-item:hover > svg {
   opacity: 1;
   transform: none;
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .rail-ember {
@@ -397,16 +398,16 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.14em;
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .rail-ember-text {
   margin-top: 9px;
   font-family: var(--font-serif);
-  font-size: 13px;
-  line-height: 1.75;
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
   letter-spacing: 0.02em;
   color: var(--ink-soft);
   display: -webkit-box;
@@ -420,15 +421,15 @@
   align-items: center;
   gap: 5px;
   margin-top: 13px;
-  font-size: 10px;
+  font-size: var(--fs-micro);
   color: var(--ink-faint);
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 2px;
+  border-bottom: 1px solid var(--line-control);
+  padding: 6px 0;
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 
 .rail-ember-link:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   border-color: var(--vermilion-line);
 }
 
@@ -438,7 +439,7 @@
   gap: 6px;
   padding-top: 13px;
   border-top: 1px solid var(--line-soft);
-  font-size: 9px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.08em;
   color: var(--ink-faint);
 }
@@ -491,7 +492,8 @@
 
 .bottom-nav-label {
   font-family: var(--font-serif);
-  font-size: 11px;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-ui);
   letter-spacing: 0.13em;
 }
 
@@ -501,7 +503,7 @@
 }
 
 .bottom-nav-item.is-active .bottom-nav-icon {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   transform: translateY(-1px);
 }
 
@@ -515,7 +517,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: 50%;
   background: color-mix(in srgb, var(--paper-raised) 86%, transparent);
   color: var(--ink-soft);
@@ -530,7 +532,7 @@
 .fab:hover {
   border-color: var(--vermilion-line);
   background: var(--paper-raised);
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   box-shadow: var(--shadow-md);
   transform: translateY(-1px);
 }
@@ -548,7 +550,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: 50%;
   background: color-mix(in srgb, var(--paper-raised) 90%, transparent);
   color: var(--ink-soft);
@@ -567,8 +569,19 @@
 }
 
 .back-to-top:hover {
-  border-color: var(--line-strong);
+  border-color: var(--line-control);
   color: var(--ink);
+}
+
+/* 视觉保持 34，命中范围补到 44：这个圆钮独自浮在角上，扩热区不会碰到别人。 */
+.back-to-top::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 
 /* System notices */
@@ -584,13 +597,13 @@
   border: 1px solid var(--vermilion-line);
   background: var(--vermilion-soft);
   color: var(--ink);
-  font-size: 12px;
-  line-height: 1.55;
+  font-size: var(--fs-label);
+  line-height: var(--lh-snug);
 }
 
 .save-warning svg {
   flex: 0 0 auto;
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .save-warning span {
@@ -598,8 +611,9 @@
 }
 
 .save-warning button {
-  color: var(--vermilion);
-  font-size: 11px;
+  color: var(--vermilion-text);
+  font-size: var(--fs-label);
+  padding: 6px 2px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -618,17 +632,18 @@
   border-radius: 99px;
   background: var(--toast-bg);
   color: var(--toast-text);
-  font-size: 11px;
+  font-size: var(--fs-micro);
   white-space: nowrap;
   box-shadow: var(--shadow-md);
 }
 
 .update-banner button {
-  padding: 4px 11px;
+  min-height: 32px;
+  padding: 6px 13px;
   border-radius: 99px;
   background: var(--toast-accent);
   color: #201812;
-  font-size: 11px;
+  font-size: var(--fs-label);
 }
 
 @media (min-width: 720px) {

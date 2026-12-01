@@ -70,7 +70,7 @@
 
 .deck-note {
   color: var(--ink-ghost);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.03em;
 }
 
@@ -84,7 +84,7 @@
 }
 
 .deck-note a:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .deck-nav {
@@ -100,14 +100,14 @@
   gap: 3px;
   color: var(--ink-ghost);
   font-family: var(--font-display);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 
 .deck-count b {
   color: var(--ink-soft);
-  font-size: 11.5px;
+  font-size: var(--fs-label);
   font-weight: 500;
 }
 
@@ -120,9 +120,9 @@
 .deck-arrow {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--line);
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line-control);
   border-radius: 50%;
   color: var(--ink-faint);
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
@@ -145,8 +145,8 @@
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   color: var(--ink-faint);
   transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease,
@@ -159,15 +159,15 @@
 }
 
 .save-button.is-saved {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .copy-button {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line-control);
   border-radius: 50%;
   color: var(--ink-faint);
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
@@ -206,12 +206,12 @@
 
 .hero-actions .save-button,
 .hero-actions .copy-button {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
 }
 
 .hero-actions .save-button {
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
 }
 
 .hero-actions .save-button:not(.is-saved):hover {
@@ -318,12 +318,12 @@ html[data-theme='dark'] .hero-card::after {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 4px 9px;
   border: 1px solid var(--line);
   border-radius: 99px;
   color: var(--ink-faint);
-  font-size: 9px;
-  line-height: 1.55;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
@@ -335,7 +335,7 @@ html[data-theme='dark'] .hero-card::after {
 }
 
 .fire-type-quote {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   border-color: var(--vermilion-line);
   background: var(--vermilion-soft);
 }
@@ -343,12 +343,12 @@ html[data-theme='dark'] .hero-card::after {
 .theme-tag {
   display: inline-flex;
   align-items: center;
-  min-height: 21px;
-  padding: 1px 8px;
+  min-height: 26px;
+  padding: 2px 9px;
   border: 1px solid var(--line-soft);
   border-radius: 99px;
   color: var(--ink-faint);
-  font-size: 9px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.08em;
   white-space: nowrap;
 }
@@ -380,10 +380,10 @@ html[data-theme='dark'] .hero-card::after {
   margin: 25px 0 22px;
   max-width: 20em;
   font-family: var(--font-serif);
-  font-size: clamp(23px, 5vw, 35px);
+  font-size: var(--fs-display);
   font-weight: 400;
-  line-height: 1.72;
-  letter-spacing: 0.055em;
+  line-height: var(--lh-ui);
+  letter-spacing: 0.01em;
   color: var(--ember-text);
   text-wrap: pretty;
 }
@@ -396,7 +396,7 @@ html[data-theme='dark'] .hero-card::after {
   flex-wrap: wrap;
   gap: 8px;
   color: var(--ember-muted);
-  font-size: 10.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.04em;
 }
 
@@ -407,15 +407,15 @@ html[data-theme='dark'] .hero-card::after {
 }
 
 .attribution-work {
-  color: rgba(190, 178, 160, 0.75);
+  color: rgba(190, 178, 160, 0.84);
 }
 
 .translation-mark {
   padding: 1px 6px;
-  border: 1px solid rgba(190, 178, 160, 0.2);
+  border: 1px solid rgba(190, 178, 160, 0.28);
   border-radius: 99px;
-  font-size: 8.5px;
-  color: rgba(190, 178, 160, 0.7);
+  font-size: var(--fs-micro);
+  color: rgba(190, 178, 160, 0.82);
   letter-spacing: 0.04em;
 }
 
@@ -477,10 +477,10 @@ html[data-theme='dark'] .hero-card::after {
   z-index: 1;
   margin: 16px 0 10px;
   font-family: var(--font-serif);
-  font-size: clamp(21px, 4.6vw, 29px);
+  font-size: var(--fs-title);
   font-weight: 500;
-  line-height: 1.55;
-  letter-spacing: 0.04em;
+  line-height: var(--lh-title);
+  letter-spacing: 0.02em;
   color: var(--ember-text);
   text-wrap: pretty;
 }
@@ -490,8 +490,8 @@ html[data-theme='dark'] .hero-card::after {
   z-index: 1;
   max-width: 34em;
   color: rgba(245, 237, 223, 0.62);
-  font-size: 12.5px;
-  line-height: 1.9;
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
   text-wrap: pretty;
 }
 
@@ -515,8 +515,8 @@ html[data-theme='dark'] .hero-card::after {
 
 .method-hero-practice p {
   font-family: var(--font-serif);
-  font-size: 13.5px;
-  line-height: 1.85;
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body);
   letter-spacing: 0.02em;
   color: rgba(245, 237, 223, 0.92);
 }
@@ -526,7 +526,7 @@ html[data-theme='dark'] .hero-card::after {
   align-items: center;
   gap: 5px;
   color: var(--brass);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.1em;
 }
 
@@ -546,7 +546,7 @@ html[data-theme='dark'] .hero-card::after {
   align-items: center;
   gap: 5px;
   color: #cbaa72;
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.1em;
 }
 
@@ -558,8 +558,8 @@ html[data-theme='dark'] .hero-card::after {
 .evidence-body {
   max-width: 36em;
   color: rgba(245, 237, 223, 0.66);
-  font-size: 12px;
-  line-height: 1.85;
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
   text-wrap: pretty;
 }
 
@@ -567,10 +567,10 @@ html[data-theme='dark'] .hero-card::after {
   margin-top: 2px;
   padding-left: 8px;
   border-left: 1px solid rgba(245, 237, 223, 0.16);
-  color: rgba(190, 178, 160, 0.55);
+  color: rgba(190, 178, 160, 0.78);
   font-family: var(--font-display);
-  font-size: 9px;
-  line-height: 1.7;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
   letter-spacing: 0.01em;
   overflow-wrap: anywhere;
 }
@@ -597,7 +597,7 @@ html[data-theme='dark'] .hero-card::after {
 }
 
 .hero-card .deck-count {
-  color: rgba(190, 178, 160, 0.7);
+  color: rgba(190, 178, 160, 0.82);
 }
 
 .hero-card .deck-count b {
@@ -605,7 +605,7 @@ html[data-theme='dark'] .hero-card::after {
 }
 
 .hero-card .deck-note {
-  color: rgba(190, 178, 160, 0.72);
+  color: rgba(190, 178, 160, 0.84);
 }
 
 .hero-card .deck-note a {
@@ -673,9 +673,9 @@ html[data-theme='dark'] .hero-card::after {
   align-items: center;
   flex: 0 0 auto;
   min-height: 46px;
-  padding: 0 11px;
+  padding: 0 12px;
   color: var(--ink-faint);
-  font-size: 11.5px;
+  font-size: var(--fs-label);
   letter-spacing: 0.035em;
   transition: color var(--dur-fast) ease;
 }
@@ -719,18 +719,18 @@ html[data-theme='dark'] .hero-card::after {
 
 .fire-section-head h2 {
   font-family: var(--font-serif);
-  font-size: 23px;
+  font-size: var(--fs-title);
   font-weight: 500;
   letter-spacing: 0.06em;
-  line-height: 1.35;
+  line-height: var(--lh-title);
 }
 
 .fire-section-note {
   max-width: 15em;
   color: var(--ink-ghost);
   font-family: var(--font-serif);
-  font-size: 10.5px;
-  line-height: 1.7;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
   text-align: right;
 }
 
@@ -771,7 +771,7 @@ html[data-theme='dark'] .hero-card::after {
   margin-right: auto;
   color: var(--ink-ghost);
   font-family: var(--font-display);
-  font-size: 9px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
 }
@@ -790,17 +790,17 @@ html[data-theme='dark'] .hero-card::after {
 .fire-card-title {
   margin: 1px 0 8px;
   font-family: var(--font-serif);
-  font-size: 21px;
+  font-size: var(--fs-title);
   font-weight: 500;
-  line-height: 1.55;
-  letter-spacing: 0.035em;
+  line-height: var(--lh-title);
+  letter-spacing: 0.02em;
   overflow-wrap: anywhere;
 }
 
 .fire-card-summary {
   color: var(--ink-soft);
-  font-size: 12.5px;
-  line-height: 1.85;
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
   text-wrap: pretty;
 }
 
@@ -815,8 +815,8 @@ html[data-theme='dark'] .hero-card::after {
   margin-top: 5px;
   color: var(--ink-soft);
   font-family: var(--font-serif);
-  font-size: 12.5px;
-  line-height: 1.85;
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
 }
 
 .science-details {
@@ -829,11 +829,11 @@ html[data-theme='dark'] .hero-card::after {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 34px;
+  min-height: 44px;
   cursor: pointer;
   list-style: none;
   color: var(--ink-faint);
-  font-size: 10px;
+  font-size: var(--fs-label);
   letter-spacing: 0.03em;
 }
 
@@ -854,8 +854,8 @@ html[data-theme='dark'] .hero-card::after {
 .details-action {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   color: var(--ink-ghost);
   transition: color var(--dur-fast) ease;
 }
@@ -880,8 +880,8 @@ html[data-theme='dark'] .hero-card::after {
 
 .science-details-body p {
   color: var(--ink-faint);
-  font-size: 11px;
-  line-height: 1.8;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-body);
 }
 
 .science-details-body .citation {
@@ -890,8 +890,8 @@ html[data-theme='dark'] .hero-card::after {
   border-left: 1px solid var(--line);
   color: var(--ink-ghost);
   font-family: var(--font-display);
-  font-size: 9px;
-  line-height: 1.7;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
   letter-spacing: 0.01em;
 }
 
@@ -900,7 +900,7 @@ html[data-theme='dark'] .hero-card::after {
   align-items: center;
   gap: 2px;
   margin-left: 5px;
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   text-decoration: underline;
   text-underline-offset: 2px;
   white-space: nowrap;
@@ -916,15 +916,14 @@ html[data-theme='dark'] .hero-card::after {
 
 .quote-mark {
   margin: 2px 0 4px;
-  color: var(--vermilion);
+  color: var(--vermilion-text);
   opacity: 0.65;
 }
 
 .fire-quote {
   font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 1.9;
-  letter-spacing: 0.035em;
+  font-size: var(--fs-title-s);
+  line-height: var(--lh-body);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -937,14 +936,14 @@ html[data-theme='dark'] .hero-card::after {
   margin-top: auto;
   padding-top: 17px;
   color: var(--ink-faint);
-  font-size: 9.5px;
-  line-height: 1.6;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
 }
 
 .quote-attribution {
   color: var(--ink-soft);
   font-family: var(--font-serif);
-  font-size: 10.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.04em;
 }
 
@@ -959,7 +958,7 @@ html[data-theme='dark'] .hero-card::after {
 }
 
 .fire-quote-footer > a:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .fire-quote-footer .translation-mark {
@@ -973,13 +972,13 @@ html[data-theme='dark'] .hero-card::after {
   gap: 5px;
   margin-top: 24px;
   color: var(--ink-faint);
-  font-size: 10.5px;
+  font-size: var(--fs-micro);
   border-bottom: 1px solid var(--line);
-  padding-bottom: 3px;
+  padding-bottom: 10px;
 }
 
 .back-to-all:hover {
-  color: var(--vermilion);
+  color: var(--vermilion-text);
 }
 
 .fire-colophon {
@@ -990,8 +989,8 @@ html[data-theme='dark'] .hero-card::after {
   padding-top: 14px;
   border-top: 1px solid var(--line-soft);
   color: var(--ink-ghost);
-  font-size: 10px;
-  line-height: 1.8;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-body);
 }
 
 .fire-colophon svg {
@@ -1023,7 +1022,7 @@ html[data-theme='dark'] .hero-card::after {
   }
 
   .fire-section-head h2 {
-    font-size: 26px;
+    font-size: var(--fs-title-l);
   }
 
   .fire-grid,
@@ -1035,9 +1034,7 @@ html[data-theme='dark'] .hero-card::after {
     padding: 20px 19px 17px;
   }
 
-  .fire-card-title {
-    font-size: 22px;
-  }
+
 }
 
 @media (max-width: 440px) {
