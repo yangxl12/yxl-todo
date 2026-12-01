@@ -1,19 +1,12 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BackToTop } from '../../components/BackToTop'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { writeClipboard } from '../../lib/clipboard'
-import {
-  FIRE_ITEMS,
-  getDailyFireIndex,
-  type FireItem,
-  type FireMethod,
-  type FireQuote,
-} from './fireContent'
-import { useCalendarDay } from '../../lib/calendarDay'
-import { daysSinceEpoch } from '../../lib/date'
+import { FIRE_ITEMS, type FireItem, type FireMethod, type FireQuote } from './fireContent'
+import { FireDeck, useDeckCursor } from './FireDeck'
 import { useApp } from '../../lib/store'
 import { cx } from '../../lib/utils'
 
@@ -67,7 +60,7 @@ function emberText(item: FireItem): string {
   return `${item.title}\n\n${item.summary}\n\n现在就做：${item.practice}`
 }
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, label = '复制这一焰' }: { text: string; label?: string }) {
   const { showToast } = useToast()
   const [copied, setCopied] = useState(false)
   const timer = useRef<number | null>(null)
@@ -98,7 +91,7 @@ function CopyButton({ text }: { text: string }) {
       type="button"
       className={cx('copy-button', copied && 'is-copied')}
       onClick={copy}
-      aria-label={copied ? '已复制' : '复制这一焰'}
+      aria-label={copied ? '已复制' : label}
       title={copied ? '已复制' : '复制'}
     >
       <Icon name={copied ? 'check' : 'copy'} size={14} />
@@ -137,67 +130,89 @@ function ScienceDetails({ item }: { item: FireMethod }) {
   )
 }
 
-function DailyEmber({ item, onSwap }: { item: FireItem; onSwap: () => void }) {
-  const isMethod = item.kind === 'method'
+/* The method card is paper: a specimen sheet with crop marks in the corners,
+   so it reads as a different material from the ember card below it rather
+   than a recoloured copy. */
+function MethodHero({ item, nav }: { item: FireMethod; nav: ReactNode }) {
   return (
-    <section className="daily-ember-wrap" aria-label="今日一焰">
-      <div className="daily-ember-actions">
-        <CopyButton text={emberText(item)} />
-        <FavoriteButton itemId={item.id} label="收下这一焰" />
-        <button
-          type="button"
-          className="swap-button"
-          onClick={onSwap}
-          aria-label="换一焰"
-          title="换一焰"
-        >
-          <Icon name="refresh" size={15} />
-        </button>
+    <article className="method-hero">
+      <span className="hero-crop" aria-hidden="true" />
+      <div className="hero-meta">
+        <TypeBadge kind="method" />
+        <span className="theme-tag">{item.theme}</span>
+        <div className="hero-actions">
+          <CopyButton key={item.id} text={emberText(item)} label="复制这个方法" />
+          <FavoriteButton itemId={item.id} label="收下这个方法" />
+        </div>
       </div>
 
-      <article className={cx('daily-ember', `daily-ember-${item.kind}`)} key={item.id}>
-        <span className="daily-halo" aria-hidden="true" />
-        <span className="daily-watermark" aria-hidden="true">
-          {isMethod ? '法' : '燃'}
-        </span>
-        <div className="daily-ember-meta">
-          <TypeBadge kind={item.kind} />
-          <span className="theme-tag">{item.theme}</span>
-        </div>
+      <h2 className="method-hero-title">{item.title}</h2>
+      <p className="method-hero-summary">{item.summary}</p>
 
-        {item.kind === 'quote' ? (
-          <>
-            <blockquote className="daily-quote">{item.body}</blockquote>
-            <div className="daily-attribution">
-              <span className="attribution-line" aria-hidden="true" />
-              <span>{item.attribution}</span>
-              <span className="attribution-work">{item.source}</span>
-            </div>
-          </>
-        ) : (
-          <>
-            <h3 className="daily-method-title">{item.title}</h3>
-            <p className="daily-method-summary">{item.summary}</p>
-            <div className="daily-practice">
-              <span className="practice-label">
-                <Icon name="bulb" size={14} />
-                现在就做
-              </span>
-              <p>{item.practice}</p>
-            </div>
-            <div className="daily-source">
-              <span>这项建议有公开发表的研究作依据。</span>
-              {item.sourceUrl ? (
-                <a href={item.sourceUrl} target="_blank" rel="noreferrer">
-                  查看研究
-                  <Icon name="external" size={12} />
-                </a>
-              ) : null}
-            </div>
-          </>
-        )}
-      </article>
-    </section>
+      <div className="method-hero-practice">
+        <span className="practice-label">
+          <Icon name="bulb" size={13} />
+          现在就做
+        </span>
+        <p>{item.practice}</p>
+      </div>
+
+      <div className="deck-foot">
+        <span className="deck-note">
+          {item.sourceUrl ? (
+            <a href={item.sourceUrl} target="_blank" rel="noreferrer">
+              研究依据
+              <Icon name="external" size={11} />
+            </a>
+          ) : (
+            '有研究依据'
+          )}
+        </span>
+        {nav}
+      </div>
+    </article>
+  )
+}
+
+function QuoteHero({ item, nav }: { item: FireQuote; nav: ReactNode }) {
+  return (
+    <article className="daily-ember">
+      <span className="daily-halo" aria-hidden="true" />
+      <span className="daily-watermark" aria-hidden="true">
+        燃
+      </span>
+      <div className="hero-meta">
+        <TypeBadge kind="quote" />
+        <span className="theme-tag">{item.theme}</span>
+        <div className="hero-actions">
+          <CopyButton key={item.id} text={emberText(item)} />
+          <FavoriteButton itemId={item.id} label="收下这一焰" />
+        </div>
+      </div>
+
+      <blockquote className="daily-quote">{item.body}</blockquote>
+      <div className="daily-attribution">
+        <span className="attribution-line" aria-hidden="true" />
+        <span>{item.attribution}</span>
+        <span className="attribution-work">{item.source}</span>
+      </div>
+
+      <div className="deck-foot">
+        <span className="deck-note">
+          {item.sourceUrl ? (
+            <a href={item.sourceUrl} target="_blank" rel="noreferrer">
+              出处
+              <Icon name="external" size={11} />
+            </a>
+          ) : item.translated ? (
+            '中文译文'
+          ) : (
+            ''
+          )}
+        </span>
+        {nav}
+      </div>
+    </article>
   )
 }
 
@@ -249,14 +264,17 @@ const QuoteCard = memo(function QuoteCard({ item, index }: { item: FireQuote; in
 
 export function FireView() {
   const { data } = useApp()
-  const day = daysSinceEpoch(useCalendarDay())
-  const dailyIndex = getDailyFireIndex(day)
-  const [swapped, setSwapped] = useState<{ day: number; index: number } | null>(null)
-  const heroIndex = swapped?.day === day ? swapped.index : dailyIndex
   const [filter, setFilter] = useState<FireFilter>('all')
 
   const methods = useMemo(() => FIRE_ITEMS.filter((item): item is FireMethod => item.kind === 'method'), [])
   const quotes = useMemo(() => FIRE_ITEMS.filter((item): item is FireQuote => item.kind === 'quote'), [])
+  const methodIds = useMemo(() => methods.map((item) => item.id), [methods])
+  const quoteIds = useMemo(() => quotes.map((item) => item.id), [quotes])
+  const methodCursor = useDeckCursor('method', methodIds)
+  const quoteCursor = useDeckCursor('quote', quoteIds)
+  const method = methods[methodCursor.index]
+  const quote = quotes[quoteCursor.index]
+
   const methodIndex = useMemo(
     () => new Map(methods.map((item, index) => [item.id, index])),
     [methods],
@@ -277,22 +295,42 @@ export function FireView() {
   const showMethods = filter === 'all' || filter === 'method' || (filter === 'saved' && savedMethods.length > 0)
   const showQuotes = filter === 'all' || filter === 'quote' || (filter === 'saved' && savedQuotes.length > 0)
   const savedTotal = savedMethods.length + savedQuotes.length
-  const activeHero = FIRE_ITEMS[heroIndex % FIRE_ITEMS.length] ?? FIRE_ITEMS[dailyIndex]
   const visibleMethodList = filter === 'saved' ? savedMethods : methods
   const visibleQuoteList = filter === 'saved' ? savedQuotes : quotes
   const nothingSaved = filter === 'saved' && savedTotal === 0
-
-  const swap = () => {
-    setSwapped({ day, index: (heroIndex + 1) % FIRE_ITEMS.length })
-  }
 
   return (
     <div className="fire-view">
       <h1 className="sr-only">火种</h1>
 
-      {/* Kept in every filter: it is the page's anchor, and hiding it made the
-          top of the page unreachable once a tab was picked. */}
-      <DailyEmber item={activeHero} onSwap={swap} />
+      {/* Both decks stay put whatever tab is picked: they are the page's
+          anchor, and hiding them made the top unreachable once a filter
+          was chosen. Each remembers where the reader stopped. */}
+      {method ? (
+        <FireDeck
+          label="科学方法"
+          tone="paper"
+          index={methodCursor.index}
+          total={methodCursor.total}
+          announcement={`第 ${methodCursor.index + 1} 条，共 ${methodCursor.total} 条：${method.title}`}
+          onStep={methodCursor.step}
+        >
+          {(nav) => <MethodHero item={method} nav={nav} />}
+        </FireDeck>
+      ) : null}
+
+      {quote ? (
+        <FireDeck
+          label="燃句"
+          tone="ember"
+          index={quoteCursor.index}
+          total={quoteCursor.total}
+          announcement={`第 ${quoteCursor.index + 1} 条，共 ${quoteCursor.total} 条：${quote.body}`}
+          onStep={quoteCursor.step}
+        >
+          {(nav) => <QuoteHero item={quote} nav={nav} />}
+        </FireDeck>
+      ) : null}
 
       <div className="fire-tabs" role="group" aria-label="火种分类">
         {FILTERS.map((item) => (
