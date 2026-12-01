@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾焰 · 文字规范</title>
+<style>
+  :root {
+    --font-serif: "Songti SC", "STZhongsong", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+    --font-sans: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+    --bg: #f3eee3;
+    --surface: #faf7ef;
+    --sunken: #e9e1d1;
+    --ink: #201e19;
+    --ink-soft: #555045;
+    --ink-faint: #5f594d;
+    --ink-ghost: #665f53;
+    --accent: #b23e27;
+    --accent-text: #a8381f;
+    --brass: #775a2e;
+    --moss: #52624e;
+    --line: rgba(32, 30, 25, 0.14);
+    --line-strong: rgba(32, 30, 25, 0.28);
+    --line-control: rgba(32, 30, 25, 0.52);
+    --scrim: rgba(27, 23, 17, 0.46);
+
+    --fs-micro: 12px;
+    --fs-label: 13px;
+    --fs-body-s: 14px;
+    --fs-body: 16px;
+    --fs-title-s: 18px;
+    --fs-title: 22px;
+    --fs-title-l: 28px;
+    --fs-display: clamp(30px, 5.2vw, 38px);
+
+    --lh-tight: 1.2;
+    --lh-title: 1.35;
+    --lh-small: 1.5;
+    --lh-sub: 1.7;
+    --lh-body: 1.8;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #17150f;
+    --surface: #211e17;
+    --sunken: #100f0b;
+    --ink: #eae2d3;
+    --ink-soft: #b6ad9b;
+    --ink-faint: #a79e8d;
+    --ink-ghost: #978d7c;
+    --accent: #e06a49;
+    --accent-text: #e06a49;
+    --brass: #c29b5b;
+    --moss: #9aac91;
+    --line: rgba(238, 231, 217, 0.12);
+    --line-strong: rgba(238, 231, 217, 0.28);
+    --line-control: rgba(238, 231, 217, 0.4);
+    --scrim: rgba(5, 5, 3, 0.66);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0 0 96px;
+    background: var(--bg);
+    background-image:
+      radial-gradient(960px 520px at 81% -8%, rgba(185, 76, 42, 0.10), transparent 64%),
+      radial-gradient(760px 560px at -9% 30%, rgba(123, 113, 78, 0.07), transparent 66%);
+    background-repeat: no-repeat;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 260ms ease, color 260ms ease;
+  }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 clamp(18px, 4.6vw, 48px); }
+
+  header.top {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 20px; padding: 52px 0 28px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .seal {
+    display: grid; place-items: center;
+    width: 42px; height: 42px; flex: 0 0 auto;
+    border: 1px solid var(--accent); color: var(--accent);
+    font-family: var(--font-serif); font-size: 21px; line-height: 1;
+    transform: rotate(-2deg);
+  }
+  h1 {
+    margin: 0; font-family: var(--font-serif); font-weight: 500;
+    font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: 0.02em;
+  }
+  .sub {
+    margin: 4px 0 0; color: var(--ink-faint);
+    font-size: var(--fs-micro); line-height: 1.5; letter-spacing: 0.14em;
+  }
+  .theme-btn {
+    flex: 0 0 auto; cursor: pointer;
+    padding: 0 14px; min-height: 36px;
+    border: 1px solid var(--line-control); border-radius: 99px;
+    background: transparent; color: var(--ink-soft);
+    font-size: var(--fs-label); line-height: 1.45; letter-spacing: 0.02em;
+    transition: color 150ms ease, border-color 150ms ease;
+  }
+  .theme-btn:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  section { padding: 44px 0 6px; border-bottom: 1px solid var(--line); }
+  section:last-of-type { border-bottom: 0; }
+
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .num {
+    font-family: var(--font-mono); font-size: var(--fs-micro);
+    color: var(--accent-text); letter-spacing: 0.08em;
+  }
+  h2 {
+    margin: 0; font-family: var(--font-serif); font-weight: 500;
+    font-size: var(--fs-title-s); line-height: var(--lh-small); letter-spacing: 0.01em;
+  }
+  .note { margin: 0 0 26px; color: var(--ink-faint); font-size: var(--fs-body-s); line-height: var(--lh-sub); max-width: 38em; }
+
+  /* 01 字号阶梯 */
+  .scale { display: grid; gap: 0; }
+  .row {
+    display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 26px;
+    align-items: baseline; padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .row:first-child { border-top: 0; }
+  .meta { font-family: var(--font-mono); font-size: var(--fs-micro); line-height: 1.6; color: var(--ink-faint); }
+  .meta b { display: block; color: var(--ink-soft); font-weight: 500; letter-spacing: 0.02em; }
+  .meta span { display: block; color: var(--ink-ghost); }
+  .sample { min-width: 0; }
+  .sample .t { font-family: var(--font-serif); font-weight: 500; letter-spacing: 0.01em; }
+  .sample .use { margin-top: 6px; font-size: var(--fs-micro); color: var(--ink-faint); line-height: 1.5; }
+
+  /* 02 行高 */
+  .lhs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .lh-card {
+    padding: 18px 18px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 3px;
+  }
+  .lh-card p { margin: 0; font-size: var(--fs-body); max-width: 100%; }
+  .lh-tag {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 14px;
+    font-family: var(--font-mono); font-size: var(--fs-micro); color: var(--ink-faint);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 99px; background: var(--ink-ghost); }
+  .dot.ok { background: var(--moss); }
+  .dot.bad { background: var(--accent); }
+
+  /* 03 对比度矩阵 */
+  table.matrix { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: var(--fs-micro); }
+  table.matrix th {
+    padding: 8px 10px; text-align: left; font-weight: 500;
+    color: var(--ink-soft); border-bottom: 1px solid var(--line-strong);
+    letter-spacing: 0.02em;
+  }
+  table.matrix td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  table.matrix td.k { font-family: var(--font-sans); font-size: var(--fs-label); white-space: nowrap; }
+  .v { display: inline-flex; align-items: center; gap: 6px; }
+  .v .chip {
+    padding: 1px 6px; border-radius: 2px; font-size: 11px; line-height: 1.5;
+    border: 1px solid currentColor; opacity: 0.85;
+  }
+  .pass { color: var(--moss); }
+  .fail { color: var(--accent-text); }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; font-size: var(--fs-micro); color: var(--ink-faint); }
+
+  /* 04 修正对照 */
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .card {
+    padding: 20px 22px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 3px;
+  }
+  .card .label {
+    display: inline-block; margin-bottom: 12px; padding: 2px 8px;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em;
+    border: 1px solid currentColor; border-radius: 2px;
+  }
+  .card.bad .label { color: var(--accent-text); }
+  .card.good .label { color: var(--moss); }
+  .task { display: flex; align-items: center; gap: 10px; }
+  .task-body { min-width: 0; flex: 1; }
+  .task .check {
+    width: 16px; height: 16px; flex: 0 0 auto; border-radius: 99px;
+    border: 1px solid var(--line-control);
+  }
+  .old { font-size: 9.5px; color: #746c5f; line-height: 1.55; }
+  .new { font-size: var(--fs-body-s); color: var(--ink-faint); line-height: var(--lh-sub); }
+  html[data-theme="dark"] .old { color: #8c8373; }
+  .meas { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-family: var(--font-mono); font-size: var(--fs-micro); color: var(--ink-faint); }
+
+  /* 05 暗色 */
+  .darkcmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .swatch { padding: 24px 22px; border-radius: 3px; border: 1px solid var(--line); }
+  .swatch.black { background: #000; }
+  .swatch.black p { color: #fff; }
+  .swatch.proj { background: #17150f; }
+  .swatch.proj p { color: #eae2d3; }
+  .swatch p { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); }
+  .swatch .cap { margin-top: 14px; font-family: var(--font-mono); font-size: var(--fs-micro); color: rgba(255,255,255,0.55); }
+  .swatch.proj .cap { color: #a79e8d; }
+
+  /* 06 规则 */
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; padding-bottom: 40px; }
+  .rule { padding: 18px 20px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
+  .rule b {
+    display: block; margin-bottom: 8px; font-family: var(--font-serif); font-weight: 500;
+    font-size: var(--fs-body-s); line-height: 1.5; color: var(--ink);
+  }
+  .rule span { display: block; font-size: var(--fs-label); line-height: 1.6; color: var(--ink-faint); }
+  .rule em { font-style: normal; color: var(--accent-text); }
+
+  footer { padding: 30px 0 0; color: var(--ink-ghost); font-size: var(--fs-micro); line-height: 1.6; border-top: 1px solid var(--line); }
+  footer code { font-family: var(--font-mono); }
+
+  @media (max-width: 760px) {
+    .row { grid-template-columns: 1fr; gap: 10px; padding: 16px 0; }
+    .lhs, .pair, .darkcmp { grid-template-columns: 1fr; }
+    .matrix { font-size: 11px; }
+    table.matrix td, table.matrix th { padding: 7px 6px; }
+    h1 { font-size: var(--fs-title-s); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="seal">拾</div>
+      <div>
+        <h1>文字规范 · 字号与对比度</h1>
+        <p class="sub">YXL · TODO ／ 8 档字号 · 5 档行高</p>
+      </div>
+    </div>
+    <button class="theme-btn" id="tg" type="button">切到暗色</button>
+  </header>
+
+  <section>
+    <div class="sec-head"><span class="num">01</span><h2>字号阶梯</h2></div>
+    <p class="note">八档，语义命名，不再出现裸 px。正文 16px 是硬基准——三条独立来源（iOS 17pt / Material Body Large 16sp / 中文实践 16–18px）都落在 16 以上。</p>
+
+    <div class="scale">
+      <div class="row">
+        <div class="meta"><b>--fs-micro</b><span>12px · 行高 1.5 · 18px</span><span>最小硬下限</span></div>
+        <div class="sample">
+          <div class="t" style="font-size:12px; line-height:1.5;">11月28日 · 0/2 步 · 01 / 46</div>
+          <div class="use">时间戳、计数、角标、chip。7.5–11.5px 的十种全部并入这一档。</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="meta"><b>--fs-label</b><span>13px · 行高 1.45 · 19px</span><span>字重 500</span></div>
+        <div class="sample">
+          <div class="t" style="font-size:13px; line-height:1.45;">全部 · 科学方法 · 燃句 · 我的收藏</div>
+          <div class="use">按钮、导航、页签、标签。承载点击语义，视觉可小于 44px 但热区必须补足。</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="meta"><b>--fs-body-s</b><span>14px · 行高 1.7 · 24px</span><span>字重 400</span></div>
+        <div class="sample">
+          <div class="t" style="font-size:14px; line-height:1.7; font-weight:400;">模糊的「我明天要运动」很容易被现场情绪击败。提前决定时间、地点、动作。</div>
+          <div class="use">卡片摘要、说明段、次要正文。短于三行时用这一档。</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="meta"><b>--fs-body</b><span>16px · 行高 1.8 · 29px</span><span>字重 400</span></div>
+        <div class="sample">
+          <div class="t" style="font-size:16px; line-height:1.8; font-weight:400;">模糊的「我明天要运动」很容易被现场情绪击败。提前决定在什么时间、什么地点、做什么，会减少那一刻的犹豫。</div>
+          <div class="use">长正文、引文、编辑区。中文方块字横向笔画密，行高 1.8 才能形成呼吸带。</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="meta"><b>--fs-title-s</b><span>18px · 行高 1.5 · 27px</span><span>字重 500</span></div>
+        <div class="sample">
+          <div class="t" style="font-size:18px; line-height:1.5;">整理备份与恢复的边界</div>
+          <div class="use">卡片标题、步骤标题、弹窗小标题。</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="meta"><b>--fs-title</b><span>22px · 行高 1.35 · 30px</span><span>字重 500</span></div>
+        <div class="sample">
+          <div class="t" style="font-size:22px; line-height:1.35;">把身体重新练回有力量的状态</div>
+          <div class="use">区块标题、弹窗标题。超过一行回落 1.35。</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="meta"><b>--fs-title-l</b><span>28px · 行高 1.25 · 35px</span><span>字重 500</span></div>
+        <div class="sample">
+          <div class="t" style="font-size:28px; line-height:1.25;">把拾焰做到能给别人用</div>
+          <div class="use">页面标题、目标标题。两行以上必须回落行高。</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="meta"><b>--fs-display</b><span>clamp(30, 5.2vw, 38)</span><span>行高 1.2</span></div>
+        <div class="sample">
+          <div class="t" style="font-size:var(--fs-display); line-height:1.2;">知者不如好之者</div>
+          <div class="use">首屏引文、空状态主句。只用于一句话，不用于段落。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">02</span><h2>行高：中文比西文更需要</h2></div>
+    <p class="note">西文字母有升部降部，字符框里天然留白，1.4–1.5 就够。中文是方块字，字面几乎占满字身框，行距压到 1.4 时上下两行的横画会连成密集横纹，读起来发闷。</p>
+    <div class="lhs">
+      <div class="lh-card">
+        <p style="line-height:1.4;">模糊的「我明天要运动」很容易被现场情绪击败。提前决定在什么时间、什么地点、做什么，会减少那一刻的犹豫。</p>
+        <div class="lh-tag"><span class="dot bad"></span>1.4 · 横画粘连，读三行就累</div>
+      </div>
+      <div class="lh-card">
+        <p style="line-height:1.7;">模糊的「我明天要运动」很容易被现场情绪击败。提前决定在什么时间、什么地点、做什么，会减少那一刻的犹豫。</p>
+        <div class="lh-tag"><span class="dot ok"></span>1.7 · 次要正文下限</div>
+      </div>
+      <div class="lh-card">
+        <p style="line-height:1.85;">模糊的「我明天要运动」很容易被现场情绪击败。提前决定在什么时间、什么地点、做什么，会减少那一刻的犹豫。</p>
+        <div class="lh-tag"><span class="dot ok"></span>1.8–1.85 · 长正文标准</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">03</span><h2>对比度实测</h2></div>
+    <p class="note">表格实时计算，切换深浅色会重算。基准：正文 7:1（AAA）、小字与辅助 4.5:1（AA）、UI 边框 3:1。</p>
+    <div id="matrix"></div>
+    <div class="legend">
+      <span>✓ 达标</span>
+      <span>✗ 不达 4.5:1</span>
+      <span>括号内为修订前数值</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">04</span><h2>修正对照：元信息</h2></div>
+    <p class="note">同一条任务，左边是现状（9.5px + 4.48:1），右边是修订后（14px + 6.0:1）。信息一个字没少，差别只在能不能看清。</p>
+    <div class="pair">
+      <div class="card bad">
+        <span class="label">现在</span>
+        <div class="task"><span class="check"></span><div class="task-body">
+          <div class="old">整理备份与恢复的边界</div>
+          <div class="old" style="margin-top:2px;">11月28日 · 0/2 步 · 要事</div>
+        </div></div>
+        <div class="meas">9.5px / #746c5f / 4.48:1 ✗</div>
+      </div>
+      <div class="card good">
+        <span class="label">修订后</span>
+        <div class="task"><span class="check"></span><div class="task-body">
+          <div class="new" style="color:var(--ink);">整理备份与恢复的边界</div>
+          <div class="new" style="margin-top:2px;">11月28日 · 0/2 步 · 要事</div>
+        </div></div>
+        <div class="meas">14px / #5f594d / 6.0:1 ✓</div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:22px; margin-bottom:8px;">代价是卡片变高 8–12px。解决办法不是把字号压回去，而是把并列的元信息收成一个——「0/2 步」如果进度条已经表达了，就该删。</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">05</span><h2>暗色不是反色</h2></div>
+    <p class="note">纯黑底配纯白字是 21:1。在 OLED 上亮字会向周围渗出光晕（halation），笔画发胖发虚，散光人群尤其明显。两端都往中间收。</p>
+    <div class="darkcmp">
+      <div class="swatch black">
+        <p>模糊的「我明天要运动」很容易被现场情绪击败。提前决定在什么时间、什么地点、做什么。</p>
+        <div class="cap">#000 / #fff · 21:1 · 眩光</div>
+      </div>
+      <div class="swatch proj">
+        <p>模糊的「我明天要运动」很容易被现场情绪击败。提前决定在什么时间、什么地点、做什么。</p>
+        <div class="cap" id="darkcap">#17150f / #eae2d3 · 待算 · 舒适</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">06</span><h2>五条硬规则</h2></div>
+    <div class="rules">
+      <div class="rule"><b>不小于 12px</b><span>任何文案。<em>现状 112 处低于此线。</em></span></div>
+      <div class="rule"><b>正文 16 / 1.8</b><span>少一行字舒服，少一个字难受。</span></div>
+      <div class="rule"><b>7 : 4.5 : 3</b><span>正文 / 辅助 / 边框，各守各的线。</span></div>
+      <div class="rule"><b>层级不只靠调灰</b><span>灰过头就是不可读，用字号和字重分担。</span></div>
+      <div class="rule"><b>暗色收到 12–15:1</b><span>不拉满 21:1，不用纯黑纯白。</span></div>
+    </div>
+  </section>
+
+  <footer>
+    自检：<code>node scripts/type-audit.mjs --strict</code> · 方案全文见 <code>docs/2026-12-01-文字排版与配色规范优化方案.md</code>
+  </footer>
+
+</div>
+
+<script>
+(() => {
+  const hex2rgb = (hex) => {
+    const h = hex.replace('#', '');
+    const f = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    return [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16));
+  };
+  const lum = (hex) => {
+    const c = hex2rgb(hex).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a, b) => {
+    const l1 = lum(a), l2 = lum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
+  const themes = {
+    light: {
+      bgs: [['paper', '#f3eee3'], ['raised', '#faf7ef'], ['deep', '#e9e1d1']],
+      fgs: [
+        ['--ink', '#201e19', null],
+        ['--ink-soft', '#555045', null],
+        ['--ink-faint', '#5f594d', '#6d6659'],
+        ['--ink-ghost', '#665f53', '#746c5f'],
+        ['--vermilion（文字）', '#a8381f', '#b23e27'],
+        ['--moss', '#52624e', null],
+        ['--brass', '#775a2e', '#8a6b3a']
+      ]
+    },
+    dark: {
+      bgs: [['paper', '#17150f'], ['raised', '#211e17'], ['deep', '#100f0b']],
+      fgs: [
+        ['--ink', '#eae2d3', '#eee7d9'],
+        ['--ink-soft', '#b6ad9b', null],
+        ['--ink-faint', '#a79e8d', null],
+        ['--ink-ghost', '#978d7c', '#8c8373'],
+        ['--vermilion', '#e06a49', '#d75b3c'],
+        ['--moss', '#9aac91', null],
+        ['--brass', '#c29b5b', null]
+      ]
+    }
+  };
+
+  const build = (theme) => {
+    const cfg = themes[theme];
+    const rows = cfg.fgs.map(([name, hex, prev]) => {
+      const cells = cfg.bgs.map(([, bgHex]) => {
+        const c = ratio(hex, bgHex);
+        const ok = c >= 4.5;
+        let html = `<span class="v ${ok ? 'pass' : 'fail'}">${c.toFixed(2)} <span class="chip">${ok ? '✓' : '✗'}</span>`;
+        if (prev) {
+          const cp = ratio(prev, bgHex);
+          html += ` <span style="color:var(--ink-ghost)">(${cp.toFixed(2)})</span>`;
+        }
+        html += '</span>';
+        return `<td>${html}</td>`;
+      }).join('');
+      return `<tr><td class="k">${name}</td>${cells}</tr>`;
+    }).join('');
+
+    const head = ['前景 ╲ 背景', ...cfg.bgs.map(([n]) => n)].map(h => `<th>${h}</th>`).join('');
+
+    const borderMix = theme === 'light'
+      ? { color: '#898680', bg: '#faf7ef' }
+      : { color: '#736e65', bg: '#211e17' };
+    const bc = ratio(borderMix.color, borderMix.bg);
+
+    document.getElementById('matrix').innerHTML = `
+      <table class="matrix"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+      <p class="note" style="margin:16px 0 0; font-family:var(--font-mono); font-size:12px;">
+        --line-control（控件边框）${bc.toFixed(2)}:1 ${bc >= 3 ? '✓ 达 3:1' : '✗'}
+        &nbsp;·&nbsp; 现状 --line 仅 1.29:1，--line-strong 仅 1.81:1
+      </p>
+    `;
+
+    const dc = ratio('#eae2d3', '#17150f');
+    const cap = document.getElementById('darkcap');
+    if (cap) cap.textContent = `#17150f / #eae2d3 · ${dc.toFixed(1)}:1 · 舒适`;
+  };
+
+  const html = document.documentElement;
+  const btn = document.getElementById('tg');
+  const sync = () => {
+    const dark = html.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '切到亮色' : '切到暗色';
+    build(dark ? 'dark' : 'light');
+  };
+  btn.addEventListener('click', () => {
+    html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    sync();
+  });
+  sync();
+})();
+</script>
+</body>
+</html>
