@@ -219,12 +219,50 @@
   .rule span { display: block; font-size: var(--fs-label); line-height: 1.6; color: var(--ink-faint); }
   .rule em { font-style: normal; color: var(--accent-text); }
 
+  /* 06 手机端 */
+  .phone-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .phone {
+    padding: 8px; border: 1px solid var(--line-strong); border-radius: 16px;
+    background: var(--sunken);
+  }
+  .phone-inner { padding: 22px; border-radius: 9px; background: var(--surface); }
+  .phone-inner.fixed { padding: 17px; }
+  .phone .row-t { display: flex; align-items: flex-start; gap: 9px; }
+  .phone .box {
+    width: 17px; height: 17px; flex: 0 0 auto; margin-top: 2px; border-radius: 99px;
+    border: 1px solid var(--line-control);
+  }
+  .phone .title-old { font-size: 15px; line-height: 1.5; font-weight: 500; }
+  .phone .title-new { font-size: 16px; line-height: 1.5; font-weight: 500; }
+  .phone .meta-old { margin-top: 3px; font-size: 9.5px; line-height: 1.55; color: #746c5f; }
+  html[data-theme="dark"] .phone .meta-old { color: #8c8373; }
+  .phone .meta-new { margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--ink-faint); }
+  .phone .body-old { margin-top: 10px; font-size: 15px; line-height: 1.65; color: var(--ink-soft); }
+  .phone .body-new { margin-top: 10px; font-size: 16px; line-height: 1.7; color: var(--ink-soft); }
+  .phone .cap {
+    margin-top: 12px; padding-top: 9px; border-top: 1px dashed var(--line);
+    font-family: var(--font-mono); font-size: var(--fs-micro); line-height: 1.6; color: var(--ink-faint);
+  }
+  .hit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 20px; }
+  .hit-card {
+    display: flex; align-items: center; gap: 20px; padding: 18px 20px;
+    border: 1px solid var(--line); border-radius: 3px; background: var(--surface);
+  }
+  .hit-stage { position: relative; width: 72px; height: 72px; flex: 0 0 auto; display: grid; place-items: center; }
+  .hit-real { background: var(--ink-faint); border-radius: 3px; }
+  .hit-target {
+    position: absolute; inset: 0; margin: auto;
+    width: 60px; height: 60px; border: 1px dashed var(--accent); border-radius: 99px;
+  }
+  .hit-card p { margin: 0; font-size: var(--fs-label); line-height: 1.6; color: var(--ink-faint); }
+  .hit-card p b { display: block; color: var(--ink); font-weight: 500; font-size: var(--fs-body-s); margin-bottom: 2px; }
+
   footer { padding: 30px 0 0; color: var(--ink-ghost); font-size: var(--fs-micro); line-height: 1.6; border-top: 1px solid var(--line); }
   footer code { font-family: var(--font-mono); }
 
   @media (max-width: 760px) {
     .row { grid-template-columns: 1fr; gap: 10px; padding: 16px 0; }
-    .lhs, .pair, .darkcmp { grid-template-columns: 1fr; }
+    .lhs, .pair, .darkcmp, .phone-pair, .hit { grid-template-columns: 1fr; }
     .matrix { font-size: 11px; }
     table.matrix td, table.matrix th { padding: 7px 6px; }
     h1 { font-size: var(--fs-title-s); }
@@ -242,7 +280,7 @@
       <div class="seal">拾</div>
       <div>
         <h1>文字规范 · 字号与对比度</h1>
-        <p class="sub">YXL · TODO ／ 8 档字号 · 5 档行高</p>
+        <p class="sub">YXL · TODO ／ 8 档字号 · 5 档行高 · 手机优先</p>
       </div>
     </div>
     <button class="theme-btn" id="tg" type="button">切到暗色</button>
@@ -382,13 +420,66 @@
   </section>
 
   <section>
-    <div class="sec-head"><span class="num">06</span><h2>五条硬规则</h2></div>
+    <div class="sec-head"><span class="num">06</span><h2>手机端：主场景，不是缩小的桌面</h2></div>
+    <p class="note">375 宽减去 gutter 是 339px，16px 正文每行 21 字；卡片再吃掉 22px 内距，只剩 18 字。左边是现状，右边把内距收到 17px、行高降到 1.7——手机行短，1.7 比 1.8 更连贯，还省屏幕。</p>
+
+    <div class="phone-pair">
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="row-t"><span class="box"></span><div style="min-width:0;flex:1;">
+            <div class="title-old">整理备份与恢复的边界</div>
+            <div class="meta-old">11月28日 · 0/2 步 · 要事</div>
+            <div class="body-old">先确认哪些数据需要备份，再决定恢复时以哪一侧为准。冲突不静默覆盖。</div>
+          </div></div>
+          <div class="cap">内距 22px · 每行 18 字 · 元信息 9.5px</div>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="phone-inner fixed">
+          <div class="row-t"><span class="box"></span><div style="min-width:0;flex:1;">
+            <div class="title-new">整理备份与恢复的边界</div>
+            <div class="meta-new">11月28日 · 0/2 步 · 要事</div>
+            <div class="body-new">先确认哪些数据需要备份，再决定恢复时以哪一侧为准。冲突不静默覆盖。</div>
+          </div></div>
+          <div class="cap">内距 17px · 每行 20 字 · 元信息 12px</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hit">
+      <div class="hit-card">
+        <div class="hit-stage">
+          <div class="hit-real" style="width:34px;height:40px;"></div>
+          <div class="hit-target"></div>
+        </div>
+        <p><b>34×40 的排序入口</b>手指 8–10mm，虚线才是用户以为的可点范围。点空不算，也没有 hover 提示。</p>
+      </div>
+      <div class="hit-card">
+        <div class="hit-stage">
+          <div class="hit-real" style="width:44px;height:44px;"></div>
+        </div>
+        <p><b>视觉 34，热区 44</b>用 <code>::after</code> 扩出去，不改视觉尺寸、不引起重排。</p>
+      </div>
+    </div>
+
+    <p class="note" style="margin-top:22px;margin-bottom:10px;">手机端只覆盖两处，其余八档字号与桌面完全一致（16px 正文在手机上不是偏大，是标准）：</p>
+    <div class="lh-card" style="background:var(--sunken);">
+      <pre style="margin:0;overflow:auto;font-family:var(--font-mono);font-size:12px;line-height:1.75;color:var(--ink-soft);">@media (max-width: 619px) {
+  --lh-body: 1.7;                                    /* 行短，1.8 显散 */
+  --fs-display: clamp(26px, 8vw, 32px);               /* 桌面那条下限 30px 在 375 宽上永远生效 */
+  .card { padding: 17px; }                            /* 把行宽从 18 字拉回 20 字 */
+}</pre>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">07</span><h2>五条硬规则</h2></div>
     <div class="rules">
       <div class="rule"><b>不小于 12px</b><span>任何文案。<em>现状 112 处低于此线。</em></span></div>
-      <div class="rule"><b>正文 16 / 1.8</b><span>少一行字舒服，少一个字难受。</span></div>
+      <div class="rule"><b>正文 16 / 手机 1.7</b><span>桌面 1.8。行高跟行宽走，不是常数。</span></div>
       <div class="rule"><b>7 : 4.5 : 3</b><span>正文 / 辅助 / 边框，各守各的线。</span></div>
-      <div class="rule"><b>层级不只靠调灰</b><span>灰过头就是不可读，用字号和字重分担。</span></div>
-      <div class="rule"><b>暗色收到 12–15:1</b><span>不拉满 21:1，不用纯黑纯白。</span></div>
+      <div class="rule"><b>热区 44×44</b><span>视觉可以小，可点范围不能小。</span></div>
+      <div class="rule"><b>暗色不是皮肤</b><span>手机夜间是主场景，和亮色同批改。</span></div>
     </div>
   </section>
 
