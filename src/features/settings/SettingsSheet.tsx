@@ -2,14 +2,16 @@ import { Sheet } from '../../components/Modal'
 import { AiSettings } from './AiSettings'
 import { DataSettings } from './DataSettings'
 import { ThemeSettings, InstallSettings } from './AppearanceSettings'
+import type { MaterialPreference } from '../../lib/useTheme'
 import { UpdateSettings } from './UpdateSettings'
 
 interface SettingsSheetProps {
   open: boolean
   onClose: () => void
+  material: MaterialPreference
 }
 
-export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
+export function SettingsSheet({ open, onClose, material }: SettingsSheetProps) {
   return (
     <Sheet
       open={open}
@@ -21,7 +23,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
       bodyClassName="settings-body"
     >
       <AiSettings open={open} />
-      <ThemeSettings />
+      <ThemeSettings material={material} />
       <DataSettings open={open} />
       <InstallSettings />
       <UpdateSettings />

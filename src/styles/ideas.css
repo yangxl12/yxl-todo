@@ -32,8 +32,8 @@
   margin-top: 12px;
   padding: 0 5px 0 11px;
   border: 1px solid var(--line-control);
-  border-radius: 3px;
-  background: var(--paper-raised);
+  border-radius: var(--radius-control);
+  background: var(--card-solid);
   color: var(--ink-faint);
   animation: searchReveal var(--dur-base) var(--ease-out) both;
 }
@@ -50,7 +50,8 @@
 }
 
 .search-bar:focus-within {
-  border-color: var(--line-strong);
+  border-color: var(--focus-ring);
+  outline: 1px solid var(--focus-ring);
 }
 
 .search-bar input {
@@ -130,6 +131,15 @@
   color: var(--paper);
 }
 
+.filter-chip:focus-visible {
+  outline-color: var(--nav-mark);
+  outline-offset: -3px;
+}
+
+.filter-chip.is-active:focus-visible {
+  outline-color: currentColor;
+}
+
 .domain-dot {
   display: inline-block;
   flex: 0 0 auto;
@@ -142,7 +152,7 @@
 .idea-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 11px;
+  gap: var(--card-gap);
   margin-top: 12px;
 }
 
@@ -150,11 +160,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 215px;
   padding: 17px 16px 14px;
   border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--card);
+  border-radius: var(--radius-card);
+  background: var(--card-solid);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -181,9 +190,9 @@
 .idea-card.is-pinned::before {
   content: '';
   position: absolute;
-  top: -1px;
-  left: -1px;
-  width: 42px;
+  top: 0;
+  left: 15px;
+  width: 38px;
   height: 2px;
   background: var(--vermilion);
 }
@@ -207,28 +216,14 @@
     opacity: 1;
     transform: none;
     border-color: var(--line);
-    background: var(--card);
+    background: var(--card-solid);
   }
-}
-
-.idea-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  color: var(--ink-ghost);
-}
-
-.idea-card-index {
-  font-family: var(--font-display);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.1em;
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums;
 }
 
 .idea-card-meta {
   display: flex;
+  flex-wrap: wrap;
+  color: var(--ink-faint);
   align-items: center;
   gap: 7px;
   font-size: var(--fs-micro);
@@ -251,7 +246,7 @@
 
 .idea-card-text {
   display: -webkit-box;
-  margin: 12px 0 17px;
+  margin: 8px 0 10px;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 8;
@@ -273,6 +268,7 @@
 
 .idea-card-tags {
   display: flex;
+  align-self: center;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
@@ -297,8 +293,8 @@
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   color: var(--ink-ghost);
   transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
@@ -318,7 +314,9 @@
   align-items: center;
   gap: 2px;
   flex: 0 0 auto;
-  padding: 0 0 2px;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   color: var(--ink-faint);
   font-size: var(--fs-micro);
   letter-spacing: 0.06em;
@@ -338,7 +336,7 @@
 
 /* Keyboard focus rings the whole card, since that is what the button opens. */
 .idea-card:has(.idea-card-open:focus-visible) {
-  outline: 2px solid var(--vermilion);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -383,6 +381,7 @@
   width: 100%;
   max-width: 760px;
   margin-inline: auto;
+  padding-bottom: var(--editor-keyboard-inset, 0px);
 }
 
 .idea-page-paper {
@@ -392,7 +391,7 @@
   flex-direction: column;
   padding: clamp(20px, 4vw, 34px) clamp(18px, 4vw, 34px) 22px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-card);
   background: var(--card-solid);
   box-shadow: var(--shadow-sm);
 }
@@ -400,9 +399,9 @@
 .idea-page-paper.is-pinned::before {
   content: '';
   position: absolute;
-  top: -1px;
-  left: -1px;
-  width: 56px;
+  top: 0;
+  left: 18px;
+  width: 52px;
   height: 2px;
   background: var(--vermilion);
 }
@@ -487,18 +486,18 @@
  */
 .idea-page-bar {
   position: sticky;
-  bottom: 0;
+  bottom: var(--editor-keyboard-inset, 0px);
   z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   margin: 16px calc(var(--page-gutter) * -1) 0;
-  padding: 10px var(--page-gutter) calc(10px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line-soft);
-  background: color-mix(in srgb, var(--paper) 86%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  padding-block: var(--editor-bar-padding) calc(var(--editor-bar-padding) + env(safe-area-inset-bottom));
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+  --toolbar-tint: 93%;
+  border-top: 1px solid var(--line);
 }
 
 .idea-page-tools {
@@ -506,6 +505,10 @@
   align-items: center;
   gap: 2px;
   min-width: 0;
+}
+
+.idea-page.has-keyboard .idea-page-bar {
+  padding-bottom: var(--editor-bar-padding);
 }
 
 .idea-page-bar > .btn {
@@ -612,12 +615,10 @@
   background: var(--vermilion-soft);
 }
 
-/* The one way out of the page, reduced to its mark. */
 .idea-page-bar > .detail-done {
-  width: 44px;
   min-height: 44px;
-  padding: 0;
-  border-radius: 50%;
+  padding-inline: 12px;
+  border-radius: 99px;
 }
 
 /* AI sheet */
@@ -629,8 +630,8 @@
 
 .ai-context {
   border: 1px solid var(--line-soft);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--paper-raised) 56%, transparent);
+  border-radius: var(--radius-card);
+  background: var(--card-solid);
 }
 
 .ai-context-toggle {
@@ -878,42 +879,6 @@
   height: 0;
 }
 
-.switch {
-  display: block;
-  position: relative;
-  flex: 0 0 auto;
-  width: 32px;
-  height: 18px;
-  border-radius: 99px;
-  background: var(--line-control);
-  transition: background-color var(--dur-base) ease;
-}
-
-.switch span {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--paper-raised);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform var(--dur-base) var(--ease-spring);
-}
-
-.think-toggle input:checked + .switch {
-  background: var(--vermilion);
-}
-
-.think-toggle input:checked + .switch span {
-  transform: translateX(14px);
-}
-
-.think-toggle input:focus-visible + .switch {
-  outline: 2px solid var(--vermilion);
-  outline-offset: 2px;
-}
-
 .model-hint {
   display: flex;
   align-items: center;
@@ -940,7 +905,7 @@
 .ai-result-block {
   border: 1px solid var(--line);
   border-radius: 3px;
-  background: color-mix(in srgb, var(--paper-raised) 68%, transparent);
+  background: var(--card-solid);
 }
 
 .ai-result-head {
@@ -967,7 +932,7 @@
 .reasoning-box {
   margin: 8px 10px 0;
   border: 1px dashed var(--line);
-  background: color-mix(in srgb, var(--paper-deep) 40%, transparent);
+  background: var(--paper-wash);
 }
 
 .reasoning-toggle {
@@ -1162,9 +1127,15 @@
   }
 
   .idea-page-tools .detail-tool {
-    width: 38px;
+    width: 44px;
     justify-content: center;
     padding: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .idea-page-bar > .detail-done > svg {
+    display: none;
   }
 }
 

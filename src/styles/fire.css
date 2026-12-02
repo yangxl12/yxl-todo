@@ -11,6 +11,7 @@
      travels with the turn, so nothing below jumps while a card changes. */
   position: relative;
   overflow: clip;
+  border-radius: var(--radius-card);
   touch-action: pan-y;
 }
 
@@ -41,7 +42,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   transform-origin: left center;
   pointer-events: none;
   transition: transform var(--dur-slow) var(--ease-out);
@@ -230,7 +231,7 @@
   position: relative;
   min-height: 236px;
   padding: 21px 18px 15px;
-  border-radius: 4px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: linear-gradient(136deg, var(--ember-bg) 0%, var(--ember-bg-2) 100%);
   color: var(--ember-text);
@@ -431,7 +432,7 @@ html[data-theme='dark'] .hero-card::after {
   border-radius: 99px;
   color: #e1997e;
   font-size: var(--fs-micro);
-  line-height: 1.6;
+  line-height: var(--lh-ui);
   letter-spacing: 0.04em;
   vertical-align: 0.06em;
   white-space: nowrap;
@@ -774,8 +775,8 @@ html[data-theme='dark'] .hero-card::after {
   flex-direction: column;
   padding: 17px 16px 15px;
   border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--card);
+  border-radius: var(--radius-card);
+  background: var(--card-solid);
   box-shadow: var(--shadow-sm);
   transition: border-color var(--dur-base) ease, transform var(--dur-base) var(--ease-out),
     box-shadow var(--dur-base) ease;
@@ -943,7 +944,7 @@ html[data-theme='dark'] .hero-card::after {
   padding-top: 16px;
   background:
     radial-gradient(circle at 92% 8%, var(--vermilion-soft), transparent 28%),
-    var(--card);
+    var(--card-solid);
 }
 
 .quote-mark {
@@ -1212,7 +1213,7 @@ html[data-theme='dark'] .hero-card::after {
   margin-top: 26px;
   padding: 14px 13px 13px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--brass-soft) 52%, transparent);
 }
 

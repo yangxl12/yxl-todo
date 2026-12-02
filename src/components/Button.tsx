@@ -28,7 +28,11 @@ export function Button({
   return (
     <button
       type={type}
-      className={cx('btn', `btn-${variant}`, size === 'small' && 'btn-small', full && 'btn-full', className)}
+      className={cx(
+        'btn', `btn-${variant}`,
+        (variant === 'primary' || variant === 'danger') && 'material-action',
+        size === 'small' && 'btn-small', full && 'btn-full', className,
+      )}
       {...props}
     >
       {icon ? <Icon name={icon} size={size === 'small' ? 15 : 17} /> : null}

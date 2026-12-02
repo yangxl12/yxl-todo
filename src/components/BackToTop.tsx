@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
-import { cx } from '../lib/utils'
+import { cx, scrollToTop } from '../lib/utils'
 
 interface BackToTopProps {
   /** How far down the page has to be before the button is worth showing. */
@@ -32,11 +32,6 @@ export function BackToTop({ threshold = 620, lift = false }: BackToTopProps) {
     }
   }, [threshold])
 
-  const toTop = () => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
-  }
-
   // The view it belongs to animates its own transform, which would become the
   // containing block for a fixed child; the portal keeps it glued to the
   // viewport instead of the end of the list.
@@ -44,7 +39,7 @@ export function BackToTop({ threshold = 620, lift = false }: BackToTopProps) {
     <button
       type="button"
       className={cx('back-to-top', visible && 'is-visible', lift && 'is-lifted')}
-      onClick={toTop}
+      onClick={scrollToTop}
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}
       aria-label="回到顶部"

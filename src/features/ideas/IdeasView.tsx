@@ -263,11 +263,10 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
         ) : (
           <>
             <div className="idea-grid">
-              {shown.map((idea, index) => (
+              {shown.map((idea) => (
                 <IdeaCard
                   key={idea.id}
                   idea={idea}
-                  index={index}
                   isNew={idea.id === lastAddedId}
                   onOpen={onOpenIdea}
                   onDelete={deleteCard}

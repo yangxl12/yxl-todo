@@ -32,3 +32,8 @@ export function isIos(): boolean {
 export function isMac(): boolean {
   return /mac/i.test(window.navigator.userAgent)
 }
+
+export function scrollToTop(): void {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
+}

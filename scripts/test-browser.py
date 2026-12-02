@@ -338,6 +338,8 @@ class BrowserTest(unittest.TestCase):
 
 
     def test_pwa_update_flushes_pending_changes(self):
+        self.page.set_viewport_size({"width": 320, "height": 680})
+        self.seed(library(idea("验证更新和撤回同时可用")))
         self.open_app()
         self.page.evaluate("navigator.serviceWorker.ready.then(() => true)")
         self.page.reload()
@@ -348,6 +350,12 @@ class BrowserTest(unittest.TestCase):
             self.page.evaluate("navigator.serviceWorker.getRegistration().then(registration => registration.update())")
             update = self.page.get_by_role("button", name="更新", exact=True)
             expect(update).to_be_visible()
+            self.page.get_by_role("button", name="删除念头：验证更新和撤回同时可用").click()
+            undo = self.page.locator(".toast").get_by_role("button", name="撤回", exact=True)
+            expect(undo).to_be_visible()
+            self.assertLess(update.bounding_box()["y"], undo.bounding_box()["y"])
+            undo.click()
+            expect(self.page.get_by_text("验证更新和撤回同时可用", exact=True)).to_be_visible()
             with self.page.expect_event("load"):
                 self.page.evaluate("""
                     () => {
@@ -484,6 +492,87 @@ class BrowserTest(unittest.TestCase):
         expect(settings).not_to_be_visible()
         expect(self.page.get_by_role("button", name="打开设置")).to_be_focused()
         self.assertFalse(self.page.evaluate("document.documentElement.classList.contains('modal-open')"))
+
+    def test_navigation_material_selection_and_fallbacks(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        page.emulate_media(reduced_motion="reduce")
+        self.seed(library(*(idea(f"滚动验证 {index}", f"note-{index}") for index in range(35))))
+        self.open_app()
+
+        dock = page.locator(".bottom-nav-inner")
+        nav = page.get_by_role("navigation", name="主导航")
+        indicator = dock.locator(".bottom-nav-indicator")
+        expect(indicator).to_have_attribute("aria-hidden", "true")
+        expect(dock).to_have_css("backdrop-filter", "blur(14px) saturate(1.15)")
+        for name, tab in (("目标", "goals"), ("火种", "fire"), ("念头", "ideas")):
+            item = nav.get_by_role("button", name=name, exact=True)
+            item.click()
+            expect(page).to_have_url(self.base + "#/" + tab)
+            expect(item).to_have_attribute("aria-current", "page")
+            page.wait_for_function("""() => {
+              const active = document.querySelector('.bottom-nav-item[aria-current]');
+              const plate = document.querySelector('.bottom-nav-indicator');
+              return Math.abs(active.getBoundingClientRect().x - plate.getBoundingClientRect().x) <= 1;
+            }""")
+            self.assertGreaterEqual(item.bounding_box()["height"], 44)
+
+        page.evaluate("window.scrollTo({ top: 1000, behavior: 'instant' })")
+        self.assertGreater(page.evaluate("window.scrollY"), 0)
+        nav.get_by_role("button", name="念头", exact=True).click()
+        self.assertEqual(page.evaluate("window.scrollY"), 0)
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
+
+        settings = self.settings()
+        settings.get_by_role("switch", name="减少透明效果").press("Space")
+        expect(page.locator("html")).to_have_attribute("data-material", "solid")
+        expect(dock).to_have_css("backdrop-filter", "none")
+        page.reload()
+        expect(page.get_by_role("main")).to_be_visible()
+        expect(dock).to_have_css("backdrop-filter", "none")
+        switch = self.settings().get_by_role("switch", name="减少透明效果")
+        expect(switch).to_be_checked()
+        switch.press("Space")
+        page.keyboard.press("Escape")
+        expect(dock).to_have_css("backdrop-filter", "blur(14px) saturate(1.15)")
+
+        motion = page.context.new_cdp_session(page)
+        motion.send("Emulation.setEmulatedMedia", {"features": [
+            {"name": "prefers-reduced-transparency", "value": "reduce"},
+        ]})
+        expect(dock).to_have_css("backdrop-filter", "none")
+        motion.detach()
+        page.emulate_media(forced_colors="active")
+        expect(indicator).to_have_css("visibility", "hidden")
+        expect(dock).to_have_css("backdrop-filter", "none")
+        current = nav.get_by_role("button", name="念头", exact=True)
+        current.focus()
+        expect(current).to_have_css("outline-style", "solid")
+
+        page.emulate_media(forced_colors="none")
+        page.set_viewport_size({"width": 980, "height": 390})
+        expect(page.locator(".side-rail").get_by_role("navigation", name="主导航")).to_be_visible()
+        expect(page.locator(".rail-nav")).to_have_css("backdrop-filter", "none")
+        expect(dock).not_to_be_visible()
+
+    def test_editor_toolbar_tracks_the_visual_viewport(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        page.emulate_media(reduced_motion="reduce")
+        self.open_app()
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        expect(page.get_by_role("textbox", name="念头正文")).to_be_focused()
+        expect(page.get_by_role("navigation", name="主导航")).to_have_count(0)
+        page.evaluate("""() => {
+          Object.defineProperty(visualViewport, 'height', { configurable: true, value: 380 });
+          visualViewport.dispatchEvent(new Event('resize'));
+        }""")
+        done = page.get_by_role("button", name="完成", exact=True)
+        page.wait_for_function("""() => document.querySelector('.detail-done')
+          .getBoundingClientRect().bottom <= visualViewport.height""")
+        page.get_by_role("textbox", name="念头正文").fill("窄屏键盘打开后可以完成。")
+        done.click()
+        expect(page.get_by_text("窄屏键盘打开后可以完成。", exact=True)).to_be_visible()
 
 
 if __name__ == "__main__":

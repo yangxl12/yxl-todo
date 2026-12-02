@@ -3,7 +3,7 @@
   position: relative;
   margin: 0 0 29px;
   padding: 20px 18px 11px;
-  border-radius: 4px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: linear-gradient(136deg, var(--today-bg) 0%, var(--today-bg-2) 100%);
   color: var(--today-text);
@@ -184,7 +184,7 @@
 .goal-list {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: var(--card-gap);
   margin-top: 12px;
 }
 
@@ -279,8 +279,8 @@ body.is-reordering {
   position: relative;
   scroll-margin-top: calc(var(--topbar-height) + 24px);
   border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--card);
+  border-radius: var(--radius-card);
+  background: var(--card-solid);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   /* The card already clips its own content, so layout/paint work inside one
@@ -674,7 +674,7 @@ body.is-reordering {
 }
 
 .goal-card.is-complete {
-  background: color-mix(in srgb, var(--card) 68%, var(--paper-deep));
+  background: color-mix(in srgb, var(--card-solid) 68%, var(--paper-deep));
 }
 
 .goal-card.is-complete .goal-accent {
@@ -746,7 +746,7 @@ body.is-reordering {
   margin-top: 16px;
   padding: 25px 20px;
   border: 1px dashed var(--line);
-  background: color-mix(in srgb, var(--paper-raised) 40%, transparent);
+  background: var(--card-solid);
 }
 
 .all-done-mark {

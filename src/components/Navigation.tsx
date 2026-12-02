@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Icon, type IconName } from './Icon'
 import { TABS, type TabKey } from '../lib/useHashRoute'
 import { Brand } from './Brand'
@@ -16,9 +17,16 @@ export function BottomNav({
   active: TabKey
   onNavigate: (tab: TabKey) => void
 }) {
+  const activeIndex = TABS.findIndex((tab) => tab.key === active)
+
   return (
     <nav className="bottom-nav" aria-label="主导航">
-      <div className="bottom-nav-inner">
+      <div className="bottom-nav-inner material-glass">
+        <span
+          className="bottom-nav-indicator"
+          style={{ '--active-tab': activeIndex } as CSSProperties}
+          aria-hidden="true"
+        />
         {TABS.map((tab) => (
           <button
             key={tab.key}
@@ -54,7 +62,7 @@ export function SideRail({
         <p className="rail-tagline">把一闪而过的念，燃成做成的事。</p>
       </div>
 
-      <nav className="rail-nav" aria-label="主导航">
+      <nav className="rail-nav material-glass" aria-label="主导航">
         {TABS.map((tab) => (
           <button
             key={tab.key}

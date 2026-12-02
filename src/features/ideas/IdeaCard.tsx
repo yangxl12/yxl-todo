@@ -7,7 +7,6 @@ import { cx } from '../../lib/utils'
 
 interface IdeaCardProps {
   idea: Idea
-  index: number
   isNew: boolean
   onOpen: (ideaId: string) => void
   onDelete: (idea: Idea) => void
@@ -15,7 +14,6 @@ interface IdeaCardProps {
 
 export const IdeaCard = memo(function IdeaCard({
   idea,
-  index,
   isNew,
   onOpen,
   onDelete,
@@ -25,20 +23,17 @@ export const IdeaCard = memo(function IdeaCard({
   const today = useCalendarDay()
   return (
     <article className={cx('idea-card', idea.pinned && 'is-pinned', isNew && 'is-new')}>
-      <div className="idea-card-top">
-        <span className="idea-card-index">{String(index + 1).padStart(2, '0')}</span>
-        <span className="idea-card-meta">
-          {idea.pinned ? (
-            <span className="pin-mark">
-              <Icon name="pin" size={12} filled />
-              留
-            </span>
-          ) : null}
-          <time dateTime={new Date(idea.createdAt).toISOString()}>
-            {formatNoteTime(idea.createdAt, today)}
-          </time>
-          {edited ? <span className="edited-mark">改过</span> : null}
-        </span>
+      <div className="idea-card-meta">
+        {idea.pinned ? (
+          <span className="pin-mark">
+            <Icon name="pin" size={12} filled />
+            已置顶
+          </span>
+        ) : null}
+        <time dateTime={new Date(idea.createdAt).toISOString()}>
+          {formatNoteTime(idea.createdAt, today)}
+        </time>
+        {edited ? <span className="edited-mark">改过</span> : null}
       </div>
 
       <p className="idea-card-text">{idea.text}</p>

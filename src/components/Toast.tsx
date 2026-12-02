@@ -30,7 +30,7 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null)
 
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({ children, banner }: { children: ReactNode; banner?: ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null)
   const timer = useRef<number | null>(null)
   const counter = useRef(0)
@@ -67,39 +67,44 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast, dismissToast }}>
       {children}
-      {toast
+      {toast || banner
         ? createPortal(
-            <div
-              className={cx('toast', toast.tone === 'error' && 'toast-error')}
-              role={toast.tone === 'error' ? 'alert' : 'status'}
-              aria-live="polite"
-            >
-              <div className="toast-copy">
-                {toast.tone === 'error' ? <Icon name="alert" size={17} /> : null}
-                <span>{toast.message}</span>
-              </div>
-              <div className="toast-actions">
-                {toast.actionLabel && toast.onAction ? (
-                  <button
-                    type="button"
-                    className="toast-action"
-                    onClick={() => {
-                      toast.onAction?.()
-                      dismissToast()
-                    }}
-                  >
-                    {toast.actionLabel}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="toast-close"
-                  onClick={dismissToast}
-                  aria-label="关闭提示"
+            <div className="notice-stack">
+              {banner}
+              {toast ? (
+                <div
+                  className={cx('toast', toast.tone === 'error' && 'toast-error')}
+                  role={toast.tone === 'error' ? 'alert' : 'status'}
+                  aria-live="polite"
                 >
-                  <Icon name="close" size={15} />
-                </button>
-              </div>
+                  <div className="toast-copy">
+                    {toast.tone === 'error' ? <Icon name="alert" size={17} /> : null}
+                    <span>{toast.message}</span>
+                  </div>
+                  <div className="toast-actions">
+                    {toast.actionLabel && toast.onAction ? (
+                      <button
+                        type="button"
+                        className="toast-action"
+                        onClick={() => {
+                          toast.onAction?.()
+                          dismissToast()
+                        }}
+                      >
+                        {toast.actionLabel}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="toast-close"
+                      onClick={dismissToast}
+                      aria-label="关闭提示"
+                    >
+                      <Icon name="close" size={15} />
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>,
             document.body,
           )

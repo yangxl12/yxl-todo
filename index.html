@@ -104,17 +104,20 @@
     </style>
     <script>
       ;(() => {
+        let mode = 'system'
+        const root = document.documentElement
         try {
-          const mode = localStorage.getItem('shiyan:theme') || 'system'
-          const dark =
-            mode === 'dark' ||
-            (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-          document.querySelector('#theme-color-meta')?.setAttribute('content', dark ? '#171612' : '#f3eee3')
+          mode = localStorage.getItem('shiyan:theme') || mode
+          if (localStorage.getItem('shiyan:material') === 'solid') root.dataset.material = 'solid'
         } catch {
-          /* The app will set the theme after boot. */
+          /* Storage can be disabled while system appearance remains available. */
         }
+        const dark =
+          mode === 'dark' ||
+          (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        root.dataset.theme = dark ? 'dark' : 'light'
+        root.style.colorScheme = dark ? 'dark' : 'light'
+        document.querySelector('#theme-color-meta')?.setAttribute('content', dark ? '#17150f' : '#f3eee3')
       })()
     </script>
   </head>

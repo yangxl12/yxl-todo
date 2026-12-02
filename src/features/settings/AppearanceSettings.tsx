@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ThemeMode } from '../../lib/types'
 import { useInstallPrompt } from '../../lib/useInstallPrompt'
+import type { MaterialPreference } from '../../lib/useTheme'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { useApp } from '../../lib/store'
@@ -12,7 +13,7 @@ const THEME_OPTIONS: Array<{ value: ThemeMode; label: string; hint: string; icon
   { value: 'dark', label: '墨', hint: '深墨，夜里不刺眼', icon: 'moon' },
 ]
 
-export function ThemeSettings() {
+export function ThemeSettings({ material }: { material: MaterialPreference }) {
   const { data, dispatch } = useApp()
   return (
     <section className="settings-section" aria-labelledby="settings-theme-title">
@@ -39,6 +40,17 @@ export function ThemeSettings() {
           </button>
         ))}
       </div>
+      <label className="material-setting">
+        <span>减少透明效果</span>
+        <input
+          className="sr-only"
+          type="checkbox"
+          role="switch"
+          checked={material.reduced}
+          onChange={(event) => material.change(event.target.checked)}
+        />
+        <span className="switch" aria-hidden="true" />
+      </label>
     </section>
   )
 }

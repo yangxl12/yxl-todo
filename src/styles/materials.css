@@ -1,0 +1,87 @@
+.material-glass {
+  background-color: var(--glass-solid);
+  border: 1px solid var(--material-edge);
+  box-shadow: inset 0 1px var(--material-rim), inset 0 -1px var(--material-underside), var(--glass-shadow);
+}
+
+/* The rail sits over a flat surface. Only the floating dock needs to sample content. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav-inner.material-glass {
+    background-color: var(--glass-tint);
+    -webkit-backdrop-filter: blur(14px) saturate(115%);
+    backdrop-filter: blur(14px) saturate(115%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bottom-nav-inner.material-glass {
+    background-color: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .material-toolbar {
+    --toolbar-opacity: 100%;
+  }
+}
+
+:where(html[data-material='solid']) .bottom-nav-inner.material-glass {
+  background-color: var(--glass-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.material-toolbar {
+  background-color: var(--paper);
+  background-color: color-mix(in srgb, var(--paper) var(--toolbar-opacity, var(--toolbar-tint)), transparent);
+  box-shadow: inset 0 1px var(--material-rim);
+}
+
+:where(html[data-material='solid']) .material-toolbar {
+  --toolbar-opacity: 100%;
+}
+
+.material-action:is(.btn, .fab) {
+  border-color: var(--action-edge);
+  background-color: var(--vermilion);
+  color: var(--vermilion-ink);
+  box-shadow: inset 0 1px var(--action-rim), var(--action-shadow);
+  transition: background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .material-action:not(:disabled):hover {
+    background-color: var(--action-hover);
+    transform: translateY(-1px);
+  }
+}
+
+.material-action:not(:disabled):active {
+  background-color: var(--action-press);
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .material-action:not(:disabled):is(:hover, :active) {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .material-glass,
+  .bottom-nav-inner.material-glass,
+  :where(html[data-material='solid']) .bottom-nav-inner.material-glass,
+  .material-toolbar {
+    background-color: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .material-action:is(.btn, .fab) {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+}

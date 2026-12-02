@@ -45,6 +45,7 @@ function useKeyboardInset(active: boolean, dialogRef: RefObject<HTMLDialogElemen
       const inset = Math.max(0, window.innerHeight - height - top)
       dialog.style.setProperty('--keyboard-inset', `${Math.round(inset)}px`)
       dialog.style.setProperty('--visual-viewport-height', `${Math.round(height)}px`)
+      dialog.style.setProperty('--visual-viewport-top', `${Math.round(top)}px`)
       // Above the keyboard the home-indicator inset is no longer at the edge
       // of the sheet, so the footer can drop its extra safe-area padding.
       dialog.classList.toggle('has-keyboard', inset > 4)
@@ -68,6 +69,7 @@ function useKeyboardInset(active: boolean, dialogRef: RefObject<HTMLDialogElemen
       window.removeEventListener('orientationchange', schedule)
       dialog.style.removeProperty('--keyboard-inset')
       dialog.style.removeProperty('--visual-viewport-height')
+      dialog.style.removeProperty('--visual-viewport-top')
       dialog.classList.remove('has-keyboard')
     }
   }, [active, dialogRef])

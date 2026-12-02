@@ -8,7 +8,7 @@ import { ToastProvider, useToast } from './components/Toast'
 import { useApp } from './lib/store'
 import { takeUpdateReturn, UpdateProvider, useAppUpdate } from './lib/appUpdate'
 import { useHashRoute } from './lib/useHashRoute'
-import { useTheme } from './lib/useTheme'
+import { useReducedTransparency, useTheme } from './lib/useTheme'
 import { CalendarDayProvider, useCalendarDay } from './lib/calendarDay'
 import { daysSinceEpoch, formatFullDate } from './lib/date'
 import { InstallProvider } from './lib/useInstallPrompt'
@@ -48,7 +48,8 @@ function AppContent() {
   const { data, dispatch, ready, problem, flushSave } = useApp()
   const today = useCalendarDay()
   const { tab, ideaId, composing, navigate, openIdea, openComposer, closeIdea } = useHashRoute()
-  const { resolvedDark } = useTheme(data.prefs.theme)
+  const resolvedDark = useTheme(data.prefs.theme, ready)
+  const material = useReducedTransparency()
   // 刚从「检查更新」换过来，就把设置接着摊开，让人看见版本确实动了。
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
   // Page controls are rendered by each view but live in the header row, so a
@@ -58,7 +59,6 @@ function AppContent() {
   const bindActions = useCallback((node: HTMLDivElement | null) => {
     setActionsHost(node)
   }, [])
-  const { needRefresh, applyReady } = useAppUpdate()
 
   // A thought page — saved or still being written — and the stream are two
   // views of the same tab, so opening one starts at the top and 完成 puts the
@@ -124,7 +124,7 @@ function AppContent() {
       <div className="app-frame">
         <SideRail active={tab} onNavigate={navigate} dailyFragment={daily.kind === 'quote' ? daily.body : daily.title} />
         <div className="app-column">
-          <header className="topbar">
+          <header className="topbar material-toolbar">
             <div className="topbar-left">
               {/* A thought page is about one thought: the way back takes the
                   brand's seat, and the date/local chip step aside. */}
@@ -190,30 +190,36 @@ function AppContent() {
       </div>
 
       {onThoughtPage ? null : <BottomNav active={tab} onNavigate={navigate} />}
-      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-
-      {needRefresh ? (
-        <div className="update-banner" role="status">
-          <span>新版本的拾焰已经备好。</span>
-          <button type="button" onClick={applyReady}>
-            更新
-          </button>
-        </div>
-      ) : null}
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} material={material} />
     </TopbarSlotProvider>
+  )
+}
+
+function AppWithNotices() {
+  const { ready } = useApp()
+  const { needRefresh, applyReady } = useAppUpdate()
+  const banner = ready && needRefresh ? (
+    <div className="update-banner" role="status">
+      <span>新版本的拾焰已经备好。</span>
+      <button type="button" onClick={applyReady}>更新</button>
+    </div>
+  ) : null
+
+  return (
+    <ToastProvider banner={banner}>
+      <AppContent />
+    </ToastProvider>
   )
 }
 
 export default function App() {
   return (
     <InstallProvider>
-      <ToastProvider>
-        <CalendarDayProvider>
-          <UpdateProvider>
-            <AppContent />
-          </UpdateProvider>
-        </CalendarDayProvider>
-      </ToastProvider>
+      <CalendarDayProvider>
+        <UpdateProvider>
+          <AppWithNotices />
+        </UpdateProvider>
+      </CalendarDayProvider>
     </InstallProvider>
   )
 }

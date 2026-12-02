@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { scrollToTop } from './utils'
 
 export type TabKey = 'ideas' | 'goals' | 'fire'
 
@@ -75,7 +76,7 @@ export function useHashRoute() {
     (next: TabKey) => {
       if (next === tab) {
         if (ideaId || composing) replaceHash('/ideas')
-        else window.scrollTo({ top: 0, behavior: 'smooth' })
+        else scrollToTop()
         return
       }
       window.location.hash = `/${next}`

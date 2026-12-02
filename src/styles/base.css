@@ -12,11 +12,16 @@ html {
   /* Whatever the browser scrolls into view — the caret of a long thought most
      of all — has to stop above the bar that rides the bottom edge instead of
      underneath it. */
-  scroll-padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  scroll-padding-top: calc(var(--topbar-height) + env(safe-area-inset-top) + 8px);
+  scroll-padding-bottom: calc(var(--dock-clearance) + 8px);
   /* The page itself never rubber-bands: pulling down at the top or up at the
      bottom must not peel the whole layout away from the fixed dock. */
   overscroll-behavior-y: none;
   background-color: var(--paper);
+}
+
+html:has(.main-content-detail) {
+  scroll-padding-bottom: calc(var(--editor-clearance) + 8px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -126,8 +131,18 @@ svg {
 }
 
 :focus-visible {
-  outline: 2px solid var(--vermilion);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --focus-ring: Highlight;
+  }
+
+  html[data-theme='dark'] {
+    --focus-ring: Highlight;
+  }
 }
 
 dialog :focus-visible {

@@ -316,9 +316,7 @@ export function AiPolishSheet({
             onChange={(event) => setThinking(event.target.checked)}
             disabled={isRunning}
           />
-          <span className="switch" aria-hidden="true">
-            <span />
-          </span>
+          <span className="switch" aria-hidden="true" />
         </label>
         <p className="model-hint">
           {POLISH_MODEL.name}

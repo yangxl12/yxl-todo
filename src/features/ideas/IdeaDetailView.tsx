@@ -59,6 +59,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   const [aiUndo, setAiUndo] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
   const tagInputRef = useRef<HTMLInputElement>(null)
   const latestText = useRef(text)
   const snapshot = useRef<Idea | null>(idea)
@@ -141,7 +142,22 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   useEffect(() => {
     const view = window.visualViewport
     let lastHeight = view?.height ?? 0
+    let keyboardFrame = 0
+    const page = pageRef.current
+    const moveBar = () => {
+      keyboardFrame = 0
+      if (!page || !view) return
+      const inset = view.scale === 1
+        ? Math.round(Math.max(0, window.innerHeight - view.height - view.offsetTop))
+        : 0
+      page.style.setProperty('--editor-keyboard-inset', `${inset}px`)
+      page.classList.toggle('has-keyboard', inset > 4)
+    }
+    const scheduleBar = () => {
+      if (!keyboardFrame) keyboardFrame = window.requestAnimationFrame(moveBar)
+    }
     const onResize = () => {
+      scheduleBar()
       if (!view || Math.abs(view.height - lastHeight) < 40) return
       lastHeight = view.height
       scheduleCatchUp()
@@ -152,10 +168,14 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     element?.addEventListener('focus', onFocus)
     document.addEventListener('selectionchange', onSelectionChange)
     view?.addEventListener('resize', onResize)
+    view?.addEventListener('scroll', scheduleBar)
+    moveBar()
     return () => {
       element?.removeEventListener('focus', onFocus)
       document.removeEventListener('selectionchange', onSelectionChange)
       view?.removeEventListener('resize', onResize)
+      view?.removeEventListener('scroll', scheduleBar)
+      if (keyboardFrame) window.cancelAnimationFrame(keyboardFrame)
       if (catchUpTimer.current !== null) window.clearTimeout(catchUpTimer.current)
     }
   }, [scheduleCatchUp])
@@ -327,7 +347,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   const count = text.trim().length
 
   return (
-    <div className="idea-page">
+    <div className="idea-page" ref={pageRef}>
       <article className={cx('idea-page-paper', idea?.pinned && 'is-pinned')}>
         <h1 className="sr-only">{composing ? '新念头' : '念头详情'}</h1>
 
@@ -407,7 +427,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
         ) : null}
       </article>
 
-      <div className="idea-page-bar" ref={barRef}>
+      <div className="idea-page-bar material-toolbar" ref={barRef}>
         <div className="idea-page-tools">
           {idea ? (
             <button
@@ -463,9 +483,9 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
           className="detail-done"
           icon="check"
           onClick={finish}
-          aria-label="完成"
-          title="完成"
-        />
+        >
+          完成
+        </Button>
       </div>
 
       <Sheet
