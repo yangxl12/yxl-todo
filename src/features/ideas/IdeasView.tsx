@@ -47,13 +47,7 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
   const [lastAddedId, setLastAddedId] = useState<string | null>(() => streamMemory.justAddedId)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  // A blur can fold an empty search away just before the toolbar button's
-  // click lands. Remember whether the search was open when the press started,
-  // so the button closes instead of immediately reopening it.
-  const searchOpenRef = useRef(searchOpen)
-  const searchPressedOpenRef = useRef(false)
   const focusSearchRef = useRef(false)
-  searchOpenRef.current = searchOpen
 
   const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
 
@@ -159,15 +153,7 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
               <IconButton
                 label={searchOpen ? '收起搜索' : '搜索念头'}
                 icon="search"
-                onPointerDown={(event) => {
-                  event.preventDefault()
-                  searchPressedOpenRef.current = searchOpenRef.current
-                }}
                 onClick={() => {
-                  const wasOpen = searchPressedOpenRef.current
-                  searchPressedOpenRef.current = false
-                  // The blur that this same press caused already dismissed it.
-                  if (wasOpen && !searchOpen) return
                   if (searchOpen) closeSearch()
                   else {
                     focusSearchRef.current = true
@@ -193,11 +179,6 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
               onKeyDown={(event) => {
                 if (event.key === 'Escape') closeSearch()
               }}
-              onBlur={() => {
-                // An empty search that loses focus folds away; a search with
-                // words stays, because its results are still in use.
-                if (!query.trim()) closeSearch()
-              }}
               placeholder="搜念头或标签…"
               aria-label="搜索念头或标签"
             />
@@ -206,10 +187,7 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
                 label="清空搜索"
                 icon="close"
                 onPointerDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  setQuery('')
-                  if (document.activeElement !== searchInputRef.current) setSearchOpen(false)
-                }}
+                onClick={() => setQuery('')}
               />
             ) : null}
           </div>

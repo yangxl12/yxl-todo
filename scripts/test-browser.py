@@ -574,6 +574,19 @@ class BrowserTest(unittest.TestCase):
         done.click()
         expect(page.get_by_text("窄屏键盘打开后可以完成。", exact=True)).to_be_visible()
 
+    def test_clear_search_then_open_a_thought_in_one_click(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        self.seed(library(idea("搜索后继续写")))
+        self.open_app()
+        page.get_by_role("button", name="搜索念头", exact=True).click()
+        search = page.get_by_role("searchbox")
+        search.fill("继续写")
+        page.get_by_role("button", name="清空搜索").click()
+        expect(search).to_have_value("")
+        page.get_by_role("button", name="打开念头：搜索后继续写", exact=True).click()
+        expect(page.get_by_role("textbox", name="念头正文")).to_have_value("搜索后继续写")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
