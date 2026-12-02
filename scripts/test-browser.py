@@ -208,21 +208,22 @@ class BrowserTest(unittest.TestCase):
         archived = json.loads(downloaded.value.path().read_text(encoding="utf-8"))
         self.assertEqual(archived["data"]["ideas"][0]["text"], "主库留存")
 
-    def test_failed_edit_stays_in_place_and_can_retry(self):
+    def test_failed_save_keeps_the_edit_and_retry_lands_it(self):
         self.seed(library(idea("已落盘的原文")))
         self.open_app()
         self.page.get_by_role("button", name="打开念头：已落盘的原文").click()
         self.page.evaluate("Object.assign(faults, { write: true, fallback: true })")
         editor = self.page.get_by_role("textbox", name="念头正文")
         editor.fill("两层写入失败后重试")
-        finish = self.page.get_by_role("button", name="完成", exact=True)
-        finish.click()
-        expect(self.page.get_by_text("尚未保存。再次点击完成可以重试。")).to_be_visible()
-        expect(editor).to_have_value("两层写入失败后重试")
+        self.page.get_by_role("button", name="完成", exact=True).click()
+        # 完成一律退出编辑页；没写进库由顶部那条告警兜住，刚写的那句不能丢。
+        expect(self.page.get_by_text("最近的改动还没写入本地库。")).to_be_visible()
+        expect(editor).not_to_be_visible()
+        expect(self.page.get_by_role("button", name="打开念头：两层写入失败后重试")).to_be_visible()
         self.assertEqual(self.page.evaluate(READ_DB)["ideas"][0]["text"], "已落盘的原文")
         self.page.evaluate("Object.assign(faults, { write: false, fallback: false })")
-        finish.click()
-        expect(editor).not_to_be_visible()
+        self.page.get_by_role("button", name="重试保存").click()
+        expect(self.page.get_by_text("最近的改动还没写入本地库。")).to_have_count(0)
         self.assertEqual(self.page.evaluate(READ_DB)["ideas"][0]["text"], "两层写入失败后重试")
 
     def test_immediate_reload_and_finish_navigation(self):
@@ -232,8 +233,8 @@ class BrowserTest(unittest.TestCase):
         editor = self.page.get_by_role("textbox", name="念头正文")
         editor.fill("最后输入立刻刷新")
         self.page.reload()
-        expect(self.page.get_by_text("最后输入立刻刷新")).to_be_visible()
-        self.page.get_by_role("button", name="打开念头：最后输入立刻刷新").click()
+        # 刷新后仍停在详情页，上一步写的字跟着回来。
+        expect(editor).to_have_value("最后输入立刻刷新")
         editor.fill("点击完成后切页")
         self.page.get_by_role("button", name="完成", exact=True).click()
         expect(editor).not_to_be_visible()
@@ -260,8 +261,7 @@ class BrowserTest(unittest.TestCase):
                         self.edit_and_finish(first, "甲先保存")
                         second.get_by_role("textbox", name="念头正文").fill("乙的编辑")
                         second.get_by_role("button", name="完成", exact=True).click()
-                        expect(second.get_by_text("另一页已保存新版。", exact=False)).to_be_visible()
-                        second.get_by_role("button", name="关闭", exact=True).click()
+                        expect(second.get_by_text("另一个页面已保存新版数据。", exact=False)).to_be_visible()
                     else:
                         self.create_idea("甲先保存", first)
                         self.create_idea("乙的编辑", second)
@@ -423,16 +423,13 @@ class BrowserTest(unittest.TestCase):
           Object.defineProperty(visualViewport, 'height', { configurable: true, value: 500 });
           visualViewport.dispatchEvent(new Event('resize'));
         }""")
-        self.page.wait_for_function("""() => {
-          const sheet = document.querySelector('.idea-detail-sheet.is-open.has-keyboard');
-          return sheet && sheet.getBoundingClientRect().bottom <= 501;
-        }""")
-        self.page.evaluate("""() => {
-          delete visualViewport.height;
-          visualViewport.dispatchEvent(new Event('resize'));
-        }""")
         self.page.get_by_role("button", name="AI 润色", exact=True).click()
         ai = self.page.get_by_role("dialog", name="让文字更靠近你")
+        # 键盘弹起时润色面板整体坐在键盘上方，输入框不会被它压住。
+        self.page.wait_for_function("""() => {
+          const sheet = document.querySelector('.modal.is-open');
+          return sheet && sheet.getBoundingClientRect().bottom <= 501;
+        }""")
         ai.get_by_role("button", name="开始润色").click()
         self.page.wait_for_function("mockStreams.length === 1")
         answer(0, "不完整")
