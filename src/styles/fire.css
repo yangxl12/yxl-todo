@@ -475,7 +475,7 @@ html[data-theme='dark'] .hero-card::after {
 .method-hero-title {
   position: relative;
   z-index: 1;
-  margin: 16px 0 10px;
+  margin: 16px 0 6px;
   font-family: var(--font-serif);
   font-size: var(--fs-title);
   font-weight: 500;
@@ -787,8 +787,13 @@ html[data-theme='dark'] .hero-card::after {
   margin-bottom: 9px;
 }
 
+/* 标题和后面那句是一块：说的是同一件事，标题管做什么，正文管为什么。 */
+.fire-card-lead {
+  margin: 1px 0 0;
+}
+
 .fire-card-title {
-  margin: 1px 0 8px;
+  margin: 0 0 4px;
   font-family: var(--font-serif);
   font-size: var(--fs-title);
   font-weight: 500;

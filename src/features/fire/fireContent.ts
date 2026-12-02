@@ -37,9 +37,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-if-then',
     kind: 'method',
     theme: '启动',
-    title: '把决心写成一句「如果……就……」',
+    title: '提前定好：几点、在哪、第一步做什么',
     summary:
-      '模糊的“我明天要运动”很容易被现场情绪击败。提前决定在什么时间、什么地点、做什么，会减少那一刻的犹豫。',
+      '只说“明天要运动”，到那一刻还得临时做决定，很容易就放弃。时间、地点、第一个动作先写死，到点照着做就行。',
     evidence:
       'Gollwitzer 与 Sheeran 汇总 94 项独立研究发现，执行意图（if–then plan）对目标达成有稳定的中等偏大效果。比起只设定目标，它更像提前写好了启动顺序。',
     practice:
@@ -53,9 +53,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-specific-goal',
     kind: 'method',
     theme: '启动',
-    title: '「多读点书」不如「今晚读十页」',
+    title: '把目标写成能打勾的一句话',
     summary:
-      '目标越具体、越有一点挑战，注意力越知道该落在哪里。含混的愿望，往往连第一步都无法开始。',
+      '“多读点书”没法判断做到没做到，“今晚读十页”一看就知道。目标具体一点、比现在稍难一点，最容易让人动起来。',
     evidence:
       'Locke 与 Latham 回顾数十年目标设置研究后指出，具体而有难度、并且能得到反馈的目标，通常比“尽力而为”带来更好的表现。',
     practice:
@@ -69,9 +69,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-attention-residue',
     kind: 'method',
     theme: '专注',
-    title: '切换之前，先给大脑一个停靠点',
+    title: '走开之前，写清做到哪儿了',
     summary:
-      '从一件事跳到另一件事时，没放下的那部分会继续占用注意力。这不是意志力差，而是切换本身有成本。',
+      '上一件事没收拾干净，它的下一步会一直占着脑子，开会吃饭都不安生。花一分钟写下进度和下一步，回来能直接接上。',
     evidence:
       'Leroy（2009）的系列实验发现，从事需要认知投入的任务时，若上一件事没有形成清晰收尾，切换到新任务后的表现会受影响。',
     practice:
@@ -85,9 +85,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-micro-break',
     kind: 'method',
     theme: '恢复',
-    title: '让休息短，但真离开屏幕',
+    title: '歇五分钟，但别靠刷手机',
     summary:
-      '微休息不是偷懒，而是把注意力从持续消耗中短暂撤回来。关键是“换一种状态”，不是换一个信息流。',
+      '刷手机还是在耗注意力，脑子没真歇。起身、看远处、喝口水，让它从刚才那件事里退出来。',
     evidence:
       'Albulescu 等人（2022）的系统综述与元分析发现，工作中的短暂休息对幸福感与表现有小幅正向作用；对高要求任务，恢复性休息更值得保留。',
     practice:
@@ -101,8 +101,8 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-spacing',
     kind: 'method',
     theme: '专注',
-    title: '把训练摊开，而不是一次用完',
-    summary: '同样的总时长，分几天做，通常比一次猛攻记得更久。',
+    title: '同样的时长，分几天练完',
+    summary: '一次练两小时，不如拆成四天各半小时。分开练记得更久，隔多久复习，看你想记多长时间。',
     evidence:
       'Cepeda 等人（2006）整合数百项研究指出，分散练习（distributed practice）在长期保持上通常优于集中练习；间隔长度要与你想记住多久相匹配。',
     practice: '把今天学的内容拆出 10 分钟，安排到明天和三天后各回顾一次。',
@@ -117,7 +117,7 @@ const ORIGINAL_METHODS: FireMethod[] = [
     theme: '专注',
     title: '合上书，先把记得的写出来',
     summary:
-      '“回想”本身就是学习，比重复阅读更能暴露空白。它当下会有点难，这正是它有用的部分。',
+      '反复看会越看越熟，熟不等于记住。合上书自己回想，当下卡得难受，但记住的时间长得多。',
     evidence:
       'Roediger 与 Karpicke（2006）发现，提取练习虽然当下感觉更难，却比反复阅读带来更好的长期记忆。',
     practice: '学完一页，合上材料，用 2 分钟写下三个要点，再翻回去对照。',
@@ -130,8 +130,8 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-66-days',
     kind: 'method',
     theme: '坚持',
-    title: '习惯不是 21 天就能刻好的',
-    summary: '“21 天成习惯”更像流行口号，而不是定律。重复的次数比完美的连续更重要。',
+    title: '别信“21 天就能养成习惯”',
+    summary: '研究里养成一个习惯中位数要两个月上下，快的慢的差得很远。漏一天不算失败，第二天接上就行。',
     evidence:
       'Lally 等人（2010）追踪日常行为的自动化程度，估计达到习惯平台期的中位数约为 66 天，个体差异很大（约 18–254 天）；偶尔漏一天，并未显著打断形成过程。',
     practice: '把注意力从“连续打卡”移到“下一次重复”。漏了一天，第二天照常接上。',
@@ -144,9 +144,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-planning-fallacy',
     kind: 'method',
     theme: '回望',
-    title: '估完时间，再给它留一点风',
+    title: '估完时间，再多留一半',
     summary:
-      '人对自己完成任务的速度，普遍过于乐观，即使以前被拖过。计划里没有“意外”，意外就会变成崩溃。',
+      '人对自己干活的速度总是过于乐观，明知会拖，估出来还是不够。重要的事按 1.5 倍算，意外才不会把计划压塌。',
     evidence:
       'Buehler、Griffin 与 Ross（1994）的系列研究表明，人们倾向于低估完成时间，而且往往是在已经知道自己容易拖延的情况下。',
     practice: '重要事情的估时乘以 1.5；把“意外”当成计划的一部分，而不是失败。',
@@ -159,9 +159,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-fresh-start',
     kind: 'method',
     theme: '启动',
-    title: '借一个「重新开始」的时间地标',
+    title: '挑个新起点，比如下周一',
     summary:
-      '周一、月初、生日，不只是日期，也可能成为换一种做法的心理分界。',
+      '周一、月初、生日这种“重新开始”的日子，人比较容易下决心。借它起个头，只改一件事，不用连生活一起重做。',
     evidence:
       'Dai、Milkman 与 Riis（2014）发现，人们更容易在时间地标之后开始追求目标；他们称之为“fresh start effect”。',
     practice: '借下一个周一或月初，只改一个具体动作，不必同时重做整个生活。',
@@ -174,9 +174,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-self-compassion',
     kind: 'method',
     theme: '恢复',
-    title: '搞砸之后，先别补一刀',
+    title: '搞砸了，别接着骂自己',
     summary:
-      '自责听起来像在推动自己，但它常常让人更想躲开问题。温和不是放弃要求。',
+      '自责听着像在逼自己上进，实际常让人更想躲开问题。像安慰朋友那样说一句，再去做一件最小的补救。',
     evidence:
       'Breines 与 Chen（2012）的实验发现，在失败或自我威胁之后，自我关怀能提升改善自己的动机，而不是让人放松要求。',
     practice:
@@ -190,9 +190,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-temptation-bundling',
     kind: 'method',
     theme: '坚持',
-    title: '把喜欢的事，绑在难开始的事上',
+    title: '把喜欢的东西，留到难事上',
     summary:
-      '让想做的事拥有立即的愉快回报，是降低拖延的一个实用办法。',
+      '想听的播客只在走路时听，想看的剧只在训练时看。难开始的事当场就有好处，才拖不下去。',
     evidence:
       'Milkman、Minson 与 Volpp（2014）在健身房做了实地实验：只在锻炼时才能听引人入胜的有声书或小说，能提高出勤。',
     practice: '选一个只在走路、训练或整理时才能享受的播客或剧集。',
@@ -205,9 +205,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-goal-gradient',
     kind: 'method',
     theme: '坚持',
-    title: '越来越近时，人自然会加速',
+    title: '把长目标切成看得见的几格',
     summary:
-      '目标不是只有意义才走；离终点更近的感觉，本身就会推人一把。',
+      '离终点越近人越来劲，这是不用靠意志力的推力。把大目标拆成几个里程碑，看得见还剩几步，自然走得快。',
     evidence:
       'Kivetz、Urminsky 与 Zheng（2006）在咖啡店会员卡的现场研究中观察到目标梯度：越接近奖励，购买间隔越短，行动越频繁。',
     practice: '把长期目标拆成看得见的里程碑，并标出已经跨过的那一步。',
@@ -220,9 +220,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-progress-principle',
     kind: 'method',
     theme: '回望',
-    title: '把今天的一小步记下来',
+    title: '睡前写一行：今天推进了什么',
     summary:
-      '真正支撑持续投入的，往往不是大喜讯，而是“我今天有进展”。',
+      '让人第二天还想接着干的，通常不是大突破，而是“我确实往前挪了一点”。记下来就行，别拿它审判自己。',
     evidence:
       'Amabile 与 Kramer 基于数百人的工作日记研究提出“进展原则”：每天的小进展与更积极的情绪、投入感相关。',
     practice:
@@ -236,9 +236,9 @@ const ORIGINAL_METHODS: FireMethod[] = [
     id: 'method-environment-cue',
     kind: 'method',
     theme: '专注',
-    title: '让好行为的提示，出现在眼前',
+    title: '把鞋放门口，把手机放远点',
     summary:
-      '习惯常由场景中的提示自动触发，而不是每次靠意志力重新决定。',
+      '很多行为是被眼前的东西勾起来的，不是每次想清楚才做。改一改眼前摆了什么，比临场硬扛省力。',
     evidence:
       'Neal、Wood 与 Quinn（2006）综述习惯研究指出，重复行为会被稳定的情境线索触发，成为自动化的反应。',
     practice:

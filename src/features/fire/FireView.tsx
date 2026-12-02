@@ -233,8 +233,11 @@ const MethodCard = memo(function MethodCard({ item, index }: { item: FireMethod;
         <span className="theme-tag">{item.theme}</span>
         <FavoriteButton itemId={item.id} />
       </div>
-      <h3 className="fire-card-title">{item.title}</h3>
-      <p className="fire-card-summary">{item.summary}</p>
+      {/* 标题说做什么，下面一句只说为什么，合成一块读，不再各说一遍。 */}
+      <div className="fire-card-lead">
+        <h3 className="fire-card-title">{item.title}</h3>
+        <p className="fire-card-summary">{item.summary}</p>
+      </div>
       <div className="practice-box">
         <span className="practice-label">
           <Icon name="bulb" size={14} />
