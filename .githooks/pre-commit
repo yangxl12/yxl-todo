@@ -1,0 +1,26 @@
+#!/bin/sh
+# CI 会重建 shiyan.html 并和仓库里那份逐字节比对（check.yml）。
+# 只要源码变了而 shiyan.html 没重建，这条检查就必然红。
+# 所以提交前只要动了会影响单文件产物的路径，就在这里重建一次并暂存。
+
+set -e
+
+changed=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ -z "$changed" ]; then
+  exit 0
+fi
+
+if ! printf '%s\n' "$changed" | grep -qE '^(src/|public/|scripts/|index.html$|vite\.config\.ts$|vite\.single\.config\.ts$|package\.json$|package-lock\.json$)'; then
+  exit 0
+fi
+
+if [ ! -d node_modules ]; then
+  echo "pre-commit: node_modules 缺失，跳过 shiyan.html 重建（CI 可能会红）" >&2
+  exit 0
+fi
+
+echo "pre-commit: 重建 shiyan.html ..." >&2
+npm run build:single >/dev/null
+git add shiyan.html
+echo "pre-commit: shiyan.html 已重建并加入本次提交" >&2
