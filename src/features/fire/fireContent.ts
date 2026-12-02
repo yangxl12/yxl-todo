@@ -26,6 +26,8 @@ export interface FireQuote {
   body: string
   attribution: string
   source: string
+  /* 白话一句：文言和译文看不懂时，卡片上直接给解释。 */
+  note?: string
   translated?: boolean
   sourceUrl?: string
 }
@@ -259,6 +261,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '知之者不如好之者，好之者不如乐之者。',
     attribution: '孔子',
     source: '《论语 · 雍也》',
+    note: '知道它好，不如真喜欢它；真喜欢，又不如做起来就高兴。',
     sourceUrl: 'https://zh.wikisource.org/wiki/論語/雍也第六',
   },
   {
@@ -269,6 +272,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '合抱之木，生于毫末；九层之台，起于累土；千里之行，始于足下。',
     attribution: '老子',
     source: '《道德经》第六十四章',
+    note: '两人合抱的大树，是从一根小芽长起来的；九层的高台，是一筐土一筐土堆的；千里的路，从脚下第一步开始。',
     sourceUrl: 'https://zh.wikisource.org/wiki/道德經',
   },
   {
@@ -279,6 +283,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '莫听穿林打叶声，何妨吟啸且徐行。竹杖芒鞋轻胜马，谁怕？一蓑烟雨任平生。',
     attribution: '苏轼',
     source: '《定风波 · 莫听穿林打叶声》',
+    note: '雨点打在树叶上，别去听它；不如一边哼着一边慢慢走。拄根竹杖、穿双草鞋，比骑马还轻快。怕什么？一身蓑衣，风雨里过一辈子也认了。',
     sourceUrl: 'https://zh.wikisource.org/wiki/定風波_(蘇軾)',
   },
   {
@@ -289,6 +294,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '其实地上本没有路，走的人多了，也便成了路。',
     attribution: '鲁迅',
     source: '《故乡》',
+    note: '路不是本来就有的，是有人先迈第一步；走的人多了，它才成了路。',
     sourceUrl: 'https://zh.wikisource.org/wiki/故鄉',
   },
   {
@@ -299,6 +305,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '盛年不重来，一日难再晨。及时当勉励，岁月不待人。',
     attribution: '陶渊明',
     source: '《杂诗》其一',
+    note: '壮年不会再来一次，一天也不会有第二个早晨。该使劲就趁现在，时间不等你。',
   },
   {
     id: 'quote-seneca',
@@ -308,6 +315,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '并非我们拥有的时间太短，而是我们浪费掉的太多。',
     attribution: '塞内加',
     source: '《论生命之短暂》',
+    note: '总说没时间，其实是时间被一点点漏掉了。觉得不够用，多半是花的方式不对。',
     translated: true,
   },
   {
@@ -318,6 +326,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '阻碍行动的东西，会推进行动。挡在路上的，也就成了路。',
     attribution: '马可·奥勒留',
     source: '《沉思录》第五卷，20 节',
+    note: '挡路的那块石头，正好逼你换一条路走。拦你的事，反过来推着你往前。',
     translated: true,
     sourceUrl: 'https://classics.mit.edu/Antoninus/meditations.5.five.html',
   },
@@ -329,6 +338,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '在隆冬，我终于知道，我身上有一个不可战胜的夏天。',
     attribution: '阿尔贝·加缪',
     source: '《重返蒂巴萨》',
+    note: '再冷的时候，心里也留着一块没被冻住的地方。它不响，但一直在。',
     translated: true,
   },
   {
@@ -339,6 +349,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '请对你心中所有未解的问题保持耐心，试着去爱这些问题本身。',
     attribution: '赖内·马利亚·里尔克',
     source: '《给青年诗人的信》',
+    note: '有些事现在没有答案，别急着逼自己解决。先跟这个问题相处，答案会自己长出来。',
     translated: true,
   },
   {
@@ -349,6 +360,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '试过了。失败了。没关系。再试一次。再失败。失败得更好一点。',
     attribution: '塞缪尔·贝克特',
     source: '《更糟的是》',
+    note: '失败不是终点，是下一次的起点。每次败得比上次好一点，就已经在往前。',
     translated: true,
   },
   {
@@ -359,6 +371,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '一个人可以被毁灭，但不能被打败。',
     attribution: '欧内斯特·海明威',
     source: '《老人与海》',
+    note: '身体可以被弄垮，东西可以被夺走，但只要不认输，就不算被打败。',
     translated: true,
   },
   {
@@ -369,6 +382,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '你如何度过你的每一天，当然就是你如何度过你的一生。',
     attribution: '安妮·迪拉德',
     source: '《写作生活》',
+    note: '一生不是什么别的东西，就是今天这样的一天，重复了很多次。',
     translated: true,
   },
   {
@@ -379,6 +393,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '告诉我，你打算如何度过这唯一、狂野而珍贵的一生？',
     attribution: '玛丽·奥利弗',
     source: '《野雁》',
+    note: '这辈子只有一次，又野又贵。你打算拿它做什么？',
     translated: true,
     sourceUrl: 'https://www.poetryfoundation.org/poems/43768/wild-geese',
   },
@@ -390,6 +405,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '每一个行动，都是为你想要成为的那个人投下的一票。',
     attribution: '詹姆斯·克利尔',
     source: '《原子习惯》',
+    note: '想成为什么样的人，不是想出来的，是每次动手时一票一票攒出来的。',
     translated: true,
     sourceUrl: 'https://jamesclear.com/atomic-habits',
   },
@@ -401,6 +417,7 @@ const ORIGINAL_QUOTES: FireQuote[] = [
     body: '如果你因错过太阳而流泪，那么你也将错过群星。',
     attribution: '拉宾德拉纳特·泰戈尔',
     source: '《飞鸟集》',
+    note: '为错过的东西一直难过，眼前的东西也会跟着错过。',
     translated: true,
   },
 ]

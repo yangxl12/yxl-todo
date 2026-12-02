@@ -410,6 +410,33 @@ html[data-theme='dark'] .hero-card::after {
   color: rgba(190, 178, 160, 0.84);
 }
 
+/* 一句白话：把文言翻成日常话。小字、左边一条细线、朱砂签，读得到，但不跟原句抢。 */
+.quote-note {
+  position: relative;
+  z-index: 1;
+  margin: 14px 0 0;
+  padding-left: 10px;
+  border-left: 2px solid rgba(207, 94, 58, 0.5);
+  color: rgba(245, 237, 223, 0.72);
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+
+.quote-note-tag {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 0 6px;
+  border: 1px solid rgba(225, 153, 126, 0.3);
+  border-radius: 99px;
+  color: #e1997e;
+  font-size: var(--fs-micro);
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  vertical-align: 0.06em;
+  white-space: nowrap;
+}
+
 .translation-mark {
   padding: 1px 6px;
   border: 1px solid rgba(190, 178, 160, 0.28);
@@ -931,6 +958,18 @@ html[data-theme='dark'] .hero-card::after {
   line-height: var(--lh-body);
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+/* 纸上那张同款解释：线换成朱砂，字退回正文色，重量仍轻于引文。 */
+.quote-card .quote-note {
+  margin-top: 10px;
+  border-left-color: var(--vermilion-line);
+  color: var(--ink-soft);
+}
+
+.quote-card .quote-note-tag {
+  border-color: var(--vermilion-line);
+  color: var(--vermilion-text);
 }
 
 .fire-quote-footer {

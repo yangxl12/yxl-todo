@@ -183,6 +183,15 @@ function MethodHero({ item, nav }: { item: FireMethod; nav: ReactNode }) {
   )
 }
 
+function QuoteNote({ note }: { note: string }) {
+  return (
+    <p className="quote-note">
+      <span className="quote-note-tag">白话</span>
+      <span className="quote-note-text">{note}</span>
+    </p>
+  )
+}
+
 function QuoteHero({ item, nav }: { item: FireQuote; nav: ReactNode }) {
   return (
     <article className="hero-card quote-hero">
@@ -205,6 +214,8 @@ function QuoteHero({ item, nav }: { item: FireQuote; nav: ReactNode }) {
         <span>{item.attribution}</span>
         <span className="attribution-work">{item.source}</span>
       </div>
+
+      {item.note ? <QuoteNote note={item.note} /> : null}
 
       <div className="deck-foot">
         <span className="deck-note">
@@ -260,6 +271,7 @@ const QuoteCard = memo(function QuoteCard({ item, index }: { item: FireQuote; in
       </div>
       <Icon name="quote" size={22} className="quote-mark" />
       <blockquote className="fire-quote">{item.body}</blockquote>
+      {item.note ? <QuoteNote note={item.note} /> : null}
       <footer className="fire-quote-footer">
         <span className="quote-attribution">{item.attribution}</span>
         <span className="quote-source">{item.source}</span>
