@@ -192,6 +192,25 @@ export function reduceData(state: AppData, action: AppAction, now: number): AppD
           ? state.favorites.filter((id) => id !== action.id)
           : [...state.favorites, action.id],
       }
+    /* 删掉的卡片不进回收站：内置卡只是被藏起来，用户卡删了也留着收藏记录，
+       两者都能凭同一条 toast 的「撤回」原样回来。 */
+    case 'fire/add':
+      return state.fireCards.some((card) => card.id === action.card.id) ? state : {
+        ...state,
+        fireCards: [action.card, ...state.fireCards],
+        fireHidden: state.fireHidden.filter((id) => id !== action.card.id),
+      }
+    case 'fire/remove':
+      return state.fireCards.some((card) => card.id === action.id)
+        ? { ...state, fireCards: state.fireCards.filter((card) => card.id !== action.id) } : state
+    case 'fire/hide':
+      return state.fireHidden.includes(action.id) ? state
+        : { ...state, fireHidden: [...state.fireHidden, action.id] }
+    case 'fire/unhide':
+      return state.fireHidden.includes(action.id)
+        ? { ...state, fireHidden: state.fireHidden.filter((id) => id !== action.id) } : state
+    case 'fire/restoreHidden':
+      return state.fireHidden.length ? { ...state, fireHidden: [] } : state
     case 'trash/delete':
       return moveToTrash(state, action.target, action.entryId, now).data
     case 'trash/purge':

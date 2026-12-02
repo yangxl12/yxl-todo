@@ -37,6 +37,51 @@ test('今日一焰轮遍火种，同时把方法分散在燃句之间', () => {
   assert.ok(Math.max(...gaps) - Math.min(...gaps) <= 1)
 })
 
+test('自添火种可加、删、藏，删卡不连坐收藏', () => {
+  const empty = createEmptyData()
+  const card = {
+    id: 'f1', kind: 'method', theme: '专注', title: '先写下一步', summary: '省得回来重新想',
+    practice: '离开前写一行', evidence: '', citation: '', createdAt: 5, updatedAt: 5,
+  }
+  const added = reduceData(empty, { type: 'fire/add', card }, 10)
+  assert.deepEqual(added.fireCards.map((item) => item.id), ['f1'])
+  assert.equal(reduceData(added, { type: 'fire/add', card }, 10), added)
+
+  const hidden = reduceData(added, { type: 'fire/hide', id: 'method-if-then' }, 10)
+  assert.deepEqual(hidden.fireHidden, ['method-if-then'])
+  assert.deepEqual(reduceData(hidden, { type: 'fire/unhide', id: 'method-if-then' }, 10).fireHidden, [])
+  assert.deepEqual(reduceData(hidden, { type: 'fire/restoreHidden' }, 10).fireHidden, [])
+
+  const favorited = reduceData(added, { type: 'favorite/toggle', id: 'f1' }, 10)
+  const removed = reduceData(favorited, { type: 'fire/remove', id: 'f1' }, 10)
+  assert.deepEqual(removed.fireCards, [])
+  // 收藏记录留着：撤回时同一张卡还能回到「我的收藏」。
+  assert.deepEqual(removed.favorites, ['f1'])
+
+  const decoded = decodeLocalData(favorited)
+  assert.equal(decoded.fireCards.length, 1)
+  assert.equal(decoded.fireCards[0].title, '先写下一步')
+  assert.deepEqual(decoded.fireHidden, [])
+})
+
+test('备份里的坏火种卡被跳过，重复的移走记录只留一份', () => {
+  const data = createEmptyData()
+  data.fireCards = [
+    {
+      id: 'a', kind: 'method', theme: '专注', title: '好卡', summary: '', practice: '',
+      evidence: '', citation: '', createdAt: 1, updatedAt: 1,
+    },
+    { id: 'b', kind: 'method', title: ' ' },
+    { id: 'c', kind: 'quote' },
+  ]
+  data.fireHidden = ['x', 'x', 3]
+  const parsed = parseBackup(JSON.stringify(createBackup(data)))
+  assert.deepEqual(parsed.data.fireCards.map((card) => card.id), ['a'])
+  assert.deepEqual(parsed.data.fireHidden, ['x'])
+  assert.deepEqual(parsed.changes.fireCards, { dropped: 2 })
+  assert.deepEqual(parsed.changes.fireHidden, { dropped: 2 })
+})
+
 test('v1 数据超过原正文、步骤、收藏、回收数量和文件大小限制时仍完整往返', () => {
   const data = createEmptyData()
   data.ideas = Array.from({ length: 72 }, (_, index) => idea(String(index), '火'.repeat(50000) + '\r\n尾'))

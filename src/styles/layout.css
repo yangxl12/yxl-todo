@@ -568,6 +568,11 @@
   pointer-events: auto;
 }
 
+/* 火种页脚下还有新增按钮：回到顶部让开一格，两张圆钮各管一件事。 */
+.back-to-top.is-lifted {
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 68px);
+}
+
 .back-to-top:hover {
   border-color: var(--line-control);
   color: var(--ink);
@@ -698,6 +703,10 @@
   .back-to-top {
     right: 30px;
     bottom: 34px;
+  }
+
+  .back-to-top.is-lifted {
+    bottom: 84px;
   }
 
   .page-container {

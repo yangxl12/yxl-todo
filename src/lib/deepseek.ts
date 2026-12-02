@@ -14,13 +14,28 @@ export interface TokenUsage {
   reasoningTokens: number
 }
 
-interface PolishResult {
+interface ChatResult {
   status: 'complete' | 'truncated' | 'stopped'
   text: string
   reasoning: string
   usage: TokenUsage | null
   model: string
   finishReason: string | null
+}
+
+export interface ChatOptions {
+  apiKey: string
+  system: string
+  user: string
+  thinking: boolean
+  temperature?: number
+  maxTokens?: number
+  /** 要求模型只回一个 JSON 对象；深思模式不叠加这个开关。 */
+  json?: boolean
+  signal?: AbortSignal
+  onContent?: (full: string) => void
+  onReasoning?: (full: string) => void
+  onUsage?: (usage: TokenUsage) => void
 }
 
 export interface PolishOptions {
@@ -111,8 +126,8 @@ function trackRequest(signal: AbortSignal | undefined, idleMs: number, timeout: 
   }
 }
 
-export async function polishText(options: PolishOptions): Promise<PolishResult> {
-  const { apiKey, mode, style, thinking, text, signal, onContent, onReasoning, onUsage } = options
+export async function chatText(options: ChatOptions): Promise<ChatResult> {
+  const { apiKey, system, user, thinking, temperature = 0.35, json, signal, onContent, onReasoning, onUsage } = options
   const key = apiKey.trim()
   if (!key) throw new DeepSeekError('auth', '还没有填入 DeepSeek API Key。')
 
@@ -121,7 +136,8 @@ export async function polishText(options: PolishOptions): Promise<PolishResult> 
     thinking ? '等候 DeepSeek 超时。可以关闭深思再试。' : '等候 DeepSeek 超时，请再试一次。',
   )
   const request = trackRequest(signal, thinking ? THINKING_IDLE_TIMEOUT_MS : IDLE_TIMEOUT_MS, timeout)
-  const maxTokens = Math.min(65_536, Math.max(1024, Math.ceil(text.length * 1.5)) + (thinking ? 4096 : 0))
+  const maxTokens = options.maxTokens ??
+    Math.min(65_536, Math.max(1024, Math.ceil(user.length * 1.5)) + (thinking ? 4096 : 0))
   let content = ''
   let reasoning = ''
   let usage: TokenUsage | null = null
@@ -131,7 +147,7 @@ export async function polishText(options: PolishOptions): Promise<PolishResult> 
   let terminated = false
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
 
-  const result = (status: PolishResult['status']): PolishResult => ({
+  const result = (status: ChatResult['status']): ChatResult => ({
     status, text: content.trim(), reasoning: reasoning.trim(), usage, model: serverModel, finishReason,
   })
 
@@ -191,11 +207,12 @@ export async function polishText(options: PolishOptions): Promise<PolishResult> 
       body: JSON.stringify({
         model: POLISH_MODEL.id,
         messages: [
-          { role: 'system', content: makePolishPrompt(mode, style) },
-          { role: 'user', content: text },
+          { role: 'system', content: system },
+          { role: 'user', content: user },
         ],
         thinking: { type: thinking ? 'enabled' : 'disabled' },
-        ...(thinking ? { reasoning_effort: 'low' } : { temperature: TEMPERATURES[mode] }),
+        ...(thinking ? { reasoning_effort: 'low' } : { temperature }),
+        ...(json && !thinking ? { response_format: { type: 'json_object' } } : {}),
         stream: true,
         stream_options: { include_usage: true },
         max_tokens: maxTokens,
@@ -234,10 +251,10 @@ export async function polishText(options: PolishOptions): Promise<PolishResult> 
     }
 
     if (finishReason === 'insufficient_system_resource') {
-      throw new DeepSeekError('server', 'DeepSeek 暂时无法完成润色，请稍后再试。')
+      throw new DeepSeekError('server', 'DeepSeek 暂时无法完成这次生成，请稍后再试。')
     }
     if (finishReason === 'content_filter' || finishReason === 'safety') {
-      throw new DeepSeekError('request', 'DeepSeek 结束了这次润色，原文已保留。')
+      throw new DeepSeekError('request', 'DeepSeek 中止了这次生成，原文已保留。')
     }
     if (!content.trim()) throw new DeepSeekError('empty', '这次没有收到正文，请再试一次。')
     return result(terminated && finishReason === 'stop' && !malformed ? 'complete' : 'truncated')
@@ -255,6 +272,21 @@ export async function polishText(options: PolishOptions): Promise<PolishResult> 
       reader.releaseLock()
     }
   }
+}
+
+export function polishText(options: PolishOptions): Promise<ChatResult> {
+  const { apiKey, mode, style, thinking, text, signal, onContent, onReasoning, onUsage } = options
+  return chatText({
+    apiKey,
+    system: makePolishPrompt(mode, style),
+    user: text,
+    thinking,
+    temperature: TEMPERATURES[mode],
+    signal,
+    onContent,
+    onReasoning,
+    onUsage,
+  })
 }
 
 export async function checkDeepSeekKey(apiKey: string): Promise<number> {

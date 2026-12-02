@@ -51,6 +51,38 @@ export interface Preferences {
   goalSort: GoalSort
 }
 
+/* 火种页里由用户自己写的卡片。内置内容仍留在代码里，这里只存用户新增的，
+   以及被移走的内置卡 id —— 这样内置内容改版时不会和存档打架。 */
+export interface FireMethodCard {
+  id: string
+  kind: 'method'
+  theme: string
+  title: string
+  summary: string
+  practice: string
+  evidence: string
+  citation: string
+  sourceUrl?: string
+  sourceLabel?: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface FireQuoteCard {
+  id: string
+  kind: 'quote'
+  theme: string
+  body: string
+  attribution: string
+  source: string
+  note?: string
+  sourceUrl?: string
+  createdAt: number
+  updatedAt: number
+}
+
+export type FireCard = FireMethodCard | FireQuoteCard
+
 export type TrashKind = 'idea' | 'goal' | 'task'
 export type TrashTarget =
   | { kind: 'idea'; id: string }
@@ -78,6 +110,10 @@ export interface AppData {
   goals: Goal[]
   favorites: string[]
   trash: TrashEntry[]
+  /** 用户自己写的火种卡，最新在前。 */
+  fireCards: FireCard[]
+  /** 被移走的内置火种卡 id，可按「全部放回」还原。 */
+  fireHidden: string[]
   prefs: Preferences
 }
 
@@ -101,6 +137,11 @@ export type AppAction =
   | { type: 'task/undoComplete'; goalId: string; taskId: string; completionId: string }
   | { type: 'prefs/update'; patch: Partial<Preferences> }
   | { type: 'favorite/toggle'; id: string }
+  | { type: 'fire/add'; card: FireCard }
+  | { type: 'fire/remove'; id: string }
+  | { type: 'fire/hide'; id: string }
+  | { type: 'fire/unhide'; id: string }
+  | { type: 'fire/restoreHidden' }
   | { type: 'trash/delete'; target: TrashTarget; entryId: string }
   | { type: 'trash/restore'; entryId: string }
   | { type: 'trash/purge'; entryId: string }

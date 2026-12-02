@@ -5,6 +5,9 @@ export type FireKind = 'method' | 'quote'
 
 export type FireTheme = '启动' | '专注' | '坚持' | '恢复' | '回望'
 
+/** 内置卡与用户新卡共用的主题，顺序就是标签出现的顺序。 */
+export const FIRE_THEMES: FireTheme[] = ['启动', '专注', '坚持', '恢复', '回望']
+
 export interface FireMethod {
   id: string
   kind: 'method'

@@ -1094,3 +1094,246 @@ html[data-theme='dark'] .hero-card::after {
     padding-inline: 9px;
   }
 }
+
+/* —— 卡片自己的动作：删掉这一张、添一张新的 —— */
+.delete-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--ink-ghost);
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease, transform var(--dur-base) var(--ease-spring);
+}
+
+.delete-button:hover {
+  color: var(--vermilion-text);
+  background: var(--vermilion-soft);
+}
+
+.delete-button:active {
+  transform: scale(0.94);
+}
+
+.hero-actions .delete-button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(245, 237, 223, 0.16);
+  color: var(--ember-muted);
+}
+
+.hero-card .hero-actions .delete-button:hover {
+  color: #e1997e;
+  border-color: rgba(225, 153, 126, 0.34);
+  background: rgba(207, 94, 58, 0.14);
+}
+
+.fire-card .delete-button {
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px 0;
+}
+
+/* 被移走的内置卡：留一条窄路回去，不占一张卡的位置。 */
+.fire-restore {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0 14px;
+  color: var(--ink-ghost);
+  font-size: var(--fs-micro);
+}
+
+.fire-restore button {
+  padding: 2px 2px 3px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-faint);
+  font-size: var(--fs-micro);
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.fire-restore button:hover {
+  color: var(--vermilion-text);
+  border-color: var(--vermilion-line);
+}
+
+/* —— 添一张：编辑器里的类型、主题与 AI 面板 —— */
+.fire-kind-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fire-kind-grid .mode-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fire-kind-grid .mode-name svg {
+  color: var(--brass);
+}
+
+.fire-theme-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fire-theme-chip {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--line-control);
+  border-radius: 99px;
+  color: var(--ink-faint);
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+
+.fire-theme-chip:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-soft);
+}
+
+.fire-theme-chip.is-selected {
+  border-color: var(--vermilion-line);
+  background: var(--vermilion-soft);
+  color: var(--vermilion-text);
+}
+
+.fire-quote-field {
+  font-family: var(--font-serif);
+}
+
+.fire-ai-panel {
+  margin-top: 26px;
+  padding: 14px 13px 13px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--brass-soft) 52%, transparent);
+}
+
+.fire-ai-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.fire-ai-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--brass) 30%, transparent);
+  border-radius: 50%;
+  background: var(--paper-raised);
+  color: var(--brass);
+}
+
+.fire-ai-head h3 {
+  margin: 1px 0 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-body-s);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.fire-ai-head p {
+  margin-top: 3px;
+  color: var(--ink-faint);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
+}
+
+.fire-ai-modes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fire-ai-modes .mode-card {
+  background: var(--paper-raised);
+}
+
+.fire-ai-modes .think-toggle {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  padding-block: 7px;
+  background: var(--paper-raised);
+}
+
+.fire-ai-key {
+  margin-top: 13px;
+}
+
+.fire-ai-key .secret-field {
+  margin-top: 7px;
+}
+
+.fire-ai-fine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+  color: var(--ink-ghost);
+  font-size: var(--fs-micro);
+}
+
+.fire-ai-fine a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-faint);
+}
+
+.fire-ai-fine a:hover {
+  color: var(--vermilion-text);
+}
+
+.fire-ai-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--ink-faint);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
+}
+
+.fire-ai-change {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--moss);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
+}
+
+.fire-ai-change em {
+  font-style: normal;
+  color: var(--ink-ghost);
+}
+
+.fire-ai-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--vermilion-text);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
+}
+
+.fire-ai-change svg,
+.fire-ai-error svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}

@@ -1,6 +1,6 @@
 import { parseDateKey } from './date'
 import { POLISH_MODEL } from './models'
-import type { AppData, Goal, Idea, Preferences, Task, TrashEntry } from './types'
+import type { AppData, FireCard, FireMethodCard, FireQuoteCard, Goal, Idea, Preferences, Task, TrashEntry } from './types'
 import { newId } from './utils'
 import { measureTrashEntry } from './trash'
 
@@ -9,14 +9,17 @@ export function defaultPreferences(): Preferences {
 }
 
 export function createEmptyData(): AppData {
-  return { version: 1, ideas: [], goals: [], favorites: [], trash: [], prefs: defaultPreferences() }
+  return {
+    version: 1, ideas: [], goals: [], favorites: [], trash: [], fireCards: [], fireHidden: [],
+    prefs: defaultPreferences(),
+  }
 }
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 type Raw = Record<string, unknown>
-type Collection = 'ideas' | 'goals' | 'tasks' | 'favorites' | 'trash' | 'preferences'
+type Collection = 'ideas' | 'goals' | 'tasks' | 'favorites' | 'trash' | 'fireCards' | 'fireHidden' | 'preferences'
 type Repair = 'dropped' | 'repaired'
 export type BackupChanges = Partial<Record<Collection, Partial<Record<Repair, number>>>>
 const isText = (value: unknown): value is string => typeof value === 'string'
@@ -65,8 +68,9 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     read: (record: Raw) => T | null,
   ): T[] {
     if (!Array.isArray(raw)) {
-      // The first v1 release did not persist a trash collection.
-      if (raw !== undefined || (!legacy && group !== 'trash')) report(group, 'repaired')
+      // The first v1 release did not persist a trash collection, and fire cards
+      // only exist since the fire page learned to take them.
+      if (raw !== undefined || (!legacy && group !== 'trash' && group !== 'fireCards')) report(group, 'repaired')
       return []
     }
     const result: T[] = []
@@ -120,6 +124,34 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     }, { ...timestamps, why: isText, domain: isDomain, dueDate: isDueDate, order: isOptionalTime })
   }
 
+  const optionalText = (v: unknown) => v === undefined || v === '' || isText(v)
+
+  /* 用户写下的火种卡：只保留认得出来的字段，缺的用空串补。内置卡不在这里，
+     它们仍随代码发布，被移走时只记 id。 */
+  const readFireCard = (raw: Raw): FireCard | null => {
+    const theme = isText(raw.theme) && raw.theme.trim() ? raw.theme.trim() : '启动'
+    if (raw.kind === 'method') {
+      if (!isText(raw.title) || !raw.title.trim()) return null
+      return fields<FireMethodCard>(raw, 'fireCards', {
+        ...dateDefaults(raw), theme, summary: '', practice: '', evidence: '', citation: '',
+        sourceUrl: '', sourceLabel: '',
+      }, {
+        ...timestamps, theme: isText, summary: isText, practice: isText,
+        evidence: isText, citation: isText, sourceUrl: optionalText, sourceLabel: optionalText,
+      })
+    }
+    if (raw.kind === 'quote') {
+      if (!isText(raw.body) || !raw.body.trim()) return null
+      return fields<FireQuoteCard>(raw, 'fireCards', {
+        ...dateDefaults(raw), theme, attribution: '', source: '', note: '', sourceUrl: '',
+      }, {
+        ...timestamps, theme: isText, body: isText, attribution: isText, source: isText,
+        note: optionalText, sourceUrl: optionalText,
+      })
+    }
+    return null
+  }
+
   const readTrash = (raw: Raw): TrashEntry | null => {
     let payload: Partial<TrashEntry>
     if (raw.kind === 'idea' && isRecord(raw.idea)) {
@@ -151,6 +183,18 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     }
   } else if (!legacy || value.favorites !== undefined) report('favorites', 'repaired')
 
+  const fireHidden: string[] = []
+  if (Array.isArray(value.fireHidden)) {
+    const seen = new Set<string>()
+    for (const item of value.fireHidden) {
+      if (!isText(item) || !item.trim() || seen.has(item)) report('fireHidden', 'dropped')
+      else {
+        seen.add(item)
+        fireHidden.push(item)
+      }
+    }
+  } else if (value.fireHidden !== undefined) report('fireHidden', 'repaired')
+
   const defaults = defaultPreferences()
   const prefs = fields<Preferences>(isRecord(value.prefs) ? value.prefs : {}, 'preferences', { ...defaults }, {
     apiKey: isText,
@@ -168,6 +212,8 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     goals: records(value.goals, 'goals', readGoal),
     favorites: [...favorites],
     trash: records(value.trash, 'trash', readTrash),
+    fireCards: records(value.fireCards, 'fireCards', readFireCard),
+    fireHidden,
     prefs,
   }
 }

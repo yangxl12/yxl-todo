@@ -1,12 +1,22 @@
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BackToTop } from '../../components/BackToTop'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
+import { Fab } from '../../components/Fab'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { writeClipboard } from '../../lib/clipboard'
-import { FIRE_ITEMS, type FireItem, type FireMethod, type FireQuote } from './fireContent'
+import type { FireCard, FireMethodCard, FireQuoteCard } from '../../lib/types'
+import {
+  FIRE_ITEMS,
+  FIRE_THEMES,
+  type FireItem,
+  type FireMethod,
+  type FireQuote,
+  type FireTheme,
+} from './fireContent'
 import { FireDeck, useDeckCursor } from './FireDeck'
+import { FireEditorSheet } from './FireEditorSheet'
 import { useApp } from '../../lib/store'
 import { cx } from '../../lib/utils'
 
@@ -18,6 +28,41 @@ const FILTERS: Array<{ value: FireFilter; label: string }> = [
   { value: 'quote', label: '燃句' },
   { value: 'saved', label: '我的收藏' },
 ]
+
+function themeOf(theme: string): FireTheme {
+  return FIRE_THEMES.includes(theme as FireTheme) ? (theme as FireTheme) : '启动'
+}
+
+/* 用户写的卡和内置卡在页面上走同一套渲染，区别只在数据来源与删除方式。 */
+function methodCardToItem(card: FireMethodCard): FireMethod {
+  return {
+    id: card.id,
+    kind: 'method',
+    theme: themeOf(card.theme),
+    title: card.title,
+    summary: card.summary,
+    evidence: card.evidence,
+    practice: card.practice,
+    citation: card.citation,
+    sourceUrl: card.sourceUrl,
+    sourceLabel: card.sourceLabel,
+  }
+}
+
+function quoteCardToItem(card: FireQuoteCard): FireQuote {
+  return {
+    id: card.id,
+    kind: 'quote',
+    theme: themeOf(card.theme),
+    // 燃句不需要另起标题，复制和提示里用开头几个字认得出来就够了。
+    title: card.body.slice(0, 16),
+    body: card.body,
+    attribution: card.attribution,
+    source: card.source,
+    note: card.note,
+    sourceUrl: card.sourceUrl,
+  }
+}
 
 function useFavorite(itemId: string) {
   const { data, dispatch } = useApp()
@@ -57,7 +102,25 @@ function emberText(item: FireItem): string {
   if (item.kind === 'quote') {
     return `${item.body}\n\n—— ${item.attribution}${item.source ? ` ${item.source}` : ''}`
   }
-  return `${item.title}\n\n${item.summary}\n\n现在就做：${item.practice}`
+  return [item.title, item.summary, item.practice ? `现在就做：${item.practice}` : '']
+    .filter((part) => part.trim())
+    .join('\n\n')
+}
+
+/* 删除就落在卡片上：一次点击就动手，后悔靠 toast 里的撤回，不再弹一层确认。 */
+function DeleteButton({ item, onDelete }: { item: FireItem; onDelete: (item: FireItem) => void }) {
+  const name = item.kind === 'method' ? item.title : item.body
+  return (
+    <button
+      type="button"
+      className="delete-button"
+      onClick={() => onDelete(item)}
+      aria-label={`删除「${name.slice(0, 20)}」`}
+      title="删除这张卡"
+    >
+      <Icon name="trash" size={15} />
+    </button>
+  )
 }
 
 function CopyButton({ text, label = '复制这一焰' }: { text: string; label?: string }) {
@@ -133,7 +196,17 @@ function ScienceDetails({ item }: { item: FireMethod }) {
 /* The method card is the same plate as the quote below it, cut differently:
    brass instead of vermilion, crop marks instead of rings, and the one step it
    asks for sits in its own compartment. Same family, different job. */
-function MethodHero({ item, nav }: { item: FireMethod; nav: ReactNode }) {
+function MethodHero({
+  item,
+  nav,
+  onDelete,
+}: {
+  item: FireMethod
+  nav: ReactNode
+  onDelete: (item: FireItem) => void
+}) {
+  const hasPractice = Boolean(item.practice.trim())
+  const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim())
   return (
     <article className="hero-card method-hero">
       <span className="hero-crop" aria-hidden="true" />
@@ -146,37 +219,44 @@ function MethodHero({ item, nav }: { item: FireMethod; nav: ReactNode }) {
         <div className="hero-actions">
           <CopyButton key={item.id} text={emberText(item)} label="复制这个方法" />
           <FavoriteButton itemId={item.id} label="收下这个方法" />
+          <DeleteButton item={item} onDelete={onDelete} />
         </div>
       </div>
 
       <h2 className="method-hero-title">{item.title}</h2>
-      <p className="method-hero-summary">{item.summary}</p>
+      {item.summary.trim() ? <p className="method-hero-summary">{item.summary}</p> : null}
 
-      <div className="method-hero-practice">
-        <span className="practice-label">
-          <Icon name="bulb" size={12} />
-          现在就做
-        </span>
-        <p>{item.practice}</p>
-      </div>
+      {hasPractice ? (
+        <div className="method-hero-practice">
+          <span className="practice-label">
+            <Icon name="bulb" size={12} />
+            现在就做
+          </span>
+          <p>{item.practice}</p>
+        </div>
+      ) : null}
 
       {/* 依据摊在卡里，不藏在折叠层：这条方法凭什么成立，得能当场读完。 */}
-      <div className="hero-evidence">
-        <span className="evidence-label">
-          <Icon name="flask" size={12} />
-          研究依据
-        </span>
-        <p className="evidence-body">{item.evidence}</p>
-        <p className="evidence-citation">
-          {item.citation}
-          {item.sourceUrl ? (
-            <a href={item.sourceUrl} target="_blank" rel="noreferrer">
-              {item.sourceLabel ?? '来源'}
-              <Icon name="external" size={11} />
-            </a>
+      {hasEvidence ? (
+        <div className="hero-evidence">
+          <span className="evidence-label">
+            <Icon name="flask" size={12} />
+            研究依据
+          </span>
+          {item.evidence.trim() ? <p className="evidence-body">{item.evidence}</p> : null}
+          {item.citation.trim() ? (
+            <p className="evidence-citation">
+              {item.citation}
+              {item.sourceUrl ? (
+                <a href={item.sourceUrl} target="_blank" rel="noreferrer">
+                  {item.sourceLabel ?? '来源'}
+                  <Icon name="external" size={11} />
+                </a>
+              ) : null}
+            </p>
           ) : null}
-        </p>
-      </div>
+        </div>
+      ) : null}
 
       <div className="deck-foot">{nav}</div>
     </article>
@@ -192,7 +272,16 @@ function QuoteNote({ note }: { note: string }) {
   )
 }
 
-function QuoteHero({ item, nav }: { item: FireQuote; nav: ReactNode }) {
+function QuoteHero({
+  item,
+  nav,
+  onDelete,
+}: {
+  item: FireQuote
+  nav: ReactNode
+  onDelete: (item: FireItem) => void
+}) {
+  const hasByline = Boolean(item.attribution.trim() || item.source.trim())
   return (
     <article className="hero-card quote-hero">
       <span className="quote-halo" aria-hidden="true" />
@@ -205,15 +294,18 @@ function QuoteHero({ item, nav }: { item: FireQuote; nav: ReactNode }) {
         <div className="hero-actions">
           <CopyButton key={item.id} text={emberText(item)} />
           <FavoriteButton itemId={item.id} label="收下这一焰" />
+          <DeleteButton item={item} onDelete={onDelete} />
         </div>
       </div>
 
       <blockquote className="quote-body">{item.body}</blockquote>
-      <div className="quote-byline">
-        <span className="attribution-line" aria-hidden="true" />
-        <span>{item.attribution}</span>
-        <span className="attribution-work">{item.source}</span>
-      </div>
+      {hasByline ? (
+        <div className="quote-byline">
+          {item.attribution.trim() ? <span className="attribution-line" aria-hidden="true" /> : null}
+          {item.attribution.trim() ? <span>{item.attribution}</span> : null}
+          {item.source.trim() ? <span className="attribution-work">{item.source}</span> : null}
+        </div>
+      ) : null}
 
       {item.note ? <QuoteNote note={item.note} /> : null}
 
@@ -236,62 +328,119 @@ function QuoteHero({ item, nav }: { item: FireQuote; nav: ReactNode }) {
   )
 }
 
-const MethodCard = memo(function MethodCard({ item, index }: { item: FireMethod; index: number }) {
+const MethodCard = memo(function MethodCard({
+  item,
+  index,
+  onDelete,
+}: {
+  item: FireMethod
+  index: number
+  onDelete: (item: FireItem) => void
+}) {
+  const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim())
   return (
-    <article className="fire-card method-card">
+    <article className="fire-card method-card" id={`fire-${item.id}`}>
       <div className="fire-card-top">
         <span className="fire-card-index">M{String(index + 1).padStart(2, '0')}</span>
         <span className="theme-tag">{item.theme}</span>
         <FavoriteButton itemId={item.id} />
+        <DeleteButton item={item} onDelete={onDelete} />
       </div>
       {/* 标题说做什么，下面一句只说为什么，合成一块读，不再各说一遍。 */}
       <div className="fire-card-lead">
         <h3 className="fire-card-title">{item.title}</h3>
-        <p className="fire-card-summary">{item.summary}</p>
+        {item.summary.trim() ? <p className="fire-card-summary">{item.summary}</p> : null}
       </div>
-      <div className="practice-box">
-        <span className="practice-label">
-          <Icon name="bulb" size={14} />
-          现在就做
-        </span>
-        <p>{item.practice}</p>
-      </div>
-      <ScienceDetails item={item} />
+      {item.practice.trim() ? (
+        <div className="practice-box">
+          <span className="practice-label">
+            <Icon name="bulb" size={14} />
+            现在就做
+          </span>
+          <p>{item.practice}</p>
+        </div>
+      ) : null}
+      {hasEvidence ? <ScienceDetails item={item} /> : null}
     </article>
   )
 })
 
-const QuoteCard = memo(function QuoteCard({ item, index }: { item: FireQuote; index: number }) {
+const QuoteCard = memo(function QuoteCard({
+  item,
+  index,
+  onDelete,
+}: {
+  item: FireQuote
+  index: number
+  onDelete: (item: FireItem) => void
+}) {
+  const hasFooter = Boolean(item.attribution.trim() || item.source.trim() || item.sourceUrl || item.translated)
   return (
-    <article className="fire-card quote-card">
+    <article className="fire-card quote-card" id={`fire-${item.id}`}>
       <div className="fire-card-top">
         <span className="fire-card-index">Q{String(index + 1).padStart(2, '0')}</span>
         <span className="theme-tag">{item.theme}</span>
         <FavoriteButton itemId={item.id} />
+        <DeleteButton item={item} onDelete={onDelete} />
       </div>
       <Icon name="quote" size={22} className="quote-mark" />
       <blockquote className="fire-quote">{item.body}</blockquote>
       {item.note ? <QuoteNote note={item.note} /> : null}
-      <footer className="fire-quote-footer">
-        <span className="quote-attribution">{item.attribution}</span>
-        <span className="quote-source">{item.source}</span>
-        {item.sourceUrl ? (
-          <a href={item.sourceUrl} target="_blank" rel="noreferrer" aria-label="查看出处">
-            <Icon name="external" size={12} />
-          </a>
-        ) : null}
-        {item.translated ? <span className="translation-mark">中文译文</span> : null}
-      </footer>
+      {hasFooter ? (
+        <footer className="fire-quote-footer">
+          {item.attribution.trim() ? <span className="quote-attribution">{item.attribution}</span> : null}
+          {item.source.trim() ? <span className="quote-source">{item.source}</span> : null}
+          {item.sourceUrl ? (
+            <a href={item.sourceUrl} target="_blank" rel="noreferrer" aria-label="查看出处">
+              <Icon name="external" size={12} />
+            </a>
+          ) : null}
+          {item.translated ? <span className="translation-mark">中文译文</span> : null}
+        </footer>
+      ) : null}
     </article>
   )
 })
 
 export function FireView() {
-  const { data } = useApp()
+  const { data, dispatch } = useApp()
+  const { showToast } = useToast()
   const [filter, setFilter] = useState<FireFilter>('all')
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [editorSession, setEditorSession] = useState(0)
+  const [newCardId, setNewCardId] = useState<string | null>(null)
 
-  const methods = useMemo(() => FIRE_ITEMS.filter((item): item is FireMethod => item.kind === 'method'), [])
-  const quotes = useMemo(() => FIRE_ITEMS.filter((item): item is FireQuote => item.kind === 'quote'), [])
+  const hidden = useMemo(() => new Set(data.fireHidden), [data.fireHidden])
+  const builtinMethods = useMemo(
+    () => FIRE_ITEMS.filter((item): item is FireMethod => item.kind === 'method'),
+    [],
+  )
+  const builtinQuotes = useMemo(
+    () => FIRE_ITEMS.filter((item): item is FireQuote => item.kind === 'quote'),
+    [],
+  )
+  const builtinIds = useMemo(() => new Set(FIRE_ITEMS.map((item) => item.id)), [])
+
+  /* 自己写的卡排在内置卡前面：刚添的那张应该在眼皮底下，不用翻到最底下找。 */
+  const methods = useMemo(
+    () => [
+      ...data.fireCards
+        .filter((card): card is FireMethodCard => card.kind === 'method')
+        .map(methodCardToItem),
+      ...builtinMethods,
+    ].filter((item) => !hidden.has(item.id)),
+    [builtinMethods, data.fireCards, hidden],
+  )
+  const quotes = useMemo(
+    () => [
+      ...data.fireCards
+        .filter((card): card is FireQuoteCard => card.kind === 'quote')
+        .map(quoteCardToItem),
+      ...builtinQuotes,
+    ].filter((item) => !hidden.has(item.id)),
+    [builtinQuotes, data.fireCards, hidden],
+  )
+
   const methodIds = useMemo(() => methods.map((item) => item.id), [methods])
   const quoteIds = useMemo(() => quotes.map((item) => item.id), [quotes])
   const methodCursor = useDeckCursor('method', methodIds)
@@ -322,6 +471,66 @@ export function FireView() {
   const visibleMethodList = filter === 'saved' ? savedMethods : methods
   const visibleQuoteList = filter === 'saved' ? savedQuotes : quotes
   const nothingSaved = filter === 'saved' && savedTotal === 0
+  const nothingLeft = methods.length === 0 && quotes.length === 0
+  const hiddenBuiltin = useMemo(
+    () => data.fireHidden.filter((id) => builtinIds.has(id)).length,
+    [builtinIds, data.fireHidden],
+  )
+
+  useEffect(() => {
+    if (!newCardId) return
+    // 新卡落在列表里之后再滚过去，等它真的mount完，位置才是准的。
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`fire-${newCardId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      setNewCardId(null)
+    }, 140)
+    return () => window.clearTimeout(timer)
+  }, [newCardId])
+
+  const openEditor = () => {
+    setEditorSession((session) => session + 1)
+    setEditorOpen(true)
+  }
+
+  const deleteItem = useCallback(
+    (item: FireItem) => {
+      const custom = data.fireCards.find((card) => card.id === item.id)
+      const name = item.kind === 'method' ? item.title : item.body
+      const short = name.length > 14 ? `${name.slice(0, 14)}…` : name
+      const done = custom
+        ? dispatch({ type: 'fire/remove', id: custom.id })
+        : dispatch({ type: 'fire/hide', id: item.id })
+      if (!done) {
+        showToast('现在还不能改动，稍后再试。', { tone: 'error' })
+        return
+      }
+      showToast(`「${short}」已删掉`, {
+        actionLabel: '撤回',
+        duration: 7000,
+        onAction: () => {
+          const back = custom
+            ? dispatch({ type: 'fire/add', card: custom })
+            : dispatch({ type: 'fire/unhide', id: item.id })
+          if (!back) showToast('撤回没有成功，再试一次。', { tone: 'error' })
+        },
+      })
+    },
+    [data.fireCards, dispatch, showToast],
+  )
+
+  const saveCard = (card: FireCard) => {
+    if (!dispatch({ type: 'fire/add', card })) {
+      showToast('卡片还没写进本地库，稍后再试。', { tone: 'error' })
+      return
+    }
+    setEditorOpen(false)
+    // 不管刚才停在哪个分类，都回到全部：新卡必须一眼能看见。
+    setFilter('all')
+    setNewCardId(card.id)
+    showToast(card.kind === 'method' ? '方法卡已收进火种' : '燃句已收进火种')
+  }
 
   return (
     <div className="fire-view">
@@ -339,7 +548,7 @@ export function FireView() {
           onStep={methodCursor.step}
           announce={(item, at) => `第 ${at + 1} 条，共 ${methods.length} 条：${item.title}`}
         >
-          {(item, nav) => <MethodHero item={item} nav={nav} />}
+          {(item, nav) => <MethodHero item={item} nav={nav} onDelete={deleteItem} />}
         </FireDeck>
       ) : null}
 
@@ -352,7 +561,7 @@ export function FireView() {
           onStep={quoteCursor.step}
           announce={(item, at) => `第 ${at + 1} 条，共 ${quotes.length} 条：${item.body}`}
         >
-          {(item, nav) => <QuoteHero item={item} nav={nav} />}
+          {(item, nav) => <QuoteHero item={item} nav={nav} onDelete={deleteItem} />}
         </FireDeck>
       ) : null}
 
@@ -370,7 +579,44 @@ export function FireView() {
         ))}
       </div>
 
-      {nothingSaved ? (
+      {/* 空页里已经有一整块「全部放回」，这里不再重复一条。 */}
+      {hiddenBuiltin && !nothingLeft ? (
+        <p className="fire-restore">
+          已移走 {hiddenBuiltin} 张内置卡。
+          <button
+            type="button"
+            onClick={() => {
+              dispatch({ type: 'fire/restoreHidden' })
+              showToast('内置卡已全部放回')
+            }}
+          >
+            全部放回
+          </button>
+        </p>
+      ) : null}
+
+      {nothingLeft ? (
+        <EmptyState
+          mark="添"
+          title="火种还没点起来"
+          body="写一条自己信得过的做法，或者抄一句想记住的话。也可以先把移走的内置卡放回来。"
+        >
+          <Button variant="secondary" icon="plus" onClick={openEditor}>
+            添一张
+          </Button>
+          {hiddenBuiltin ? (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                dispatch({ type: 'fire/restoreHidden' })
+                showToast('内置卡已全部放回')
+              }}
+            >
+              全部放回
+            </Button>
+          ) : null}
+        </EmptyState>
+      ) : nothingSaved ? (
         <EmptyState
           mark="留"
           title="还没有收下哪一簇"
@@ -391,7 +637,12 @@ export function FireView() {
               </div>
               <div className="fire-grid">
                 {visibleMethodList.map((item) => (
-                  <MethodCard key={item.id} item={item} index={methodIndex.get(item.id) ?? 0} />
+                  <MethodCard
+                    key={item.id}
+                    item={item}
+                    index={methodIndex.get(item.id) ?? 0}
+                    onDelete={deleteItem}
+                  />
                 ))}
               </div>
             </section>
@@ -405,7 +656,12 @@ export function FireView() {
               </div>
               <div className="quote-grid">
                 {visibleQuoteList.map((item) => (
-                  <QuoteCard key={item.id} item={item} index={quoteIndex.get(item.id) ?? 0} />
+                  <QuoteCard
+                    key={item.id}
+                    item={item}
+                    index={quoteIndex.get(item.id) ?? 0}
+                    onDelete={deleteItem}
+                  />
                 ))}
               </div>
             </section>
@@ -423,12 +679,20 @@ export function FireView() {
       <footer className="fire-colophon">
         <Icon name="shield" size={15} />
         <p>
-          这里的方法来自公开发表的心理学与行为科学研究，但个体差异真实存在。把它当作可试验的线索，而不是保证。
-          文献出处附在卡片内；外文引文为中文译文，已尽量贴近原意。
+          内置的方法来自公开发表的心理学与行为科学研究，但个体差异真实存在；自己添的卡，出处由你负责。
+          把它们当作可试验的线索，而不是保证。外文引文为中文译文，已尽量贴近原意。
         </p>
       </footer>
 
-      <BackToTop />
+      <FireEditorSheet
+        key={`fire-editor-${editorSession}`}
+        open={editorOpen}
+        onClose={() => setEditorOpen(false)}
+        onSave={saveCard}
+      />
+
+      <Fab label="新增火种" onClick={openEditor} />
+      <BackToTop lift />
     </div>
   )
 }

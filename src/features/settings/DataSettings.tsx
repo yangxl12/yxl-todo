@@ -12,7 +12,8 @@ import { useApp } from '../../lib/store'
 import { cx } from '../../lib/utils'
 
 const IMPORT_GROUPS = {
-  ideas: '念头', goals: '目标', tasks: '步骤', favorites: '收藏', trash: '最近删除', preferences: '偏好设置',
+  ideas: '念头', goals: '目标', tasks: '步骤', favorites: '收藏', trash: '最近删除',
+  fireCards: '火种卡', fireHidden: '火种移走记录', preferences: '偏好设置',
 }
 
 type Notice = { tone: 'ok' | 'error'; text: string } | null
@@ -150,10 +151,10 @@ export function DataSettings({ open }: { open: boolean }) {
             <p className="import-counts">
               {pendingImport.data.ideas.length} 则念头 · {pendingImport.data.goals.length} 个目标 ·{' '}
               {goalTaskCounts(pendingImport.data.goals).total} 个步骤 · {pendingImport.data.favorites.length} 条收藏 ·{' '}
-              {pendingImport.data.trash.length} 条最近删除
+              {pendingImport.data.fireCards.length} 张自添火种 · {pendingImport.data.trash.length} 条最近删除
             </p>
             <p className="import-warning">
-              导入会替换当前的念头、目标、收藏、最近删除和偏好设置。本机 API Key 会保留。
+              导入会替换当前的念头、目标、收藏、火种、最近删除和偏好设置。本机 API Key 会保留。
             </p>
             {Object.entries(pendingImport.changes).map(([group, counts]) => (
               <p className="import-warning" key={group}>
