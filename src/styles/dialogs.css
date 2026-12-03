@@ -456,12 +456,11 @@
   flex: 0 0 auto;
   width: 31px;
   height: 31px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  color: var(--vermilion-text);
+  color: var(--ink-faint);
 }
 
 .settings-section-head h3 {
+  font-weight: 600;
   font-family: var(--font-serif);
   font-size: var(--fs-title-s);
   line-height: var(--lh-title);

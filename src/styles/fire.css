@@ -753,14 +753,6 @@ html[data-theme='dark'] .hero-card::after {
   line-height: var(--lh-title);
 }
 
-.fire-section-note {
-  max-width: 15em;
-  color: var(--ink-ghost);
-  font-family: var(--font-serif);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-  text-align: right;
-}
 
 .fire-grid,
 .quote-grid {
@@ -795,13 +787,8 @@ html[data-theme='dark'] .hero-card::after {
   margin-bottom: 12px;
 }
 
-.fire-card-index {
+.fire-card-top .theme-tag {
   margin-right: auto;
-  color: var(--ink-ghost);
-  font-family: var(--font-display);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
 }
 
 .fire-card .save-button {
@@ -1087,9 +1074,6 @@ html[data-theme='dark'] .hero-card::after {
     align-items: flex-start;
   }
 
-  .fire-section-note {
-    display: none;
-  }
 
   .fire-tab {
     padding-inline: 9px;

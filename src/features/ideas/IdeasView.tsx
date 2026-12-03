@@ -135,7 +135,7 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
 
   return (
     <div className="ideas-view">
-      <h1 className="sr-only">念头</h1>
+      <h1 className="page-heading">念头</h1>
 
       {topbarSlot
         ? createPortal(

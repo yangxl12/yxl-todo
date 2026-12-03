@@ -264,7 +264,7 @@ export function GoalsView() {
 
   return (
     <div className="goals-view">
-      <h1 className="sr-only">目标</h1>
+      <h1 className="page-heading">目标</h1>
 
       {todayEntries.length ? (
         <section className="today-strip" aria-labelledby="today-strip-title">
@@ -276,7 +276,6 @@ export function GoalsView() {
                 <p className="today-summary">今天有 {todayCount} 件到期，先挑一件开始。</p>
               </div>
             </div>
-            <p className="today-note">处理完，就把今天交还给自己。</p>
           </div>
           <ul className="today-list">
             {shownToday.map(({ goal, task }) => {

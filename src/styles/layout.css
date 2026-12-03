@@ -1,3 +1,21 @@
+.page-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 clamp(16px, 3vw, 28px);
+  font-family: var(--font-serif);
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  letter-spacing: 0.06em;
+}
+
+.page-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--vermilion) 0 32px, var(--line) 32px);
+}
+
 .app-frame {
   width: 100%;
   min-height: 100dvh;

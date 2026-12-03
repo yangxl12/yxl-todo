@@ -330,18 +330,15 @@ function QuoteHero({
 
 const MethodCard = memo(function MethodCard({
   item,
-  index,
   onDelete,
 }: {
   item: FireMethod
-  index: number
   onDelete: (item: FireItem) => void
 }) {
   const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim())
   return (
     <article className="fire-card method-card" id={`fire-${item.id}`}>
       <div className="fire-card-top">
-        <span className="fire-card-index">M{String(index + 1).padStart(2, '0')}</span>
         <span className="theme-tag">{item.theme}</span>
         <FavoriteButton itemId={item.id} />
         <DeleteButton item={item} onDelete={onDelete} />
@@ -367,18 +364,15 @@ const MethodCard = memo(function MethodCard({
 
 const QuoteCard = memo(function QuoteCard({
   item,
-  index,
   onDelete,
 }: {
   item: FireQuote
-  index: number
   onDelete: (item: FireItem) => void
 }) {
   const hasFooter = Boolean(item.attribution.trim() || item.source.trim() || item.sourceUrl || item.translated)
   return (
     <article className="fire-card quote-card" id={`fire-${item.id}`}>
       <div className="fire-card-top">
-        <span className="fire-card-index">Q{String(index + 1).padStart(2, '0')}</span>
         <span className="theme-tag">{item.theme}</span>
         <FavoriteButton itemId={item.id} />
         <DeleteButton item={item} onDelete={onDelete} />
@@ -448,14 +442,6 @@ export function FireView() {
   const method = methods[methodCursor.index]
   const quote = quotes[quoteCursor.index]
 
-  const methodIndex = useMemo(
-    () => new Map(methods.map((item, index) => [item.id, index])),
-    [methods],
-  )
-  const quoteIndex = useMemo(
-    () => new Map(quotes.map((item, index) => [item.id, index])),
-    [quotes],
-  )
   const favoriteIds = useMemo(() => new Set(data.favorites), [data.favorites])
   const savedMethods = useMemo(
     () => methods.filter((item) => favoriteIds.has(item.id)),
@@ -534,7 +520,7 @@ export function FireView() {
 
   return (
     <div className="fire-view">
-      <h1 className="sr-only">火种</h1>
+      <h1 className="page-heading">火种</h1>
 
       {/* Both decks stay put whatever tab is picked: they are the page's
           anchor, and hiding them made the top unreachable once a filter
@@ -633,14 +619,12 @@ export function FireView() {
             <section className="fire-section" aria-labelledby="fire-methods-title">
               <div className="fire-section-head">
                 <h2 id="fire-methods-title">方法与证据</h2>
-                <p className="fire-section-note">能上手，也有出处。</p>
               </div>
               <div className="fire-grid">
                 {visibleMethodList.map((item) => (
                   <MethodCard
                     key={item.id}
                     item={item}
-                    index={methodIndex.get(item.id) ?? 0}
                     onDelete={deleteItem}
                   />
                 ))}
@@ -652,14 +636,12 @@ export function FireView() {
             <section className="fire-section" aria-labelledby="fire-quotes-title">
               <div className="fire-section-head">
                 <h2 id="fire-quotes-title">留下的燃句</h2>
-                <p className="fire-section-note">替说不出口的那部分，说一句。</p>
               </div>
               <div className="quote-grid">
                 {visibleQuoteList.map((item) => (
                   <QuoteCard
                     key={item.id}
                     item={item}
-                    index={quoteIndex.get(item.id) ?? 0}
                     onDelete={deleteItem}
                   />
                 ))}

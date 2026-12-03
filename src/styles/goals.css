@@ -66,14 +66,6 @@
   letter-spacing: 0.03em;
 }
 
-.today-note {
-  max-width: 16em;
-  color: var(--today-muted);
-  font-family: var(--font-serif);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-  text-align: right;
-}
 
 .today-list {
   position: relative;
@@ -142,7 +134,7 @@
   -webkit-line-clamp: 2;
   text-align: left;
   color: var(--today-text);
-  font-size: var(--fs-label);
+  font-size: var(--fs-body);
   line-height: var(--lh-snug);
 }
 
@@ -343,7 +335,7 @@ body.is-reordering {
 .goal-title {
   font-family: var(--font-serif);
   font-size: var(--fs-title);
-  font-weight: 500;
+  font-weight: 600;
   line-height: var(--goal-title-line);
   letter-spacing: 0.035em;
   overflow-wrap: anywhere;
@@ -858,7 +850,7 @@ body.is-reordering {
   }
 
   .today-task-title {
-    font-size: var(--fs-label);
+    font-size: var(--fs-body);
   }
 
   .today-task-goal {
@@ -883,9 +875,6 @@ body.is-reordering {
 }
 
 @media (max-width: 540px) {
-  .today-note {
-    display: none;
-  }
 
   .today-task {
     gap: 8px;

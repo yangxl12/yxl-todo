@@ -23,6 +23,7 @@ export const IdeaCard = memo(function IdeaCard({
   const today = useCalendarDay()
   return (
     <article className={cx('idea-card', idea.pinned && 'is-pinned', isNew && 'is-new')}>
+      <p className="idea-card-text">{idea.text}</p>
       <div className="idea-card-meta">
         {idea.pinned ? (
           <span className="pin-mark">
@@ -36,8 +37,6 @@ export const IdeaCard = memo(function IdeaCard({
         {edited ? <span className="edited-mark">改过</span> : null}
       </div>
 
-      <p className="idea-card-text">{idea.text}</p>
-
       <div className="idea-card-foot">
         <div className="idea-card-tags">
           {idea.tags.map((tag) => (
@@ -45,7 +44,6 @@ export const IdeaCard = memo(function IdeaCard({
               {tag}
             </span>
           ))}
-          {!idea.tags.length ? <span className="idea-card-untagged">未归类</span> : null}
         </div>
         <div className="idea-card-actions">
           <button
