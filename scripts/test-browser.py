@@ -368,6 +368,69 @@ class BrowserTest(unittest.TestCase):
         finally:
             Handler.extra_worker = None
 
+    def test_capture_search_and_schedule_on_small_screen(self):
+        self.page.set_viewport_size({"width": 360, "height": 740})
+        note = idea("周末整理读书笔记")
+        note["tags"] = ["复盘"]
+        goal = dict(id="g", title="阅读计划", why="", domain="study", dueDate=None,
+                    createdAt=1, updatedAt=1, tasks=[])
+        self.seed(library(note, goals=[goal]))
+        self.open_app()
+        search = self.page.get_by_role("searchbox")
+        search.fill("复盘 周末")
+        expect(self.page.get_by_role("status").filter(has_text="找到 1 则念头")).to_be_visible()
+        self.page.get_by_role("button", name="清空搜索").click()
+        expect(search).to_be_focused()
+
+        self.page.get_by_role("navigation", name="主导航").get_by_role("button", name="目标").click()
+        entry = self.page.get_by_role("textbox", name="为「阅读计划」添加一步")
+        entry.fill("读一章")
+        entry.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
+        expect(entry).to_have_value("读一章")
+        self.page.get_by_role("combobox", name="新任务日期").select_option(label="明天")
+        self.page.get_by_role("button", name="添加这一步").click()
+        agenda = self.page.get_by_role("region", name="任务日程")
+        expect(agenda.get_by_text("今天没有到期或逾期的任务。")).to_be_visible()
+        agenda.get_by_role("button", name="未来 7 天").click()
+        expect(agenda.get_by_text("明天")).to_be_visible()
+        agenda.get_by_role("checkbox").click()
+        expect(agenda.get_by_role("checkbox")).to_have_count(0)
+        self.page.locator(".toast-action").click()
+        expect(agenda.get_by_role("checkbox")).to_be_visible()
+
+    def test_manual_goal_order_with_keyboard(self):
+        goals = [dict(id=str(i), title=f"目标{i}", why="", domain="study", dueDate=None,
+                      createdAt=i, updatedAt=i, tasks=[]) for i in (1, 2)]
+        data = library(goals=goals)
+        data["prefs"]["goalSort"] = "manual"
+        self.seed(data)
+        self.open_app(tab="goals")
+        move = self.page.get_by_role("group", name="调整「目标1」的位置").get_by_role("button", name="上移")
+        move.focus()
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator(".goal-title").first).to_have_text("目标1")
+        expect(move).to_be_focused()
+        self.page.reload()
+        expect(self.page.locator(".goal-title").first).to_have_text("目标1")
+
+    def test_fire_library_filters_search_and_pagination(self):
+        self.open_app(tab="fire")
+        grid = self.page.locator(".fire-grid")
+        expect(grid.locator(":scope > *")).to_have_count(12)
+        self.page.locator(".fire-section").first.get_by_role("button", name="再看", exact=False).click()
+        expect(grid.locator(":scope > *")).to_have_count(24)
+        search = self.page.get_by_role("searchbox")
+        search.fill("gollwitzer 第一步")
+        expect(grid).to_contain_text("提前定好")
+        expect(self.page.locator(".fire-decks")).to_have_count(0)
+        grid.locator(".save-button").first.click()
+        self.page.get_by_role("button", name="我的收藏").click()
+        expect(grid.locator(":scope > *")).to_have_count(1)
+        search.fill("没有这个作者 xyz")
+        expect(self.page.get_by_role("heading", name="没有找到火种")).to_be_visible()
+        search.press("Escape")
+        expect(grid.locator(":scope > *")).to_have_count(1)
+
     def test_keyboard_history_and_midnight_refresh(self):
         task = dict(id="today-step", title="跨日后到期", done=False, createdAt=1, updatedAt=1,
                     completedAt=None, dueDate="2026-11-28", priority="normal")

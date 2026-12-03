@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type Ke
 import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { PRIORITY_LABEL } from '../../lib/domains'
-import { formatDueDate, getDueTone } from '../../lib/date'
+import { addDays, formatDueDate, getDueTone, toDateKey } from '../../lib/date'
 import type { Goal, Task } from '../../lib/types'
 import { cx } from '../../lib/utils'
 import { goalStats, orderTasks } from './taskUtils'
@@ -13,7 +13,7 @@ interface GoalCardProps {
   onEdit: (goal: Goal) => void
   onToggleTask: (goalId: string, taskId: string) => void
   onEditTask: (goalId: string, task: Task) => void
-  onAddTask: (goalId: string, title: string) => void
+  onAddTask: (goalId: string, title: string, dueDate: string | null) => boolean
 }
 
 interface TaskRowProps {
@@ -85,9 +85,10 @@ export const GoalCard = memo(function GoalCard({
   onAddTask,
 }: GoalCardProps) {
   const [taskTitle, setTaskTitle] = useState('')
+  const [schedule, setSchedule] = useState('')
   const [adding, setAdding] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { total, complete, progress } = goalStats(goal)
+  const { total, done, complete, progress } = goalStats(goal)
 
   // A goal with no steps keeps the input open: the card is the place to start,
   // so it should not need a tap before there is somewhere to type.
@@ -121,6 +122,7 @@ export const GoalCard = memo(function GoalCard({
 
   const closeAdding = () => {
     setAdding(false)
+    setSchedule('')
     setTaskTitle('')
   }
 
@@ -142,13 +144,16 @@ export const GoalCard = memo(function GoalCard({
       inputRef.current?.focus()
       return
     }
-    onAddTask(goal.id, cleaned)
+    const dueDate = schedule ? toDateKey(addDays(today, Number(schedule))) : null
+    if (!onAddTask(goal.id, cleaned, dueDate)) return
+    setSchedule('')
     setTaskTitle('')
     setAdding(true)
     window.requestAnimationFrame(() => inputRef.current?.focus())
   }
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
     if (event.key === 'Enter') {
       event.preventDefault()
       submitTask()
@@ -190,6 +195,7 @@ export const GoalCard = memo(function GoalCard({
 
         {showMeter ? (
           <div className="goal-meter">
+            {progress > 0 && <span className="goal-progress-count">已完成 {done}/{total}</span>}
             {progress > 0 ? (
               /* An empty track reads as a rule under the title, so the bar
                  only appears once there is something to fill it. */
@@ -240,6 +246,14 @@ export const GoalCard = memo(function GoalCard({
               maxLength={300}
               enterKeyHint="done"
             />
+            {taskTitle.trim() && (
+              <select className="task-schedule" aria-label="新任务日期" value={schedule}
+                onChange={(event) => setSchedule(event.target.value)}>
+                <option value="">无日期</option>
+                <option value="0">今天</option>
+                <option value="1">明天</option>
+              </select>
+            )}
             <button
               type="submit"
               className="task-add-submit"

@@ -821,3 +821,69 @@ input:focus-visible + .switch {
 .chevron.is-up {
   transform: rotate(180deg);
 }
+
+/* The first page of an empty notebook doubles as its capture action. */
+.empty-cover {
+  --cover: #293b88;
+  --cover-edge: #566bc4;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-items: start;
+  align-content: center;
+  min-height: clamp(245px, 30vw, 320px);
+  padding: clamp(24px, 5vw, 60px);
+  border-color: transparent;
+  background: linear-gradient(113deg, var(--cover), var(--cover-edge));
+  color: white;
+  text-align: left;
+}
+
+.goals-view .empty-cover {
+  --cover: #224d4a;
+  --cover-edge: #48766b;
+}
+
+.empty-cover::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: -35px;
+  bottom: -80px;
+  width: clamp(150px, 30%, 320px);
+  height: 155%;
+  transform: rotate(18deg);
+  border: 1px solid rgb(255 255 255 / .22);
+  border-radius: 12px;
+  background: repeating-linear-gradient(transparent 0 22px, rgb(255 255 255 / .13) 22px 23px);
+  box-shadow: 8px 4px 0 var(--cover-edge), 9px 5px 0 rgb(255 255 255 / .3);
+}
+
+.goals-view .empty-cover::after {
+  border-radius: 50%;
+  width: clamp(170px, 36%, 360px);
+  height: auto;
+  aspect-ratio: 1;
+  background: repeating-radial-gradient(circle, transparent 0 25px, rgb(255 255 255 / .15) 25px 26px);
+  box-shadow: none;
+}
+
+.empty-cover .empty-title {
+  font-size: clamp(24px, 4vw, 36px);
+  font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+}
+.empty-cover .empty-mark {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: white;
+}
+.empty-cover .empty-body { color: white; }
+.empty-cover .empty-actions {
+  justify-content: start;
+  margin-top: 22px;
+}
+.empty-cover .btn-primary {
+  background: white;
+  color: var(--cover);
+}

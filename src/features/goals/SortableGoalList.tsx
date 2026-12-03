@@ -68,18 +68,20 @@ function layoutPositions(order: number[], origin: number, heights: number[], gap
   return positions
 }
 
-interface SortableGoalListProps<T extends { id: string }> {
+interface SortableGoalListProps<T extends { id: string; title: string }> {
   items: T[]
   /** `to` counts the other cards, so it is the slot the card should occupy
    *  once it has been lifted out of the list. */
   onReorder: (id: string, to: number) => void
+  manual: boolean
   className?: string
   children: (item: T) => ReactNode
 }
 
-export function SortableGoalList<T extends { id: string }>({
+export function SortableGoalList<T extends { id: string; title: string }>({
   items,
   onReorder,
+  manual,
   className,
   children,
 }: SortableGoalListProps<T>) {
@@ -311,7 +313,7 @@ export function SortableGoalList<T extends { id: string }>({
     if (event.pointerType === 'mouse' && event.button !== 0) return
     const target = event.target as HTMLElement | null
     // Typing and links keep their own gestures.
-    if (!target || target.closest('input, textarea, select, a')) return
+    if (!target || target.closest('input, textarea, select, a, .reorder-controls')) return
     const card = target.closest<HTMLElement>('.goal-item')
     if (!card || card.parentElement !== containerRef.current) return
     const from = Number(card.dataset.index)
@@ -386,6 +388,15 @@ export function SortableGoalList<T extends { id: string }>({
             style={{ '--shift': `${shift}px` } as CSSProperties}
           >
             {children(item)}
+            {manual && items.length > 1 && (
+              <div className="reorder-controls" role="group" aria-label={`调整「${item.title}」的位置`}>
+                <span>{index + 1} / {items.length}</span>
+                <button type="button" aria-disabled={index === 0}
+                  onClick={() => { if (index > 0) onReorder(item.id, index - 1) }}>上移</button>
+                <button type="button" aria-disabled={index === items.length - 1}
+                  onClick={() => { if (index + 1 < items.length) onReorder(item.id, index + 1) }}>下移</button>
+              </div>
+            )}
           </div>
         )
       })}

@@ -9,6 +9,11 @@
 }
 
 .today-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
   padding: 16px;
   background: var(--today-header);
 }
@@ -35,11 +40,37 @@
   line-height: var(--lh-title);
 }
 
-.today-summary {
-  margin-top: 3px;
+.agenda-range {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--paper-wash);
+}
+
+.agenda-range button {
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 10px;
   color: var(--ink-faint);
   font-size: var(--fs-label);
 }
+
+.agenda-range button[aria-pressed='true'] {
+  background: var(--card-solid);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+}
+
+.agenda-empty {
+  padding: 16px 20px;
+  color: var(--ink-faint);
+  font-size: var(--fs-body-s);
+}
+
+.today-list:empty { display: none; }
+.agenda-date { color: var(--ink-faint); font-size: var(--fs-micro); }
 
 .today-list {
   display: grid;
@@ -573,6 +604,22 @@ body.is-reordering {
   outline: 0;
 }
 
+.task-schedule {
+  min-height: 44px;
+  max-width: 5.5em;
+  border: 0;
+  border-radius: 8px;
+  background: var(--paper-wash);
+  color: var(--ink-soft);
+  font-size: var(--fs-label);
+}
+
+.task-add:focus-within {
+  outline: 1px solid var(--accent-line);
+  outline-offset: 3px;
+  border-radius: var(--radius-control);
+}
+
 .task-add-submit {
   display: grid;
   place-items: center;
@@ -813,3 +860,22 @@ body.is-reordering {
     min-height: 44px;
   }
 }
+
+.reorder-controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 12px;
+  color: var(--ink-faint);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+}
+.reorder-controls span { margin-right: auto; }
+.reorder-controls button {
+  min-height: 44px;
+  padding-inline: 10px;
+  color: var(--accent-text);
+}
+.reorder-controls button[aria-disabled='true'] { color: var(--ink-ghost); text-decoration: line-through; }
+.goal-progress-count { color: var(--ink-faint); font-size: var(--fs-micro); }

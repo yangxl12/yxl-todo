@@ -1,4 +1,4 @@
-import { useCalendarDay } from '../../lib/calendarDay'
+import { Agenda } from './Agenda'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '../../components/Button'
 import { ChoiceSheet } from '../../components/ChoiceSheet'
@@ -10,12 +10,11 @@ import { useApp } from '../../lib/store'
 import { useTrashAction } from '../../lib/useTrashAction'
 import { newId } from '../../lib/utils'
 import type { DomainKey, Goal, GoalSort, Task } from '../../lib/types'
-import { getDueTone } from '../../lib/date'
 import { GoalCard } from './GoalCard'
 import { GoalEditorSheet } from './GoalEditorSheet'
 import { SortableGoalList } from './SortableGoalList'
 import { TaskEditorSheet } from './TaskEditorSheet'
-import { getTodayEntries, groupGoals } from './taskUtils'
+import { groupGoals } from './taskUtils'
 import { cx } from '../../lib/utils'
 
 type GoalEditorState = { mode: 'create' } | { mode: 'edit'; goal: Goal } | null
@@ -24,12 +23,7 @@ type TaskEditorState = { goal: Goal; task: Task } | null
 // Same rhythm as the thoughts list: render a first screenful, let the rest
 // arrive on request instead of mounting every goal card up front.
 const PAGE_SIZE = 30
-// The today strip is a focus list, not an archive; a long tail of overdue
-// items stays one tap away instead of being mounted every time.
-const TODAY_LIMIT = 20
-
 export function GoalsView() {
-  const today = useCalendarDay()
   const { data, dispatch, getData } = useApp()
   const { showToast } = useToast()
   const [completedOpen, setCompletedOpen] = useState(false)
@@ -43,7 +37,6 @@ export function GoalsView() {
   const [taskEditorSession, setTaskEditorSession] = useState(0)
   const [newGoalId, setNewGoalId] = useState<string | null>(null)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
-  const [todayOpen, setTodayOpen] = useState(false)
 
   const { active: sortedActive, completed: sortedCompleted } = useMemo(
     () => groupGoals(data.goals, data.prefs.goalSort),
@@ -68,12 +61,6 @@ export function GoalsView() {
     [visibleCompleted, visibleCount],
   )
 
-  const todayEntries = useMemo(() => getTodayEntries(data.goals, today), [data.goals, today])
-  const todayCount = todayEntries.length
-  const shownToday = useMemo(
-    () => (todayOpen ? todayEntries : todayEntries.slice(0, TODAY_LIMIT)),
-    [todayEntries, todayOpen],
-  )
   const availableDomains = useMemo(() => {
     const used = new Set(data.goals.map((goal) => goal.domain))
     return DOMAINS.filter((domain) => used.has(domain.key))
@@ -154,7 +141,7 @@ export function GoalsView() {
   )
 
   const addTask = useCallback(
-    (goalId: string, title: string) => {
+    (goalId: string, title: string, dueDate: string | null) => {
       const now = Date.now()
       const task: Task = {
         id: newId(),
@@ -163,10 +150,10 @@ export function GoalsView() {
         createdAt: now,
         updatedAt: now,
         completedAt: null,
-        dueDate: null,
+        dueDate,
         priority: 'normal',
       }
-      dispatch({ type: 'task/add', goalId, task })
+      return dispatch({ type: 'task/add', goalId, task })
     },
     [dispatch],
   )
@@ -194,13 +181,13 @@ export function GoalsView() {
         order: order + 1,
         tasks: [],
       }
-      dispatch({ type: 'goal/add', goal })
+      if (!dispatch({ type: 'goal/add', goal })) return
       setDomainFilter(null)
       setVisibleCount(PAGE_SIZE)
       setNewGoalId(goal.id)
       showToast('目标已立下，先写下第一步')
     } else if (editGoalObject) {
-      dispatch({
+      if (!dispatch({
         type: 'goal/update',
         id: editGoalObject.id,
         patch: {
@@ -209,7 +196,7 @@ export function GoalsView() {
           domain: values.domain,
           dueDate: values.dueDate,
         },
-      })
+      })) return
       if (domainFilter && values.domain !== domainFilter) chooseDomain(null)
     }
     setGoalEditorOpen(false)
@@ -263,73 +250,14 @@ export function GoalsView() {
       <div className="page-intro page-intro-actions">
         <div>
           <h1 className="page-heading">目标</h1>
-          <p className="page-summary">{sortedActive.length} 个进行中 · {sortedCompleted.length} 个已完成</p>
+          {data.goals.length > 0 && <p className="page-summary">{sortedActive.length} 个进行中 · {sortedCompleted.length} 个已完成</p>}
         </div>
-        <Button variant="primary" icon="plus" onClick={openNewGoal}>新增目标</Button>
+        {data.goals.length > 0 && <Button variant="primary" icon="plus" onClick={openNewGoal}>新增目标</Button>}
       </div>
 
-      {todayEntries.length ? (
-        <section className="today-strip" aria-labelledby="today-strip-title">
-          <div className="today-head">
-            <div className="today-title-wrap">
-              <span className="today-sun"><Icon name="calendar" size={21} /></span>
-              <div>
-                <h2 id="today-strip-title">今日待办</h2>
-                <p className="today-summary">{todayCount} 件到期或逾期</p>
-              </div>
-            </div>
-          </div>
-          <ul className="today-list">
-            {shownToday.map(({ goal, task }) => {
-              const tone = getDueTone(task.dueDate, task.done, today)
-              return (
-                <li key={`${goal.id}-${task.id}`} className="today-task">
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={false}
-                    aria-label={`完成「${task.title}」`}
-                    className="task-check"
-                    onClick={() => toggleTask(goal.id, task.id)}
-                  >
-                    <Icon name="check" size={14} />
-                  </button>
-                  <div className="today-task-main">
-                    <button
-                      type="button"
-                      className="today-task-title"
-                      onClick={() => openTaskEditor(goal.id, task)}
-                    >
-                      {task.title}
-                    </button>
-                    <span className="today-task-meta">
-                      <span className={cx('today-task-goal', `domain-${goal.domain}`)}>
-                        <span className="domain-dot" />
-                        {goal.title}
-                      </span>
-                      {tone === 'overdue' ? (
-                        <span className="today-overdue">逾期</span>
-                      ) : null}
-                    </span>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-          {todayEntries.length > TODAY_LIMIT ? (
-            <button
-              type="button"
-              className="today-more"
-              onClick={() => setTodayOpen((value) => !value)}
-              aria-expanded={todayOpen}
-            >
-              {todayOpen ? '先只看最要紧的' : `再看 ${todayEntries.length - TODAY_LIMIT} 件到期`}
-            </button>
-          ) : null}
-        </section>
-      ) : null}
+      {data.goals.length > 0 && <Agenda goals={data.goals} onToggle={toggleTask} onEdit={openTaskEditor} />}
 
-      <div className="section-heading">
+      {data.goals.length > 0 && <div className="section-heading">
         <h2>全部目标</h2>
         <button
           type="button"
@@ -341,7 +269,7 @@ export function GoalsView() {
           <Icon name="sort" size={18} />
           <span>{currentSort.label}</span>
         </button>
-      </div>
+      </div>}
 
       {availableDomains.length > 1 ? (
         <div className="filter-strip" aria-label="按类别筛选目标">
@@ -375,9 +303,12 @@ export function GoalsView() {
       {!data.goals.length ? (
         <EmptyState
           icon="target"
+          cover
           title="还没有目标"
           body="建立一个目标，再把它拆成可完成的任务。"
-        />
+        >
+          <Button variant="primary" icon="plus" onClick={openNewGoal}>新增目标</Button>
+        </EmptyState>
       ) : emptyAfterFilter ? (
         <EmptyState
           icon="target"
@@ -393,7 +324,7 @@ export function GoalsView() {
         <>
           {visibleActive.length ? (
             <>
-              <SortableGoalList items={shownActive} onReorder={reorderGoals}>
+              <SortableGoalList manual={data.prefs.goalSort === 'manual'} items={shownActive} onReorder={reorderGoals}>
                 {renderGoal}
               </SortableGoalList>
               {visibleActive.length > shownActive.length ? (
@@ -403,7 +334,7 @@ export function GoalsView() {
                     iconAfter="chevronDown"
                     onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
                   >
-                    再看 {visibleActive.length - shownActive.length} 个目标
+                    再看 {Math.min(PAGE_SIZE, visibleActive.length - shownActive.length)} 个目标
                   </Button>
                 </div>
               ) : null}
@@ -451,7 +382,7 @@ export function GoalsView() {
                         iconAfter="chevronDown"
                         onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
                       >
-                        再看 {visibleCompleted.length - shownCompleted.length} 个已达成
+                        再看 {Math.min(PAGE_SIZE, visibleCompleted.length - shownCompleted.length)} 个已达成
                       </Button>
                     </div>
                   ) : null}
@@ -481,12 +412,12 @@ export function GoalsView() {
         onClose={() => setTaskEditorOpen(false)}
         onSave={(values) => {
           if (!taskGoal || !taskObject) return
-          dispatch({
+          if (!dispatch({
             type: 'task/update',
             goalId: taskGoal.id,
             taskId: taskObject.id,
             patch: values,
-          })
+          })) return
           setTaskEditorOpen(false)
         }}
         onRequestDelete={deleteTask}
@@ -504,7 +435,7 @@ export function GoalsView() {
           dispatch({ type: 'prefs/update', patch: { goalSort: value } })
           /* Choosing to arrange the list by hand is the only place the gesture
              gets announced; every other road into it is the gesture itself. */
-          if (value === 'manual') showToast('长按卡片，就能上下拖动排序', { duration: 3600 })
+          if (value === 'manual') showToast('用上移、下移调整顺序，也可以拖动卡片', { duration: 3600 })
         }}
       />
 

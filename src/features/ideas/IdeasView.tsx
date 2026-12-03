@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, IconButton } from '../../components/Button'
+import { Button } from '../../components/Button'
+import { SearchField } from '../../components/SearchField'
 import { ChoiceSheet } from '../../components/ChoiceSheet'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
@@ -45,11 +46,10 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
   const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
 
   const filteredIdeas = useMemo(() => {
-    const needle = normalizeSearch(query)
+    const terms = normalizeSearch(query).split(/\s+/).filter(Boolean)
     return data.ideas.filter((idea) => {
       if (activeTag && !idea.tags.includes(activeTag)) return false
-      if (!needle) return true
-      return ideaSearchBlob(idea).includes(needle)
+      return terms.every((term) => ideaSearchBlob(idea).includes(term))
     })
   }, [activeTag, data.ideas, query])
 
@@ -114,43 +114,19 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
 
   return (
     <div className="ideas-view">
-      <div className="page-intro">
-        <h1 className="page-heading">念头</h1>
-        <p className="page-summary">共 {data.ideas.length} 则念头</p>
+      <div className="page-intro page-intro-actions">
+        <div>
+          <h1 className="page-heading">念头</h1>
+          {data.ideas.length > 0 && <p className="page-summary">共 {data.ideas.length} 则念头</p>}
+        </div>
+        {data.ideas.length > 0 && (
+          <Button variant="primary" icon="plus" onClick={onCompose}>新增念头</Button>
+        )}
       </div>
 
-      <button type="button" className="capture-card" onClick={onCompose}>
-        <span className="capture-icon"><Icon name="notes" size={24} /></span>
-        <span>新增念头</span>
-        <span className="capture-plus"><Icon name="plus" size={22} /></span>
-      </button>
-
       <section className="ideas-stream" aria-label="念头列表">
-        <div className="stream-controls">
-          <div className="search-bar">
-            <Icon name="search" size={19} />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && query) {
-                  event.preventDefault()
-                  setQuery('')
-                }
-              }}
-              placeholder="搜索念头或标签"
-              aria-label="搜索念头或标签"
-            />
-            {query ? (
-              <IconButton
-                label="清空搜索"
-                icon="close"
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={() => setQuery('')}
-              />
-            ) : null}
-          </div>
+        {data.ideas.length > 0 && <div className="stream-controls">
+          <SearchField label="搜索念头或标签" value={query} onChange={setQuery} />
           <button
             type="button"
             className="sort-trigger"
@@ -161,7 +137,7 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
             <Icon name="sort" size={18} />
             <span>{currentSort.label}</span>
           </button>
-        </div>
+        </div>}
 
         {allTags.length ? (
           <div className="filter-strip" aria-label="按标签筛选">
@@ -187,12 +163,22 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
           </div>
         ) : null}
 
+        {hasFilters && sortedIdeas.length > 0 && (
+          <div className="result-summary">
+            <span role="status">找到 {sortedIdeas.length} 则念头</span>
+            <button type="button" onClick={clearFilters}>清除筛选</button>
+          </div>
+        )}
+
         {!data.ideas.length ? (
           <EmptyState
             icon="notes"
+            cover
             title="还没有念头"
-            body="记录一个想法、问题或灵感。"
-          />
+            body="从一句话开始，记下此刻的想法、问题或灵感。"
+          >
+            <Button variant="primary" icon="plus" onClick={onCompose}>新增念头</Button>
+          </EmptyState>
         ) : sortedIdeas.length === 0 ? (
           <EmptyState
             icon="search"
@@ -224,15 +210,11 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
                   iconAfter="chevronDown"
                   onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
                 >
-                  再看 {sortedIdeas.length - shown.length} 念
+                  再看 {Math.min(PAGE_SIZE, sortedIdeas.length - shown.length)} 则念头
                 </Button>
               </div>
             ) : null}
-            {hasFilters ? (
-              <button type="button" className="filter-clear-under" onClick={clearFilters}>
-                清除筛选
-              </button>
-            ) : null}
+
           </>
         )}
       </section>

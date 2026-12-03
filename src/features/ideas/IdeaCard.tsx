@@ -20,6 +20,7 @@ export const IdeaCard = memo(function IdeaCard({
 }: IdeaCardProps) {
   const edited = idea.updatedAt - idea.createdAt > 60_000
 
+  const timestamp = edited ? idea.updatedAt : idea.createdAt
   const today = useCalendarDay()
   return (
     <article className={cx('idea-card', idea.pinned && 'is-pinned', isNew && 'is-new')}>
@@ -31,10 +32,10 @@ export const IdeaCard = memo(function IdeaCard({
             已置顶
           </span>
         ) : null}
-        <time dateTime={new Date(idea.createdAt).toISOString()}>
-          {formatNoteTime(idea.createdAt, today)}
+        <time dateTime={new Date(timestamp).toISOString()}>
+          {formatNoteTime(timestamp, today)}
         </time>
-        {edited ? <span className="edited-mark">改过</span> : null}
+        {edited ? <span className="edited-mark">更新</span> : null}
       </div>
 
       <div className="idea-card-foot">

@@ -1,5 +1,5 @@
 import type { Goal, GoalSort, Priority, Task } from '../../lib/types'
-import { parseDateKey, toDateKey } from '../../lib/date'
+import { addDays, parseDateKey, toDateKey } from '../../lib/date'
 
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 }
 
@@ -65,20 +65,16 @@ export interface DueTaskEntry {
   task: Task
 }
 
-export function getTodayEntries(goals: Goal[], day: Date): DueTaskEntry[] {
+/** The focus list includes overdue work. The next seven days start tomorrow. */
+export function getAgendaEntries(goals: Goal[], day: Date, upcoming: boolean): DueTaskEntry[] {
   const today = toDateKey(day)
+  const end = upcoming ? toDateKey(addDays(day, 7)) : today
   const entries: DueTaskEntry[] = []
   for (const goal of goals) {
-    if (!goal.tasks.length) continue
-    let open = 0
     for (const task of goal.tasks) {
-      if (!task.done) open += 1
-    }
-    if (open === 0) continue
-    for (const task of goal.tasks) {
-      if (!task.done && task.dueDate && task.dueDate <= today && parseDateKey(task.dueDate)) {
-        entries.push({ goal, task })
-      }
+      const due = task.dueDate
+      if (task.done || !due || due > end || (upcoming && due <= today) || !parseDateKey(due)) continue
+      entries.push({ goal, task })
     }
   }
   entries.sort((a, b) => {

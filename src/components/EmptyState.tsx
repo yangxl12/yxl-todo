@@ -7,12 +7,13 @@ interface EmptyStateProps {
   title: string
   body: string
   children?: ReactNode
+  cover?: boolean
   compact?: boolean
 }
 
-export function EmptyState({ icon, title, body, children, compact }: EmptyStateProps) {
+export function EmptyState({ icon, title, body, children, compact, cover }: EmptyStateProps) {
   return (
-    <div className={compact ? 'empty-state empty-state-compact' : 'empty-state'}>
+    <div className={compact ? 'empty-state empty-state-compact' : cover ? 'empty-state empty-cover' : 'empty-state'}>
       <span className="empty-mark" aria-hidden="true">
         <Icon name={icon} size={24} />
       </span>

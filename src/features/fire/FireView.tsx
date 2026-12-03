@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BackToTop } from '../../components/BackToTop'
 import { Button } from '../../components/Button'
+import { SearchField } from '../../components/SearchField'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/Toast'
@@ -27,6 +28,27 @@ const FILTERS: Array<{ value: FireFilter; label: string }> = [
   { value: 'quote', label: '燃句' },
   { value: 'saved', label: '我的收藏' },
 ]
+
+function FireList<T extends FireItem>({ items, className, render }: {
+  items: T[]
+  className: string
+  render: (item: T) => ReactNode
+}) {
+  const pageSize = 12
+  const [limit, setLimit] = useState(pageSize)
+  return (
+    <>
+      <div className={className}>{items.slice(0, limit).map(render)}</div>
+      {items.length > limit && (
+        <div className="load-more">
+          <Button variant="ghost" iconAfter="chevronDown" onClick={() => setLimit(limit + pageSize)}>
+            再看 {Math.min(items.length - limit, pageSize)} 张 · 共 {items.length} 张
+          </Button>
+        </div>
+      )}
+    </>
+  )
+}
 
 function themeOf(theme: string): FireTheme {
   return FIRE_THEMES.includes(theme as FireTheme) ? (theme as FireTheme) : '启动'
@@ -387,6 +409,7 @@ const QuoteCard = memo(function QuoteCard({
 export function FireView() {
   const { data, dispatch } = useApp()
   const { showToast } = useToast()
+  const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FireFilter>('all')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editorSession, setEditorSession] = useState(0)
@@ -442,8 +465,17 @@ export function FireView() {
   const showMethods = filter === 'all' || filter === 'method' || (filter === 'saved' && savedMethods.length > 0)
   const showQuotes = filter === 'all' || filter === 'quote' || (filter === 'saved' && savedQuotes.length > 0)
   const savedTotal = savedMethods.length + savedQuotes.length
-  const visibleMethodList = filter === 'saved' ? savedMethods : methods
-  const visibleQuoteList = filter === 'saved' ? savedQuotes : quotes
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
+  const matches = (fields: string[]) => {
+    if (!terms.length) return true
+    const text = fields.join(' ').toLocaleLowerCase()
+    return terms.every((term) => text.includes(term))
+  }
+  const visibleMethodList = showMethods ? (filter === 'saved' ? savedMethods : methods)
+    .filter((item) => matches([item.theme, item.title, item.summary, item.practice, item.evidence, item.citation])) : []
+  const visibleQuoteList = showQuotes ? (filter === 'saved' ? savedQuotes : quotes)
+    .filter((item) => matches([item.theme, item.body, item.attribution, item.source, item.note ?? ''])) : []
+  const matchCount = visibleMethodList.length + visibleQuoteList.length
   const nothingSaved = filter === 'saved' && savedTotal === 0
   const nothingLeft = methods.length === 0 && quotes.length === 0
   const hiddenBuiltin = useMemo(
@@ -502,6 +534,7 @@ export function FireView() {
     setEditorOpen(false)
     // 不管刚才停在哪个分类，都回到全部：新卡必须一眼能看见。
     setFilter('all')
+    setQuery('')
     setNewCardId(card.id)
     showToast(card.kind === 'method' ? '方法卡已收进火种' : '燃句已收进火种')
   }
@@ -516,7 +549,26 @@ export function FireView() {
         <Button variant="primary" icon="plus" onClick={openEditor}>新增火种</Button>
       </div>
 
-      <div className="fire-decks">
+      <div className="fire-tabs" role="group" aria-label="火种分类">
+        {FILTERS.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            aria-pressed={filter === item.value}
+            className={cx('fire-tab', filter === item.value && 'is-active')}
+            onClick={() => setFilter(item.value)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {!nothingLeft && <div className="stream-controls">
+        <SearchField label="搜索火种、作者或主题" value={query} onChange={setQuery} />
+      </div>}
+      {terms.length > 0 && <p className="result-summary" role="status">找到 {matchCount} 张火种卡</p>}
+
+      {filter === 'all' && !terms.length && !nothingLeft && <div className="fire-decks">
         {method ? (
           <FireDeck
             label="科学方法"
@@ -542,21 +594,7 @@ export function FireView() {
             {(item, nav) => <QuoteHero item={item} nav={nav} onDelete={deleteItem} />}
           </FireDeck>
         ) : null}
-      </div>
-
-      <div className="fire-tabs" role="group" aria-label="火种分类">
-        {FILTERS.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            aria-pressed={filter === item.value}
-            className={cx('fire-tab', filter === item.value && 'is-active')}
-            onClick={() => setFilter(item.value)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      </div>}
 
       {/* 空页里已经有一整块「全部放回」，这里不再重复一条。 */}
       {hiddenBuiltin && !nothingLeft ? (
@@ -595,11 +633,15 @@ export function FireView() {
             </Button>
           ) : null}
         </EmptyState>
+      ) : terms.length > 0 && !matchCount ? (
+        <EmptyState icon="search" title="没有找到火种" body="试试其他关键词，或清空搜索查看当前分类。" compact>
+          <Button onClick={() => setQuery('')}>清空关键词</Button>
+        </EmptyState>
       ) : nothingSaved ? (
         <EmptyState
           icon="bookmark"
           title="还没有收下哪一簇"
-          body="看到一句合用的话、一个想试的方法，就点一下『收下』。它们会在这里重逢。"
+          body="看到一句合用的话、一个想试的方法，就点一下收藏按钮。它们会在这里重逢。"
           compact
         >
           <Button variant="secondary" onClick={() => setFilter('all')}>
@@ -613,15 +655,9 @@ export function FireView() {
               <div className="fire-section-head">
                 <h2 id="fire-methods-title">方法与证据</h2>
               </div>
-              <div className="fire-grid">
-                {visibleMethodList.map((item) => (
-                  <MethodCard
-                    key={item.id}
-                    item={item}
-                    onDelete={deleteItem}
-                  />
-                ))}
-              </div>
+              <FireList key={JSON.stringify([filter, query])} className="fire-grid" items={visibleMethodList}
+                render={(item) => <MethodCard key={item.id} item={item} onDelete={deleteItem} />}
+              />
             </section>
           ) : null}
 
@@ -630,15 +666,9 @@ export function FireView() {
               <div className="fire-section-head">
                 <h2 id="fire-quotes-title">留下的燃句</h2>
               </div>
-              <div className="quote-grid">
-                {visibleQuoteList.map((item) => (
-                  <QuoteCard
-                    key={item.id}
-                    item={item}
-                    onDelete={deleteItem}
-                  />
-                ))}
-              </div>
+              <FireList key={JSON.stringify([filter, query])} className="quote-grid" items={visibleQuoteList}
+                render={(item) => <QuoteCard key={item.id} item={item} onDelete={deleteItem} />}
+              />
             </section>
           ) : null}
 
