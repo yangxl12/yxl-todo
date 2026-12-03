@@ -1,20 +1,10 @@
 import brandMarkUrl from '../assets/brand-mark.png'
-import { cx } from '../lib/utils'
 
-export function Brand({ large = false }: { large?: boolean }) {
+export function Brand() {
   return (
-    <div className={cx('brand', large && 'brand-large')} aria-label="拾焰 · 念行手记">
-      <img
-        className="brand-seal"
-        src={brandMarkUrl}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-      />
-      <span className="brand-copy">
-        <span className="brand-name">拾焰</span>
-        <span className="brand-sub">SHIYAN · 念行手记</span>
-      </span>
+    <div className="brand">
+      <img className="brand-mark" src={brandMarkUrl} alt="" draggable={false} />
+      <span className="brand-name">拾焰</span>
     </div>
   )
 }

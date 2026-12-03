@@ -86,7 +86,7 @@ export function GoalEditorSheet({
             <Button variant="ghost" onClick={onClose}>
               先不
             </Button>
-            <Button variant="primary" icon={mode === 'create' ? 'compass' : 'check'} onClick={handleSave}>
+            <Button variant="primary" icon={mode === 'create' ? 'target' : 'check'} onClick={handleSave}>
               {mode === 'create' ? '立下目标' : '保存修改'}
             </Button>
           </div>

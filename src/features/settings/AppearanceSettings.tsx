@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { ThemeMode } from '../../lib/types'
 import { useInstallPrompt } from '../../lib/useInstallPrompt'
-import type { MaterialPreference } from '../../lib/useTheme'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { useApp } from '../../lib/store'
@@ -9,11 +8,11 @@ import { cx } from '../../lib/utils'
 
 const THEME_OPTIONS: Array<{ value: ThemeMode; label: string; hint: string; icon: 'settings' | 'sun' | 'moon' }> = [
   { value: 'system', label: '跟随系统', hint: '随设备明暗切换', icon: 'settings' },
-  { value: 'light', label: '纸', hint: '暖白，像一张纸', icon: 'sun' },
-  { value: 'dark', label: '墨', hint: '深墨，夜里不刺眼', icon: 'moon' },
+  { value: 'light', label: '浅色', hint: '清亮背景', icon: 'sun' },
+  { value: 'dark', label: '深色', hint: '低亮度背景', icon: 'moon' },
 ]
 
-export function ThemeSettings({ material }: { material: MaterialPreference }) {
+export function ThemeSettings() {
   const { data, dispatch } = useApp()
   return (
     <section className="settings-section" aria-labelledby="settings-theme-title">
@@ -21,7 +20,7 @@ export function ThemeSettings({ material }: { material: MaterialPreference }) {
         <span className="settings-icon">
           <Icon name={data.prefs.theme === 'dark' ? 'moon' : 'sun'} size={17} />
         </span>
-        <h3 id="settings-theme-title">纸与墨</h3>
+        <h3 id="settings-theme-title">外观</h3>
       </div>
       <div className="theme-options" role="group" aria-label="主题">
         {THEME_OPTIONS.map((option) => (
@@ -40,17 +39,6 @@ export function ThemeSettings({ material }: { material: MaterialPreference }) {
           </button>
         ))}
       </div>
-      <label className="material-setting">
-        <span>减少透明效果</span>
-        <input
-          className="sr-only"
-          type="checkbox"
-          role="switch"
-          checked={material.reduced}
-          onChange={(event) => material.change(event.target.checked)}
-        />
-        <span className="switch" aria-hidden="true" />
-      </label>
     </section>
   )
 }

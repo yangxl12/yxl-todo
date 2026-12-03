@@ -68,7 +68,7 @@ export function useDeckCursor(key: string, ids: string[]) {
 
 interface FireDeckProps<T> {
   label: string
-  tone: 'brass' | 'ember'
+  tone: 'method' | 'quote'
   items: T[]
   index: number
   onStep: (delta: 1 | -1) => void

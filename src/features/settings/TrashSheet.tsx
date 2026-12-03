@@ -149,7 +149,7 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
           </>
         ) : (
           <EmptyState
-            mark="净"
+            icon="trash"
             title="这里空着"
             body="删掉的念头、目标和步骤会先落到这里，反悔了还能拿回去。"
             compact

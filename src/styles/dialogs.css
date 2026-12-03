@@ -17,7 +17,7 @@
      dialog itself must never scroll its header out of view when the
      keyboard shrinks the sheet around a focused textarea. */
   overflow: clip;
-  box-shadow: inset 0 1px var(--material-rim), var(--shadow-float);
+  box-shadow: var(--shadow-float);
   opacity: 0;
   transform: translateY(22px);
   transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
@@ -33,11 +33,6 @@
   transform: translateY(0);
 }
 
-/*
- * The scrim only changes colour. A backdrop-filter here forced the whole page
- * (including the grain blend and every translucent card) to be re-composited
- * the moment the sheet opened, which read as a flash behind the dialog.
- */
 .modal::backdrop {
   background-color: transparent;
 }
@@ -120,12 +115,11 @@
 }
 
 .sheet-title {
-  margin-top: 8px;
-  font-family: var(--font-serif);
-  font-size: var(--fs-title-l);
-  font-weight: 500;
+  margin-top: 5px;
+  font-size: var(--fs-title);
+  font-weight: 750;
   line-height: var(--lh-title);
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
 }
 
 .sheet-subtitle {
@@ -202,9 +196,8 @@
 }
 
 .choice-label {
-  font-family: var(--font-serif);
   font-size: var(--fs-body);
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
 }
 
 .choice-hint {
@@ -220,7 +213,7 @@
   flex: 0 0 auto;
   border: 1px solid var(--line-control);
   border-radius: 50%;
-  color: var(--vermilion-text);
+  color: var(--accent-text);
 }
 
 .choice-item.is-selected {
@@ -228,8 +221,8 @@
 }
 
 .choice-item.is-selected .choice-check {
-  border-color: var(--vermilion);
-  background: var(--vermilion-soft);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 /* Confirm */
@@ -241,12 +234,11 @@
 
 .delete-preview {
   padding: 12px 14px;
-  border-left: 2px solid var(--vermilion);
-  background: var(--vermilion-soft);
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
 }
 
 .delete-preview p {
-  font-family: var(--font-serif);
   font-size: var(--fs-body);
   line-height: var(--lh-snug);
   color: var(--ink);
@@ -283,7 +275,7 @@
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: var(--vermilion);
+  background: var(--accent);
   transform-origin: left center;
   transition: transform 320ms var(--ease-out);
 }
@@ -314,12 +306,12 @@
 }
 
 .trash-notice.notice-error {
-  background: var(--vermilion-soft);
-  border-color: var(--vermilion-line);
+  background: var(--danger-soft);
+  border-color: var(--danger);
 }
 
 .trash-notice.notice-error svg {
-  color: var(--vermilion-text);
+  color: var(--danger);
 }
 
 .trash-list {
@@ -354,14 +346,14 @@
   border-radius: 99px;
   color: var(--ink-faint);
   font-size: var(--fs-micro);
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   line-height: var(--lh-ui);
 }
 
 .trash-kind-idea {
-  color: var(--vermilion-text);
-  border-color: var(--vermilion-line);
-  background: var(--vermilion-soft);
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 
 .trash-kind-goal {
@@ -384,7 +376,6 @@
   -webkit-line-clamp: 2;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-family: var(--font-serif);
   font-size: var(--fs-body-s);
   line-height: var(--lh-snug);
   letter-spacing: 0.02em;
@@ -418,7 +409,6 @@
 
 .trash-usage {
   color: var(--ink-faint);
-  font-family: var(--font-display);
   font-size: var(--fs-micro);
   letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
@@ -461,10 +451,9 @@
 
 .settings-section-head h3 {
   font-weight: 600;
-  font-family: var(--font-serif);
   font-size: var(--fs-title-s);
   line-height: var(--lh-title);
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 
 .settings-status {
@@ -529,9 +518,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-family: var(--font-display);
   font-size: var(--fs-micro);
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   color: var(--ink-soft);
 }
 
@@ -566,7 +554,7 @@
 }
 
 .settings-notice.notice-error {
-  color: var(--vermilion-text);
+  color: var(--danger);
 }
 
 .theme-options {
@@ -596,13 +584,12 @@
 
 .theme-option.is-selected {
   border-color: var(--focus-ring);
-  background: var(--vermilion-soft);
-  color: var(--vermilion-text);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .theme-option-label {
   margin-top: 3px;
-  font-family: var(--font-serif);
   font-size: var(--fs-label);
   letter-spacing: 0.04em;
   color: var(--ink);
@@ -612,20 +599,6 @@
   font-size: var(--fs-micro);
   line-height: var(--lh-ui);
   color: var(--ink-faint);
-}
-
-.material-setting {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  margin-top: 8px;
-  padding: 3px 8px;
-  color: var(--ink);
-  font-size: var(--fs-body-s);
-  cursor: pointer;
 }
 
 @media (forced-colors: active) {
@@ -655,8 +628,8 @@
 .import-review {
   margin-top: 12px;
   padding: 13px;
-  border: 1px solid var(--vermilion-line);
-  background: var(--vermilion-soft);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
 }
 
 .import-review-head {
@@ -668,12 +641,11 @@
 }
 
 .import-review-head svg {
-  color: var(--vermilion-text);
+  color: var(--accent-text);
 }
 
 .import-counts {
   margin-top: 7px;
-  font-family: var(--font-display);
   font-size: var(--fs-micro);
   letter-spacing: 0.02em;
   color: var(--ink-soft);
@@ -717,49 +689,11 @@
   border-top: 1px solid var(--line);
 }
 
-.about-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.about-seal {
-  display: grid;
-  place-items: center;
-  width: 33px;
-  height: 33px;
-  border: 1px solid var(--vermilion);
-  color: var(--vermilion-text);
-  font-family: var(--font-serif);
-  font-size: var(--fs-title-s);
-  transform: rotate(-2deg);
-}
-
-.about-brand p {
-  font-family: var(--font-serif);
-  font-size: var(--fs-body-s);
-  letter-spacing: 0.06em;
-}
-
-.about-brand span {
-  display: block;
-  margin-top: 1px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.09em;
-}
-
 .settings-about > p {
   max-width: 38em;
   color: var(--ink-faint);
   font-size: var(--fs-body-s);
   line-height: var(--lh-body);
-}
-
-.about-made {
-  color: var(--ink-ghost);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.1em;
 }
 
 @media (min-width: 720px) {

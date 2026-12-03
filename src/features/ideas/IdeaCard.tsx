@@ -53,7 +53,7 @@ export const IdeaCard = memo(function IdeaCard({
             title="删除这则念头"
             onClick={() => onDelete(idea)}
           >
-            <Icon name="trash" size={14} />
+            <Icon name="trash" size={17} />
           </button>
           <button
             type="button"
@@ -61,8 +61,7 @@ export const IdeaCard = memo(function IdeaCard({
             aria-label={`打开念头：${idea.text.slice(0, 40)}`}
             onClick={() => onOpen(idea.id)}
           >
-            打开
-            <Icon name="arrowUpRight" size={14} />
+            <Icon name="chevronRight" size={18} />
           </button>
         </div>
       </div>

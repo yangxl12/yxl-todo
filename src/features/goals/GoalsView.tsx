@@ -1,15 +1,12 @@
 import { useCalendarDay } from '../../lib/calendarDay'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Button } from '../../components/Button'
 import { ChoiceSheet } from '../../components/ChoiceSheet'
 import { EmptyState } from '../../components/EmptyState'
-import { Fab } from '../../components/Fab'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { DOMAINS, GOAL_SORTS } from '../../lib/domains'
 import { useApp } from '../../lib/store'
-import { useTopbarSlot } from '../../lib/topbar'
 import { useTrashAction } from '../../lib/useTrashAction'
 import { newId } from '../../lib/utils'
 import type { DomainKey, Goal, GoalSort, Task } from '../../lib/types'
@@ -35,7 +32,6 @@ export function GoalsView() {
   const today = useCalendarDay()
   const { data, dispatch, getData } = useApp()
   const { showToast } = useToast()
-  const topbarSlot = useTopbarSlot()
   const [completedOpen, setCompletedOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
   const [domainFilter, setDomainFilter] = useState<DomainKey | null>(null)
@@ -264,16 +260,22 @@ export function GoalsView() {
 
   return (
     <div className="goals-view">
-      <h1 className="page-heading">目标</h1>
+      <div className="page-intro page-intro-actions">
+        <div>
+          <h1 className="page-heading">目标</h1>
+          <p className="page-summary">{sortedActive.length} 个进行中 · {sortedCompleted.length} 个已完成</p>
+        </div>
+        <Button variant="primary" icon="plus" onClick={openNewGoal}>新增目标</Button>
+      </div>
 
       {todayEntries.length ? (
         <section className="today-strip" aria-labelledby="today-strip-title">
           <div className="today-head">
             <div className="today-title-wrap">
-              <span className="today-sun" aria-hidden="true" />
+              <span className="today-sun"><Icon name="calendar" size={21} /></span>
               <div>
-                <h2 id="today-strip-title">今天落地</h2>
-                <p className="today-summary">今天有 {todayCount} 件到期，先挑一件开始。</p>
+                <h2 id="today-strip-title">今日待办</h2>
+                <p className="today-summary">{todayCount} 件到期或逾期</p>
               </div>
             </div>
           </div>
@@ -327,21 +329,19 @@ export function GoalsView() {
         </section>
       ) : null}
 
-      {topbarSlot
-        ? createPortal(
-            <button
-              type="button"
-              className="sort-trigger"
-              onClick={() => setSortOpen(true)}
-              aria-label={`排序方式：${currentSort.label}`}
-              title={`排序方式：${currentSort.label}`}
-            >
-              <Icon name="sort" size={15} />
-              <span>{currentSort.label}</span>
-            </button>,
-            topbarSlot,
-          )
-        : null}
+      <div className="section-heading">
+        <h2>全部目标</h2>
+        <button
+          type="button"
+          className="sort-trigger"
+          onClick={() => setSortOpen(true)}
+          aria-label={'排序方式：' + currentSort.label}
+          title={'排序方式：' + currentSort.label}
+        >
+          <Icon name="sort" size={18} />
+          <span>{currentSort.label}</span>
+        </button>
+      </div>
 
       {availableDomains.length > 1 ? (
         <div className="filter-strip" aria-label="按类别筛选目标">
@@ -374,17 +374,13 @@ export function GoalsView() {
 
       {!data.goals.length ? (
         <EmptyState
-          mark="始"
-          title="先给想做的事一个方向"
-          body="目标不用宏大，但要能拆出下一步。立一个方向，再往里面放今天能走的一小步。"
-        >
-          <Button variant="secondary" icon="compass" onClick={openNewGoal}>
-            立下第一个目标
-          </Button>
-        </EmptyState>
+          icon="target"
+          title="还没有目标"
+          body="建立一个目标，再把它拆成可完成的任务。"
+        />
       ) : emptyAfterFilter ? (
         <EmptyState
-          mark="空"
+          icon="target"
           title="这一类里还没有目标"
           body="换个类别看看，或者现在就立一个。"
           compact
@@ -414,9 +410,7 @@ export function GoalsView() {
             </>
           ) : allCompleted ? (
             <div className="all-done-note">
-              <span className="all-done-mark" aria-hidden="true">
-                成
-              </span>
+              <span className="all-done-mark"><Icon name="check" size={23} /></span>
               <div>
                 <h3>手上的目标都走完了</h3>
                 <p>可以歇一会儿，也可以再立一个方向。</p>
@@ -433,9 +427,7 @@ export function GoalsView() {
                 aria-expanded={completedOpen}
               >
                 <span className="achieved-title">
-                  <span className="achieved-seal" aria-hidden="true">
-                    成
-                  </span>
+                  <span className="achieved-seal"><Icon name="check" size={15} /></span>
                   已达成
                 </span>
                 <span className="achieved-hint">
@@ -516,7 +508,6 @@ export function GoalsView() {
         }}
       />
 
-      <Fab label="新增目标" onClick={openNewGoal} />
     </div>
   )
 }

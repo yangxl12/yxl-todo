@@ -1,18 +1,20 @@
 import type { ReactNode } from 'react'
 
+import { Icon, type IconName } from './Icon'
+
 interface EmptyStateProps {
-  mark: string
+  icon: IconName
   title: string
   body: string
   children?: ReactNode
   compact?: boolean
 }
 
-export function EmptyState({ mark, title, body, children, compact }: EmptyStateProps) {
+export function EmptyState({ icon, title, body, children, compact }: EmptyStateProps) {
   return (
     <div className={compact ? 'empty-state empty-state-compact' : 'empty-state'}>
       <span className="empty-mark" aria-hidden="true">
-        {mark}
+        <Icon name={icon} size={24} />
       </span>
       <div>
         <h2 className="empty-title">{title}</h2>

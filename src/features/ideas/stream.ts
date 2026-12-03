@@ -2,7 +2,6 @@ export const PAGE_SIZE = 30
 
 interface StreamMemory {
   query: string
-  searchOpen: boolean
   activeTag: string | null
   visibleCount: number
   /** The thought just written, so the stream can hand its card a visible arrival. */
@@ -16,7 +15,6 @@ interface StreamMemory {
  */
 export const streamMemory: StreamMemory = {
   query: '',
-  searchOpen: false,
   activeTag: null,
   visibleCount: PAGE_SIZE,
   justAddedId: null,
@@ -30,7 +28,6 @@ export const streamMemory: StreamMemory = {
 export function rememberNewIdea(id: string): void {
   streamMemory.justAddedId = id
   streamMemory.query = ''
-  streamMemory.searchOpen = false
   streamMemory.activeTag = null
   streamMemory.visibleCount = PAGE_SIZE
 }

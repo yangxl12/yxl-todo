@@ -3,9 +3,8 @@ import type { ThemeMode } from './types'
 import { rememberTheme } from './storage'
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
-const META_LIGHT = '#f3eee3'
-const META_DARK = '#17150f'
-const MATERIAL_KEY = 'shiyan:material'
+const META_LIGHT = '#f3f5fb'
+const META_DARK = '#111625'
 
 function getSystemDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia(DARK_QUERY).matches
@@ -41,29 +40,4 @@ export function useTheme(mode: ThemeMode, ready: boolean) {
   }, [mode, ready])
 
   return resolvedDark
-}
-
-export interface MaterialPreference {
-  reduced: boolean
-  change: (reduced: boolean) => void
-}
-
-export function useReducedTransparency(): MaterialPreference {
-  const [reduced, setReduced] = useState(() => document.documentElement.dataset.material === 'solid')
-
-  const change = (next: boolean) => {
-    const { dataset } = document.documentElement
-    if (next) dataset.material = 'solid'
-    else delete dataset.material
-    setReduced(next)
-
-    try {
-      if (next) localStorage.setItem(MATERIAL_KEY, 'solid')
-      else localStorage.removeItem(MATERIAL_KEY)
-    } catch {
-      // The choice still applies for the rest of this page session.
-    }
-  }
-
-  return { reduced, change }
 }

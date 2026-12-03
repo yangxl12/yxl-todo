@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Button, IconButton } from '../../components/Button'
 import { ChoiceSheet } from '../../components/ChoiceSheet'
 import { EmptyState } from '../../components/EmptyState'
-import { Fab } from '../../components/Fab'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { IDEA_SORTS } from '../../lib/domains'
 import { useApp } from '../../lib/store'
 import { collectTags } from '../../lib/tags'
-import { useTopbarSlot } from '../../lib/topbar'
 import { useTrashAction } from '../../lib/useTrashAction'
 import type { Idea, IdeaSort } from '../../lib/types'
 import { IdeaCard } from './IdeaCard'
@@ -39,15 +36,11 @@ interface IdeasViewProps {
 
 export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
   const { data, dispatch } = useApp()
-  const topbarSlot = useTopbarSlot()
   const [query, setQuery] = useState(() => streamMemory.query)
-  const [searchOpen, setSearchOpen] = useState(() => streamMemory.searchOpen)
   const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
   const [sortOpen, setSortOpen] = useState(false)
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
   const [lastAddedId, setLastAddedId] = useState<string | null>(() => streamMemory.justAddedId)
-  const searchInputRef = useRef<HTMLInputElement>(null)
-  const focusSearchRef = useRef(false)
 
   const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
 
@@ -87,16 +80,8 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
   }, [query, activeTag, data.prefs.ideaSort])
 
   useEffect(() => {
-    Object.assign(streamMemory, { query, searchOpen, activeTag, visibleCount })
-  }, [query, searchOpen, activeTag, visibleCount])
-
-  // Restoring a search must not steal focus (or raise a phone keyboard) on
-  // the way back from a thought; only a press on the search button may.
-  useEffect(() => {
-    if (!searchOpen || !focusSearchRef.current) return
-    focusSearchRef.current = false
-    searchInputRef.current?.focus()
-  }, [searchOpen])
+    Object.assign(streamMemory, { query, activeTag, visibleCount })
+  }, [query, activeTag, visibleCount])
 
   useEffect(() => {
     if (activeTag && !allTags.includes(activeTag)) setActiveTag(null)
@@ -125,61 +110,36 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
   const clearFilters = () => {
     setQuery('')
     setActiveTag(null)
-    setSearchOpen(false)
-  }
-
-  const closeSearch = () => {
-    setSearchOpen(false)
-    setQuery('')
   }
 
   return (
     <div className="ideas-view">
-      <h1 className="page-heading">念头</h1>
+      <div className="page-intro">
+        <h1 className="page-heading">念头</h1>
+        <p className="page-summary">共 {data.ideas.length} 则念头</p>
+      </div>
 
-      {topbarSlot
-        ? createPortal(
-            <>
-              <button
-                type="button"
-                className="sort-trigger"
-                onClick={() => setSortOpen(true)}
-                aria-label={`排序方式：${currentSort.label}`}
-                title={`排序方式：${currentSort.label}`}
-              >
-                <Icon name="sort" size={15} />
-                <span>{currentSort.label}</span>
-              </button>
-              <IconButton
-                label={searchOpen ? '收起搜索' : '搜索念头'}
-                icon="search"
-                onClick={() => {
-                  if (searchOpen) closeSearch()
-                  else {
-                    focusSearchRef.current = true
-                    setSearchOpen(true)
-                  }
-                }}
-                className={searchOpen ? 'is-active' : undefined}
-              />
-            </>,
-            topbarSlot,
-          )
-        : null}
+      <button type="button" className="capture-card" onClick={onCompose}>
+        <span className="capture-icon"><Icon name="notes" size={24} /></span>
+        <span>新增念头</span>
+        <span className="capture-plus"><Icon name="plus" size={22} /></span>
+      </button>
 
       <section className="ideas-stream" aria-label="念头列表">
-        {searchOpen ? (
+        <div className="stream-controls">
           <div className="search-bar">
-            <Icon name="search" size={17} />
+            <Icon name="search" size={19} />
             <input
-              ref={searchInputRef}
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Escape') closeSearch()
+                if (event.key === 'Escape' && query) {
+                  event.preventDefault()
+                  setQuery('')
+                }
               }}
-              placeholder="搜念头或标签…"
+              placeholder="搜索念头或标签"
               aria-label="搜索念头或标签"
             />
             {query ? (
@@ -191,7 +151,17 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
               />
             ) : null}
           </div>
-        ) : null}
+          <button
+            type="button"
+            className="sort-trigger"
+            onClick={() => setSortOpen(true)}
+            aria-label={'排序方式：' + currentSort.label}
+            title={'排序方式：' + currentSort.label}
+          >
+            <Icon name="sort" size={18} />
+            <span>{currentSort.label}</span>
+          </button>
+        </div>
 
         {allTags.length ? (
           <div className="filter-strip" aria-label="按标签筛选">
@@ -219,19 +189,15 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
 
         {!data.ideas.length ? (
           <EmptyState
-            mark="白"
-            title="纸上还空着"
-            body="第一念不必完整。一句疑惑、一个想试的方向，先让它落下来。"
-          >
-            <Button variant="secondary" icon="feather" onClick={onCompose}>
-              写下第一念
-            </Button>
-          </EmptyState>
+            icon="notes"
+            title="还没有念头"
+            body="记录一个想法、问题或灵感。"
+          />
         ) : sortedIdeas.length === 0 ? (
           <EmptyState
-            mark="找"
-            title="这里没有那一念"
-            body="换个词，或把标签放下。你已经写下的，都还在。"
+            icon="search"
+            title="没有符合条件的念头"
+            body="试试其他关键词或清除筛选。"
             compact
           >
             <Button variant="secondary" onClick={clearFilters}>
@@ -271,13 +237,10 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
         )}
       </section>
 
-      <Fab label="新增念头" onClick={onCompose} />
-
       <ChoiceSheet<IdeaSort>
         open={sortOpen}
         onClose={() => setSortOpen(false)}
-        title="念头怎么排"
-        subtitle="顺序也是整理"
+        title="念头排序"
         titleId="idea-sort-title"
         options={IDEA_SORTS}
         value={data.prefs.ideaSort}

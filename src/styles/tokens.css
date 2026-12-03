@@ -1,13 +1,6 @@
 :root {
-  --font-serif: "Songti SC", "STZhongsong", "STSong", "Noto Serif SC", "Noto Serif CJK SC",
-    "Source Han Serif SC", "Source Han Serif CN", "SimSun", serif;
-  --font-display: "Fraunces Variable", "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
-  --font-sans: "Avenir Next", "Avenir", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
-    "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-sans: "DM Sans Variable", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
 
-  /* 字号：八档，语义命名。任何文字不小于 --fs-micro（12px），中文方块字
-     在 12px 以下横画会粘连成灰块。正文永远用 --fs-body（16px），手机
-     输入框继承它就不再触发 iOS 的聚焦放大。 */
   --fs-micro: 12px;
   --fs-label: 13px;
   --fs-body-s: 14px;
@@ -15,103 +8,86 @@
   --fs-title-s: 18px;
   --fs-title: 22px;
   --fs-title-l: 28px;
-  --fs-display: clamp(30px, 5.2vw, 38px);
+  --fs-display: clamp(32px, 5.2vw, 42px);
 
-  /* 行高：五档。跟着行宽走——桌面长正文 1.8，手机短行 1.7。 */
-  --lh-body: 1.8;
-  --lh-snug: 1.7;
-  --lh-ui: 1.5;
-  --lh-title: 1.35;
-  --lh-display: 1.2;
+  --lh-body: 1.75;
+  --lh-snug: 1.6;
+  --lh-ui: 1.45;
+  --lh-title: 1.3;
+  --lh-display: 1.12;
 
-  --paper: #f3eee3;
-  --paper-raised: #faf7ef;
-  --paper-deep: #e9e1d1;
-  --paper-wash: #ede5d7;
-  --ink: #201e19;
-  --ink-soft: #555045;
-  --ink-faint: #5f594d;
-  --ink-ghost: #665f53;
-  /* --line 是装饰线；控件边界必须用 --line-control，1.29:1 的框在户外等于没有框。 */
-  --line: rgba(32, 30, 25, 0.13);
-  --line-soft: rgba(32, 30, 25, 0.07);
-  --line-strong: rgba(32, 30, 25, 0.28);
-  --line-control: rgba(32, 30, 25, 0.52);
-  --card-solid: #faf7ef;
-  --card-deep: #f4eddf;
-  --sheet: #f7f2e7;
-  /* 填充与文字分家：填充色当文字用会在纸底上踩线。 */
-  --vermilion: #b23e27;
-  --vermilion-text: #a8381f;
-  --vermilion-bright: #c64a2d;
-  --vermilion-ink: #fdfffb;
-  --vermilion-soft: rgba(178, 62, 39, 0.09);
-  --vermilion-line: rgba(178, 62, 39, 0.28);
-  --moss: #52624e;
-  --moss-soft: rgba(82, 98, 78, 0.1);
-  --brass: #775a2e;
-  --brass-soft: rgba(119, 90, 46, 0.1);
-  --scrim: rgba(27, 23, 17, 0.46);
-  --shadow-sm: 0 1px 1px rgba(44, 35, 22, 0.03), 0 8px 22px rgba(44, 35, 22, 0.04);
-  --shadow-md: 0 2px 4px rgba(44, 35, 22, 0.04), 0 18px 48px rgba(44, 35, 22, 0.08);
-  --shadow-float: 0 20px 60px rgba(35, 27, 17, 0.18);
-  --page-gradient: radial-gradient(960px 520px at 81% -8%, rgba(185, 76, 42, 0.1), transparent 64%),
-    radial-gradient(760px 560px at -9% 30%, rgba(123, 113, 78, 0.07), transparent 66%);
-  --grain-opacity: 0.038;
-  --grain-blend: multiply;
-  --today-bg: #26221b;
-  --today-bg-2: #30251d;
-  --today-text: #f7f0e2;
-  --today-muted: #bdb3a2;
-  --today-line: rgba(247, 240, 226, 0.16);
-  --ember-bg: #28221a;
-  --ember-bg-2: #1c1913;
-  --ember-text: #f5eddf;
-  --ember-muted: #beb2a0;
-  --toast-bg: #27221a;
-  --toast-text: #f5eddf;
-  --toast-muted: rgba(245, 237, 223, 0.58);
-  --toast-accent: #d9ad70;
-  --rail-paper: #eee7d9;
-  --glass-solid: #f8f3e8;
-  --glass-tint: rgb(251 247 238 / 0.86);
-  --material-edge: #c6b7a1;
-  --material-rim: rgb(255 252 244 / 0.82);
-  --material-underside: rgb(101 69 42 / 0.12);
-  --glass-shadow: 0 2px 6px #2b21141a, 0 12px 28px #2b21141f;
-  --nav-selection: rgb(178 62 39 / 0.12);
-  --nav-muted: var(--ink-faint);
-  --nav-mark: var(--vermilion-text);
-  --focus-ring: #8d301d;
-  --action-edge: #8e321e;
-  --action-rim: rgb(255 233 212 / 0.24);
-  --action-hover: #9e351f;
-  --action-press: #872c19;
-  --action-shadow: 0 2px 5px #6b261c2e, 0 5px 14px #8e382326;
+  --paper: #f3f5fb;
+  --paper-raised: #ffffff;
+  --paper-deep: #e7ebf7;
+  --paper-wash: #eceff8;
+  --card-solid: #ffffff;
+  --card-deep: #f7f8fd;
+  --sheet: #ffffff;
+  --ink: #17213a;
+  --ink-soft: #3e4b6a;
+  --ink-faint: #52617d;
+  --ink-ghost: #5b6884;
+  --line: rgba(28, 46, 93, 0.10);
+  --line-soft: rgba(28, 46, 93, 0.055);
+  --line-strong: rgba(28, 46, 93, 0.23);
+  --line-control: rgba(28, 46, 93, 0.54);
 
-  --domain-work: #a84831;
-  --domain-study: #3f626b;
-  --domain-health: #596d4f;
-  --domain-life: #7f602c;
-  --domain-create: #77504e;
+  --accent: #354bd9;
+  --accent-text: #293fc1;
+  --accent-ink: #ffffff;
+  --accent-soft: #e9edff;
+  --accent-line: #bdc8fa;
+  --accent-hover: #293dc6;
+  --capture-bg: #354bd9;
+  --capture-hover: #293dc6;
+  --capture-ink: #ffffff;
+  --capture-plus-bg: #c9f271;
+  --capture-plus-ink: #263c12;
+  --danger: #ad2f46;
+  --danger-soft: #fcebf0;
+  --danger-ink: #ffffff;
+  --moss: #366036;
+  --moss-soft: #edf6e6;
+  --brass: #795313;
+  --brass-soft: #fff3dc;
+  --focus-ring: #2f46c9;
+
+  --today-bg: #ffffff;
+  --today-header: #e9edff;
+  --today-task-bg: #f4f6ff;
+  --method-bg: #edf5eb;
+  --quote-bg: #edf0ff;
+
+  --scrim: rgba(17, 27, 55, 0.46);
+  --shadow-sm: 0 2px 8px rgba(37, 58, 112, 0.045);
+  --shadow-md: 0 8px 24px rgba(37, 58, 112, 0.09);
+  --shadow-float: 0 16px 48px rgba(24, 39, 81, 0.18);
+  --toast-bg: #202c49;
+  --toast-text: #ffffff;
+  --toast-muted: #cad4f0;
+  --toast-accent: #d7e0ff;
+  --toast-action: #202c49;
+
+  --domain-work: #4056cf;
+  --domain-study: #704cac;
+  --domain-health: #4d782a;
+  --domain-life: #9a5a16;
+  --domain-create: #9c476c;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.3, 1.25, 0.55, 1);
   --dur-fast: 130ms;
-  --dur-base: 220ms;
-  --dur-slow: 380ms;
-  --radius-card: 12px;
-  --radius-control: 8px;
-  --radius-glass: 28px;
-  --radius-rail: 22px;
-  --radius-sheet-mobile: 24px;
-  --radius-sheet-desktop: 20px;
-  --card-gap: 11px;
-  --dock-height: 64px;
-  --dock-inset: 6px;
-  --dock-bottom: calc(8px + env(safe-area-inset-bottom));
-  --dock-gutter: clamp(12px, 3.6vw, 16px);
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --radius-card: 22px;
+  --radius-control: 13px;
+  --radius-sheet-mobile: 25px;
+  --radius-sheet-desktop: 24px;
+  --card-gap: 14px;
+  --dock-height: 66px;
+  --dock-bottom: calc(11px + env(safe-area-inset-bottom));
+  --dock-gutter: clamp(14px, 4vw, 22px);
   --dock-clearance: calc(var(--dock-bottom) + var(--dock-height));
   --floating-right: calc(16px + env(safe-area-inset-right));
   --floating-bottom: calc(var(--dock-clearance) + 12px);
@@ -122,9 +98,9 @@
     var(--floating-size) + 2 * var(--editor-bar-padding) + 1px + env(safe-area-inset-bottom)
   );
   --notice-bottom: var(--floating-bottom);
-  --topbar-height: 52px;
-  --page-max: 920px;
-  --page-gutter: clamp(18px, 4.6vw, 48px);
+  --topbar-height: 62px;
+  --page-max: 1032px;
+  --page-gutter: clamp(16px, 4.4vw, 48px);
 }
 
 html:has(.main-content-detail) {
@@ -132,117 +108,77 @@ html:has(.main-content-detail) {
 }
 
 html[data-theme='dark'] {
-  --paper: #17150f;
-  --paper-raised: #211e17;
-  --paper-deep: #100f0b;
-  --paper-wash: #1c1913;
-  /* 暗色不是反色：正文收到 13–14:1，纯白在 OLED 上会 halation。 */
-  --ink: #eae2d3;
-  --ink-soft: #b6ad9b;
-  --ink-faint: #a79e8d;
-  --ink-ghost: #978d7c;
-  --line: rgba(238, 231, 217, 0.12);
-  --line-soft: rgba(238, 231, 217, 0.06);
-  --line-strong: rgba(238, 231, 217, 0.28);
-  --line-control: rgba(238, 231, 217, 0.4);
-  --card-solid: #201d16;
-  --card-deep: #26221a;
-  --sheet: #1c1913;
-  --vermilion: #e06a49;
-  --vermilion-text: #e06a49;
-  --vermilion-bright: #ee7d5c;
-  --vermilion-ink: #18140f;
-  --vermilion-soft: rgba(224, 106, 73, 0.13);
-  --vermilion-line: rgba(224, 106, 73, 0.34);
-  --moss: #9aac91;
-  --moss-soft: rgba(154, 172, 145, 0.12);
-  --brass: #c29b5b;
-  --brass-soft: rgba(194, 155, 91, 0.12);
-  --scrim: rgba(5, 5, 3, 0.66);
-  --shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.16), 0 10px 30px rgba(0, 0, 0, 0.16);
-  --shadow-md: 0 2px 5px rgba(0, 0, 0, 0.2), 0 20px 55px rgba(0, 0, 0, 0.28);
-  --shadow-float: 0 24px 70px rgba(0, 0, 0, 0.52);
-  --page-gradient: radial-gradient(920px 520px at 82% -9%, rgba(204, 91, 56, 0.11), transparent 63%),
-    radial-gradient(720px 520px at -8% 32%, rgba(135, 154, 125, 0.05), transparent 64%);
-  --grain-opacity: 0.052;
-  --grain-blend: screen;
-  --today-bg: #221e17;
-  --today-bg-2: #2a2119;
-  --today-text: #f2ebde;
-  --today-muted: #a99f8e;
-  --today-line: rgba(242, 235, 222, 0.14);
-  --ember-bg: #272018;
-  --ember-bg-2: #1a1711;
-  --ember-text: #f2e9da;
-  --ember-muted: #ae9f8d;
-  --toast-bg: #2b251d;
-  --toast-text: #f3ebdd;
-  --toast-muted: rgba(243, 235, 221, 0.62);
-  --toast-accent: #d9b276;
-  --rail-paper: #1b1812;
-  --glass-solid: #272019;
-  --glass-tint: rgb(40 35 29 / 0.90);
-  --material-edge: #605044;
-  --material-rim: rgb(255 222 178 / 0.17);
-  --material-underside: rgb(0 0 0 / 0.32);
-  --glass-shadow: 0 2px 8px #0005, 0 14px 30px #0007;
-  --nav-selection: rgb(238 125 92 / 0.15);
-  --nav-muted: var(--ink-soft);
-  --nav-mark: var(--vermilion-bright);
-  --focus-ring: #f2a087;
-  --action-edge: #f38b6a;
-  --action-rim: rgb(255 238 214 / 0.27);
-  --action-hover: #ee7d5c;
-  --action-press: #d46142;
-  --action-shadow: 0 2px 5px #0005, 0 6px 15px #0006;
+  --paper: #111625;
+  --paper-raised: #1a2236;
+  --paper-deep: #202942;
+  --paper-wash: #202942;
+  --card-solid: #1a2236;
+  --card-deep: #1e273d;
+  --sheet: #1a2236;
+  --ink: #edf1ff;
+  --ink-soft: #d0d8ee;
+  --ink-faint: #adb9d5;
+  --ink-ghost: #9dabc9;
+  --line: rgba(213, 224, 255, 0.13);
+  --line-soft: rgba(213, 224, 255, 0.075);
+  --line-strong: rgba(213, 224, 255, 0.26);
+  --line-control: rgba(213, 224, 255, 0.45);
 
-  --domain-work: #d1785e;
-  --domain-study: #7fa5ad;
-  --domain-health: #9eaf92;
-  --domain-life: #c4a063;
-  --domain-create: #b58a86;
+  --accent: #aab9ff;
+  --accent-text: #b6c4ff;
+  --accent-ink: #182352;
+  --accent-soft: #293761;
+  --accent-line: #5469aa;
+  --accent-hover: #c1cdff;
+  --capture-bg: #3449bf;
+  --capture-hover: #4156c9;
+  --danger: #ff9aaf;
+  --danger-soft: #412737;
+  --danger-ink: #3e1424;
+  --moss: #b7dca2;
+  --moss-soft: #293a30;
+  --brass: #e9c58c;
+  --brass-soft: #3c3126;
+  --focus-ring: #c3cfff;
+
+  --today-bg: #1a2236;
+  --today-header: #26345d;
+  --today-task-bg: #202d4b;
+  --method-bg: #233730;
+  --quote-bg: #242f52;
+
+  --scrim: rgba(6, 9, 18, 0.69);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.13);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.22);
+  --shadow-float: 0 16px 48px rgba(0, 0, 0, 0.48);
+  --toast-bg: #2b385a;
+
+  --domain-work: #a7b8ff;
+  --domain-study: #c9aeff;
+  --domain-health: #b7dca2;
+  --domain-life: #efbf84;
+  --domain-create: #f2a6ca;
 }
 
-.domain-work {
-  --domain-color: var(--domain-work);
-}
-.domain-study {
-  --domain-color: var(--domain-study);
-}
-.domain-health {
-  --domain-color: var(--domain-health);
-}
-.domain-life {
-  --domain-color: var(--domain-life);
-}
-.domain-create {
-  --domain-color: var(--domain-create);
-}
+.domain-work { --domain-color: var(--domain-work); }
+.domain-study { --domain-color: var(--domain-study); }
+.domain-health { --domain-color: var(--domain-health); }
+.domain-life { --domain-color: var(--domain-life); }
+.domain-create { --domain-color: var(--domain-create); }
 
 @media (min-width: 980px) {
   :root {
-    --card-gap: 16px;
+    --card-gap: 18px;
     --dock-clearance: 0px;
-    --floating-right: 30px;
-    --floating-bottom: 30px;
+    --floating-right: 26px;
+    --floating-bottom: 26px;
     --notice-bottom: 24px;
+    --topbar-height: 70px;
   }
 }
 
-@media (max-width: 360px) {
-  :root {
-    --dock-gutter: 9px;
-  }
-}
-
-/*
- * 手机断点。clamp() 的下限在窄屏上是陷阱：clamp(30px, 5.2vw, 38px) 在 375
- * 宽上算出 19.5px，被下限顶成 30px，vw 那一段等于白写。行高则跟着行宽走——
- * 手机上每行只有 20 字上下，1.8 会把 6 行段落散成 6 块。
- */
 @media (max-width: 619px) {
   :root {
-    --fs-display: clamp(26px, 8vw, 32px);
-    --lh-body: 1.7;
+    --fs-display: 32px;
   }
 }

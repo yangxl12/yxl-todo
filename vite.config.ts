@@ -75,8 +75,8 @@ export default defineConfig(() => {
           scope: base,
           display: 'standalone',
           orientation: 'any',
-          theme_color: '#f3eee3',
-          background_color: '#f3eee3',
+          theme_color: '#f3f5fb',
+          background_color: '#f3f5fb',
           categories: ['productivity', 'lifestyle'],
           icons: [
             {

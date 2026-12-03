@@ -46,26 +46,12 @@ body {
   min-height: 100dvh;
   overscroll-behavior-y: none;
   background-color: var(--paper);
-  background-image: var(--page-gradient);
-  background-repeat: no-repeat;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   line-height: var(--lh-snug);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: var(--grain-opacity);
-  mix-blend-mode: var(--grain-blend);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
 }
 
 #root {
@@ -88,7 +74,7 @@ h1,
 h2,
 h3,
 h4 {
-  font-weight: 500;
+  font-weight: 650;
 }
 
 ul,
@@ -127,7 +113,7 @@ svg {
 
 ::selection {
   color: var(--ink);
-  background: rgba(190, 95, 55, 0.22);
+  background: var(--accent-soft);
 }
 
 :focus-visible {
@@ -171,7 +157,7 @@ dialog :focus-visible {
   background: var(--ink);
   color: var(--paper);
   font-size: var(--fs-label);
-  border-radius: 3px;
+  border-radius: var(--radius-control);
   transition: transform var(--dur-base) var(--ease-out);
 }
 
@@ -216,63 +202,6 @@ html.modal-open body {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
-}
-
-/* First paint: keep the very first moment intentional even before JS/CSS load. */
-.boot-screen {
-  min-height: 100dvh;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 15px;
-  color: var(--ink);
-}
-
-.boot-seal {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border: 1px solid var(--vermilion);
-  color: var(--vermilion-text);
-  font-family: var(--font-serif);
-  font-size: var(--fs-display);
-  line-height: 1;
-  transform: rotate(-2deg);
-}
-
-.boot-word {
-  font-family: var(--font-serif);
-  font-size: var(--fs-body);
-  letter-spacing: 0.5em;
-  padding-left: 0.5em;
-  color: var(--ink-soft);
-}
-
-.boot-line {
-  display: block;
-  width: 34px;
-  height: 1px;
-  background: var(--vermilion);
-  transform-origin: left center;
-  animation: bootLine 1.6s var(--ease-out) infinite;
-}
-
-@keyframes bootLine {
-  0%,
-  100% {
-    transform: scaleX(0.25);
-    opacity: 0.4;
-  }
-  50% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-}
-
-.noscript {
-  padding: 24px;
-  font-family: var(--font-serif);
 }
 
 @media (prefers-reduced-motion: reduce) {

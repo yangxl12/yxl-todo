@@ -6,11 +6,9 @@ import { cx, scrollToTop } from '../lib/utils'
 interface BackToTopProps {
   /** How far down the page has to be before the button is worth showing. */
   threshold?: number
-  /** 页面上还有一颗新增按钮时，把自己挪到它上面，别叠在一起。 */
-  lift?: boolean
 }
 
-export function BackToTop({ threshold = 620, lift = false }: BackToTopProps) {
+export function BackToTop({ threshold = 620 }: BackToTopProps) {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -38,7 +36,7 @@ export function BackToTop({ threshold = 620, lift = false }: BackToTopProps) {
   return createPortal(
     <button
       type="button"
-      className={cx('back-to-top', visible && 'is-visible', lift && 'is-lifted')}
+      className={cx('back-to-top', visible && 'is-visible')}
       onClick={scrollToTop}
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}

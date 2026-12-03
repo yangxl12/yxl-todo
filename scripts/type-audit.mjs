@@ -150,7 +150,7 @@ for (const [key, n] of lhStruct) {
 }
 
 // ---------- 2. 对比度 ----------
-const fgKeys = ['--ink', '--ink-soft', '--ink-faint', '--ink-ghost', '--vermilion-text', '--moss', '--brass'];
+const fgKeys = ['--ink', '--ink-soft', '--ink-faint', '--ink-ghost', '--accent-text', '--danger', '--moss', '--brass'];
 const bgKeys = ['--paper', '--paper-raised', '--paper-deep', '--sheet'];
 
 const report = (name, set) => {

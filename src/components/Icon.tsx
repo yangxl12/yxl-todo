@@ -2,6 +2,8 @@ import type { ReactNode, SVGProps } from 'react'
 
 export type IconName =
   | 'spark'
+  | 'notes'
+  | 'target'
   | 'plus'
   | 'search'
   | 'close'
@@ -28,9 +30,6 @@ export type IconName =
   | 'upload'
   | 'install'
   | 'more'
-  | 'feather'
-  | 'compass'
-  | 'flame'
   | 'lock'
   | 'key'
   | 'eye'
@@ -47,10 +46,13 @@ export type IconName =
   | 'checkCircle'
 
 const paths: Record<IconName, ReactNode> = {
-  spark: (
+  spark: <path d="M11 2.5c0 5-3 8-8 8 5 0 8 3 8 8 0-5 3-8 8-8-5 0-8-3-8-8ZM19 15v6m-3-3h6" />,
+  notes: <path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm1 0v16M12 9h4m-4 4h4" />,
+  target: (
     <>
-      <path d="M12 3.2c.5 4.1 2.7 6.3 6.8 6.8-4.1.5-6.3 2.7-6.8 6.8-.5-4.1-2.7-6.3-6.8-6.8 4.1-.5 6.3-2.7 6.8-6.8Z" />
-      <path d="M18.6 15.4c.2 1.6 1.1 2.5 2.7 2.7-1.6.2-2.5 1.1-2.7 2.7-.2-1.6-1.1-2.5-2.7-2.7 1.6-.2 2.5-1.1 2.7-2.7Z" />
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
@@ -134,24 +136,6 @@ const paths: Record<IconName, ReactNode> = {
       <circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none" />
       <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
       <circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none" />
-    </>
-  ),
-  feather: (
-    <>
-      <path d="M20 4c-6 .2-11 2.3-13.2 7.2-1.3 2.7-.9 5.4-.9 5.4s2.7.4 5.4-.9C16.2 13.5 19.8 10 20 4Z" />
-      <path d="M4 20l6.5-6.5M9 14h5M12 11V7" />
-    </>
-  ),
-  compass: (
-    <>
-      <circle cx="12" cy="12" r="8.6" />
-      <path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1Z" />
-    </>
-  ),
-  flame: (
-    <>
-      <path d="M12 21c4 0 6.5-2.4 6.5-6 0-2.8-1.5-5.1-4-7.4-.1 2.2-.8 3.9-2.1 4.8.5-2.8-.2-5.5-2.2-7.4.1 3.6-4.7 5.9-4.7 10 0 3.6 2.6 6 6.5 6Z" />
-      <path d="M12 21c1.8 0 3-1.3 3-3.1 0-1.4-.7-2.4-2-3.6-.1 1.5-1 2.4-1 3.6 0 1.8-1 3.1 0 3.1Z" />
     </>
   ),
   lock: (
@@ -239,7 +223,7 @@ export function Icon({ name, size = 20, filled = false, ...props }: IconProps) {
       height={size}
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.85"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

@@ -196,7 +196,7 @@ export function AiPolishSheet({
           aria-expanded={showOriginal}
         >
           <span>
-            <Icon name="feather" size={14} /> 原念
+            <Icon name="notes" size={14} /> 原念
           </span>
           <span className="ai-context-date">{sourceText.trim().length} 字</span>
           <Icon name="chevronDown" size={14} className={cx('chevron', showOriginal && 'is-up')} />

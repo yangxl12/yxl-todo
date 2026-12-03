@@ -2,7 +2,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { BackToTop } from '../../components/BackToTop'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
-import { Fab } from '../../components/Fab'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { writeClipboard } from '../../lib/clipboard'
@@ -91,7 +90,7 @@ function TypeBadge({ kind }: { kind: FireItem['kind'] }) {
   return (
     <span className={cx('fire-type', `fire-type-${kind}`)}>
       <Icon name={kind === 'method' ? 'flask' : 'quote'} size={12} filled={kind === 'quote'} />
-      {kind === 'method' ? '有据可循' : '一句力量'}
+      {kind === 'method' ? '科学方法' : '燃句'}
     </span>
   )
 }
@@ -193,9 +192,6 @@ function ScienceDetails({ item }: { item: FireMethod }) {
   )
 }
 
-/* The method card is the same plate as the quote below it, cut differently:
-   brass instead of vermilion, crop marks instead of rings, and the one step it
-   asks for sits in its own compartment. Same family, different job. */
 function MethodHero({
   item,
   nav,
@@ -209,10 +205,6 @@ function MethodHero({
   const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim())
   return (
     <article className="hero-card method-hero">
-      <span className="hero-crop" aria-hidden="true" />
-      <span className="method-watermark" aria-hidden="true">
-        法
-      </span>
       <div className="hero-meta">
         <TypeBadge kind="method" />
         <span className="theme-tag">{item.theme}</span>
@@ -284,10 +276,6 @@ function QuoteHero({
   const hasByline = Boolean(item.attribution.trim() || item.source.trim())
   return (
     <article className="hero-card quote-hero">
-      <span className="quote-halo" aria-hidden="true" />
-      <span className="quote-watermark" aria-hidden="true">
-        燃
-      </span>
       <div className="hero-meta">
         <TypeBadge kind="quote" />
         <span className="theme-tag">{item.theme}</span>
@@ -520,36 +508,41 @@ export function FireView() {
 
   return (
     <div className="fire-view">
-      <h1 className="page-heading">火种</h1>
+      <div className="page-intro page-intro-actions">
+        <div>
+          <h1 className="page-heading">火种</h1>
+          <p className="page-summary">{methods.length} 个方法 · {quotes.length} 则燃句</p>
+        </div>
+        <Button variant="primary" icon="plus" onClick={openEditor}>新增火种</Button>
+      </div>
 
-      {/* Both decks stay put whatever tab is picked: they are the page's
-          anchor, and hiding them made the top unreachable once a filter
-          was chosen. Each remembers where the reader stopped. */}
-      {method ? (
-        <FireDeck
-          label="科学方法"
-          tone="brass"
-          items={methods}
-          index={methodCursor.index}
-          onStep={methodCursor.step}
-          announce={(item, at) => `第 ${at + 1} 条，共 ${methods.length} 条：${item.title}`}
-        >
-          {(item, nav) => <MethodHero item={item} nav={nav} onDelete={deleteItem} />}
-        </FireDeck>
-      ) : null}
+      <div className="fire-decks">
+        {method ? (
+          <FireDeck
+            label="科学方法"
+            tone="method"
+            items={methods}
+            index={methodCursor.index}
+            onStep={methodCursor.step}
+            announce={(item, at) => `第 ${at + 1} 条，共 ${methods.length} 条：${item.title}`}
+          >
+            {(item, nav) => <MethodHero item={item} nav={nav} onDelete={deleteItem} />}
+          </FireDeck>
+        ) : null}
 
-      {quote ? (
-        <FireDeck
-          label="燃句"
-          tone="ember"
-          items={quotes}
-          index={quoteCursor.index}
-          onStep={quoteCursor.step}
-          announce={(item, at) => `第 ${at + 1} 条，共 ${quotes.length} 条：${item.body}`}
-        >
-          {(item, nav) => <QuoteHero item={item} nav={nav} onDelete={deleteItem} />}
-        </FireDeck>
-      ) : null}
+        {quote ? (
+          <FireDeck
+            label="燃句"
+            tone="quote"
+            items={quotes}
+            index={quoteCursor.index}
+            onStep={quoteCursor.step}
+            announce={(item, at) => `第 ${at + 1} 条，共 ${quotes.length} 条：${item.body}`}
+          >
+            {(item, nav) => <QuoteHero item={item} nav={nav} onDelete={deleteItem} />}
+          </FireDeck>
+        ) : null}
+      </div>
 
       <div className="fire-tabs" role="group" aria-label="火种分类">
         {FILTERS.map((item) => (
@@ -583,7 +576,7 @@ export function FireView() {
 
       {nothingLeft ? (
         <EmptyState
-          mark="添"
+          icon="spark"
           title="火种还没点起来"
           body="写一条自己信得过的做法，或者抄一句想记住的话。也可以先把移走的内置卡放回来。"
         >
@@ -604,7 +597,7 @@ export function FireView() {
         </EmptyState>
       ) : nothingSaved ? (
         <EmptyState
-          mark="留"
+          icon="bookmark"
           title="还没有收下哪一簇"
           body="看到一句合用的话、一个想试的方法，就点一下『收下』。它们会在这里重逢。"
           compact
@@ -673,8 +666,7 @@ export function FireView() {
         onSave={saveCard}
       />
 
-      <Fab label="新增火种" onClick={openEditor} />
-      <BackToTop lift />
+      <BackToTop />
     </div>
   )
 }

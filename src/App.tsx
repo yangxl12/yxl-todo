@@ -8,11 +8,10 @@ import { ToastProvider, useToast } from './components/Toast'
 import { useApp } from './lib/store'
 import { takeUpdateReturn, UpdateProvider, useAppUpdate } from './lib/appUpdate'
 import { useHashRoute } from './lib/useHashRoute'
-import { useReducedTransparency, useTheme } from './lib/useTheme'
+import { useTheme } from './lib/useTheme'
 import { CalendarDayProvider, useCalendarDay } from './lib/calendarDay'
-import { daysSinceEpoch, formatFullDate } from './lib/date'
+import { daysSinceEpoch, formatFullDate, toDateKey } from './lib/date'
 import { InstallProvider } from './lib/useInstallPrompt'
-import { TopbarSlotProvider } from './lib/topbar'
 import { cx, isMac } from './lib/utils'
 import { IdeaDetailView } from './features/ideas/IdeaDetailView'
 import { IdeasView } from './features/ideas/IdeasView'
@@ -37,9 +36,7 @@ function jumpTo(top: number) {
 function BootScreen() {
   return (
     <div className="boot-screen" aria-label="拾焰正在打开">
-      <div className="boot-seal">焰</div>
-      <p className="boot-word">拾焰</p>
-      <span className="boot-line" />
+      <Brand />
     </div>
   )
 }
@@ -49,17 +46,8 @@ function AppContent() {
   const today = useCalendarDay()
   const { tab, ideaId, composing, navigate, openIdea, openComposer, closeIdea } = useHashRoute()
   const resolvedDark = useTheme(data.prefs.theme, ready)
-  const material = useReducedTransparency()
   // 刚从「检查更新」换过来，就把设置接着摊开，让人看见版本确实动了。
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
-  // Page controls are rendered by each view but live in the header row, so a
-  // stable callback ref hands them the slot instead of making them duplicate
-  // the header markup.
-  const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null)
-  const bindActions = useCallback((node: HTMLDivElement | null) => {
-    setActionsHost(node)
-  }, [])
-
   // A thought page — saved or still being written — and the stream are two
   // views of the same tab, so opening one starts at the top and 完成 puts the
   // reader back where they left the list, including when the browser's own
@@ -113,7 +101,7 @@ function AppContent() {
   const nextTheme = resolvedDark ? 'light' : 'dark'
 
   return (
-    <TopbarSlotProvider host={actionsHost}>
+    <>
       <a className="skip-link" href="#main-content" onClick={(event) => {
         event.preventDefault()
         document.getElementById('main-content')?.focus()
@@ -122,12 +110,14 @@ function AppContent() {
       </a>
 
       <div className="app-frame">
-        <SideRail active={tab} onNavigate={navigate} dailyFragment={daily.kind === 'quote' ? daily.body : daily.title} />
+        <SideRail
+          active={tab}
+          onNavigate={navigate}
+          dailyFragment={daily.kind === 'quote' ? daily.body : daily.title}
+        />
         <div className="app-column">
-          <header className="topbar material-toolbar">
+          <header className="topbar">
             <div className="topbar-left">
-              {/* A thought page is about one thought: the way back takes the
-                  brand's seat, and the date/local chip step aside. */}
               {onThoughtPage ? (
                 <button type="button" className="topbar-back" onClick={backToIdeas}>
                   <Icon name="arrowLeft" size={15} />
@@ -138,13 +128,10 @@ function AppContent() {
                   <div className="topbar-mobile-brand">
                     <Brand />
                   </div>
-                  <div className="topbar-context">
-                    <span className="topbar-date">{formatFullDate(today)}</span>
-                    <span className="local-chip">
-                      <Icon name="lock" size={12} />
-                      仅此设备
-                    </span>
-                  </div>
+                  <time className="topbar-date" dateTime={toDateKey(today)}>
+                    <Icon name="calendar" size={16} />
+                    {formatFullDate(today)}
+                  </time>
                 </>
               )}
             </div>
@@ -154,9 +141,8 @@ function AppContent() {
                   {isMac() ? '⌘ ↵' : 'Ctrl ↵'} 完成
                 </span>
               ) : null}
-              <div className="topbar-page-actions" ref={bindActions} />
               <IconButton
-                label={resolvedDark ? '切换到纸色主题' : '切换到墨色主题'}
+                label={resolvedDark ? '切换到浅色主题' : '切换到深色主题'}
                 icon={resolvedDark ? 'sun' : 'moon'}
                 onClick={() =>
                   dispatch({ type: 'prefs/update', patch: { theme: nextTheme } })
@@ -190,8 +176,8 @@ function AppContent() {
       </div>
 
       {onThoughtPage ? null : <BottomNav active={tab} onNavigate={navigate} />}
-      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} material={material} />
-    </TopbarSlotProvider>
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+    </>
   )
 }
 

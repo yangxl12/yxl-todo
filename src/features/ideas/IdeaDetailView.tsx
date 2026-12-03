@@ -332,7 +332,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     return (
       <div className="idea-page">
         <EmptyState
-          mark="失"
+          icon="notes"
           title="这一念不在了"
           body="它可能已经被删除，或者这个链接指向的念头已经不在本机。"
         >
@@ -427,7 +427,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
         ) : null}
       </article>
 
-      <div className="idea-page-bar material-toolbar" ref={barRef}>
+      <div className="idea-page-bar" ref={barRef}>
         <div className="idea-page-tools">
           {idea ? (
             <button

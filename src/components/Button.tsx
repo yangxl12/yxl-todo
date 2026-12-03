@@ -30,7 +30,6 @@ export function Button({
       type={type}
       className={cx(
         'btn', `btn-${variant}`,
-        (variant === 'primary' || variant === 'danger') && 'material-action',
         size === 'small' && 'btn-small', full && 'btn-full', className,
       )}
       {...props}

@@ -1,120 +1,61 @@
-/* Today focus */
+/* Tasks due today or earlier */
 .today-strip {
-  position: relative;
-  margin: 0 0 29px;
-  padding: 20px 18px 11px;
+  margin-bottom: 24px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   overflow: hidden;
-  background: linear-gradient(136deg, var(--today-bg) 0%, var(--today-bg-2) 100%);
-  color: var(--today-text);
-  box-shadow: var(--shadow-md);
-}
-
-.today-strip::after {
-  content: '';
-  position: absolute;
-  right: -46px;
-  top: -74px;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(197, 91, 55, 0.28) 0%, rgba(197, 91, 55, 0) 66%);
-  pointer-events: none;
+  background: var(--today-bg);
+  box-shadow: var(--shadow-sm);
 }
 
 .today-head {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 9px;
+  padding: 16px;
+  background: var(--today-header);
 }
 
 .today-title-wrap {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
 }
 
 .today-sun {
-  position: relative;
-  width: 33px;
-  height: 33px;
+  display: grid;
+  place-items: center;
   flex: 0 0 auto;
-  border: 1px solid rgba(242, 234, 222, 0.18);
-  border-radius: 50%;
-  background: radial-gradient(circle at 42% 36%, #d36a47 0, #a8402b 54%, #7f2f21 100%);
-  box-shadow: 0 0 22px rgba(203, 96, 61, 0.25);
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: var(--card-solid);
+  color: var(--accent-text);
 }
 
 .today-strip h2 {
-  font-family: var(--font-serif);
-  font-size: var(--fs-title);
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-title-s);
   line-height: var(--lh-title);
 }
 
 .today-summary {
-  margin-top: 4px;
-  color: var(--today-muted);
-  font-family: var(--font-serif);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-  letter-spacing: 0.03em;
+  margin-top: 3px;
+  color: var(--ink-faint);
+  font-size: var(--fs-label);
 }
-
 
 .today-list {
-  position: relative;
-  z-index: 1;
-}
-
-.today-more {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  margin-top: 2px;
-  padding: 13px 0 9px;
-  border-top: 1px solid var(--today-line);
-  color: var(--today-muted);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.04em;
-  text-align: center;
-  transition: color var(--dur-fast) ease;
-}
-
-.today-more:hover {
-  color: var(--today-text);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
 }
 
 .today-task {
   display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 8px 0;
-  border-top: 1px solid var(--today-line);
-}
-
-.today-task:first-child {
-  border-top: 0;
-}
-
-.today-strip .task-check {
-  color: transparent;
-  flex: 0 0 auto;
-}
-
-.today-strip .task-check::before {
-  border-color: rgba(242, 234, 222, 0.34);
-}
-
-.today-strip .task-check:hover::before {
-  border-color: rgba(242, 234, 222, 0.78);
-  background: rgba(255, 255, 255, 0.08);
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 4px 9px;
+  border-radius: var(--radius-control);
+  background: var(--today-task-bg);
 }
 
 .today-task-main {
@@ -123,53 +64,63 @@
   gap: 2px;
   min-width: 0;
   flex: 1;
+  padding-block: 5px;
 }
 
 .today-task-title {
   display: -webkit-box;
-  min-width: 0;
-  padding: 1px 0 0;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   text-align: left;
-  color: var(--today-text);
+  color: var(--ink);
   font-size: var(--fs-body);
-  line-height: var(--lh-snug);
+  font-weight: 650;
+  line-height: var(--lh-title);
 }
 
 .today-task-title:hover {
-  color: #e6a389;
+  color: var(--accent-text);
 }
 
 .today-task-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 5px 8px;
 }
 
 .today-task-goal {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 5px;
-  max-width: 22em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--today-muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-faint);
   font-size: var(--fs-micro);
-}
-
-.today-strip .domain-dot {
-  background: color-mix(in srgb, var(--domain-color) 48%, #f4ecde);
 }
 
 .today-overdue {
-  color: #e7a088;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: var(--fs-micro);
-  letter-spacing: 0.04em;
   white-space: nowrap;
+}
+
+.today-more {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  color: var(--accent-text);
+  font-size: var(--fs-label);
+}
+
+.today-more:hover {
+  background: var(--accent-soft);
 }
 
 /* Goal cards */
@@ -226,7 +177,7 @@
   transform: scale(1.02);
   border-color: var(--line-strong);
   background: var(--card-solid);
-  box-shadow: 0 4px 12px rgba(35, 27, 17, 0.16), 0 18px 40px rgba(35, 27, 17, 0.32);
+  box-shadow: var(--shadow-float);
 }
 
 .goal-item.is-dragging.is-settling .goal-card {
@@ -296,9 +247,8 @@ body.is-reordering {
   left: 0;
   top: 0;
   bottom: 0;
-  width: 2px;
+  width: 4px;
   background: var(--domain-color);
-  opacity: 0.6;
 }
 
 /* Two marks share the title's first line on the right edge: add a step, then
@@ -333,7 +283,6 @@ body.is-reordering {
 }
 
 .goal-title {
-  font-family: var(--font-serif);
   font-size: var(--fs-title);
   font-weight: 600;
   line-height: var(--goal-title-line);
@@ -357,7 +306,6 @@ body.is-reordering {
   overflow: hidden;
   margin-top: 3px;
   color: var(--ink-faint);
-  font-family: var(--font-serif);
   font-size: var(--fs-label);
   line-height: var(--lh-body);
   letter-spacing: 0.02em;
@@ -404,7 +352,7 @@ body.is-reordering {
 
 .goal-due.due-overdue,
 .goal-due.due-today {
-  color: var(--vermilion-text);
+  color: var(--danger);
 }
 
 /* Steps are always in plain sight: no expand step, no enter animation — the
@@ -431,8 +379,8 @@ body.is-reordering {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 34px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   margin-top: -2px;
   border: 0;
   background: transparent;
@@ -445,14 +393,14 @@ body.is-reordering {
   width: 21px;
   height: 21px;
   border: 1px solid var(--line-control);
-  border-radius: 50%;
+  border-radius: 6px;
   transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .task-check::after {
   content: '';
   position: absolute;
-  inset: -4px;
+  inset: 0;
   border-radius: 8px;
 }
 
@@ -465,8 +413,8 @@ body.is-reordering {
 }
 
 .task-check:hover::before {
-  border-color: var(--vermilion);
-  background: var(--vermilion-soft);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .task-row.is-done .task-check {
@@ -502,7 +450,7 @@ body.is-reordering {
 }
 
 .task-title:hover {
-  color: var(--vermilion-text);
+  color: var(--accent-text);
 }
 
 .task-row.is-done .task-title {
@@ -532,7 +480,7 @@ body.is-reordering {
 
 .task-due.due-overdue,
 .task-due.due-today {
-  color: var(--vermilion-text);
+  color: var(--danger);
 }
 
 .task-due.due-tomorrow {
@@ -550,7 +498,7 @@ body.is-reordering {
 
 .task-priority.priority-high,
 .priority-option.priority-high {
-  color: var(--vermilion-text);
+  color: var(--accent-text);
 }
 
 .task-priority.priority-low,
@@ -637,8 +585,8 @@ body.is-reordering {
 }
 
 .task-add-submit:hover:not(:disabled) {
-  color: var(--vermilion-text);
-  background: var(--vermilion-soft);
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 
 .task-add-submit:disabled {
@@ -702,9 +650,8 @@ body.is-reordering {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-serif);
   font-size: var(--fs-body);
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   color: var(--ink-soft);
 }
 
@@ -713,10 +660,10 @@ body.is-reordering {
   place-items: center;
   width: 24px;
   height: 24px;
-  border: 1px solid var(--moss);
+  border-radius: 9px;
+  background: var(--moss-soft);
   color: var(--moss);
   font-size: var(--fs-label);
-  transform: rotate(-4deg);
 }
 
 .achieved-hint {
@@ -737,7 +684,8 @@ body.is-reordering {
   gap: 16px;
   margin-top: 16px;
   padding: 25px 20px;
-  border: 1px dashed var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--card-solid);
 }
 
@@ -745,19 +693,17 @@ body.is-reordering {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 43px;
-  height: 48px;
-  border: 1px solid var(--moss);
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  background: var(--moss-soft);
   color: var(--moss);
-  font-family: var(--font-serif);
   font-size: var(--fs-title);
-  transform: rotate(-3deg);
 }
 
 .all-done-note h3 {
-  font-family: var(--font-serif);
   font-size: var(--fs-body);
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
 }
 
 .all-done-note p {
@@ -800,8 +746,8 @@ body.is-reordering {
 }
 
 .priority-option.priority-high.is-selected {
-  border-color: var(--vermilion-line);
-  background: var(--vermilion-soft);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 
 .priority-option.priority-low.is-selected {
@@ -831,57 +777,11 @@ body.is-reordering {
     margin-top: 3px;
   }
 
-  .task-check {
-    width: 36px;
-    height: 38px;
-  }
-
-  .today-strip {
-    padding: 23px 24px 12px;
-  }
-
-  .today-strip h2 {
-    font-size: var(--fs-title-l);
-  }
-
-  .today-task {
-    gap: 12px;
-    padding: 9px 0;
-  }
-
-  .today-task-title {
-    font-size: var(--fs-body);
-  }
-
-  .today-task-goal {
-    max-width: 320px;
-  }
 }
 
 @media (min-width: 760px) {
   .today-list {
-    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 34px;
-  }
-
-  .today-task {
-    border-top: 1px solid var(--today-line);
-  }
-
-  .today-task:nth-child(-n + 2) {
-    border-top: 0;
-  }
-}
-
-@media (max-width: 540px) {
-
-  .today-task {
-    gap: 8px;
-  }
-
-  .today-task-goal {
-    max-width: 230px;
   }
 }
 

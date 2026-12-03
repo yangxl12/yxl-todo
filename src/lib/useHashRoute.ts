@@ -6,12 +6,11 @@ export type TabKey = 'ideas' | 'goals' | 'fire'
 export const TABS: Array<{
   key: TabKey
   label: string
-  english: string
   title: string
 }> = [
-  { key: 'goals', label: '目标', english: 'MOMENTUM', title: '拾焰 · 目标' },
-  { key: 'ideas', label: '念头', english: 'THOUGHTS', title: '拾焰 · 念头' },
-  { key: 'fire', label: '火种', english: 'KINDLING', title: '拾焰 · 火种' },
+  { key: 'goals', label: '目标', title: '拾焰 · 目标' },
+  { key: 'ideas', label: '念头', title: '拾焰 · 念头' },
+  { key: 'fire', label: '火种', title: '拾焰 · 火种' },
 ]
 
 /** `#/ideas/new` writes a thought on the same page a saved one opens. */

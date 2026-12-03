@@ -20,7 +20,7 @@
     box-shadow var(--dur-fast) ease;
 }
 
-.btn:not(.material-action):not(:disabled):active {
+.btn:not(:disabled):active {
   transform: translateY(0) scale(0.985);
 }
 
@@ -39,6 +39,31 @@
   width: 100%;
 }
 
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: var(--accent-hover);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+
+.btn-danger:not(:disabled):hover {
+  opacity: 0.86;
+}
+
+@media (forced-colors: active) {
+  .btn-primary,
+  .btn-danger {
+    border-color: ButtonText;
+  }
+}
+
 .btn-secondary {
   background: transparent;
   border-color: var(--line-control);
@@ -46,8 +71,8 @@
 }
 
 .btn-secondary:not(:disabled):hover {
-  border-color: var(--vermilion-line);
-  background: var(--vermilion-soft);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
   color: var(--ink);
 }
 
@@ -96,7 +121,7 @@
 }
 
 input:checked + .switch {
-  background: var(--vermilion);
+  background: var(--accent);
 }
 
 input:checked + .switch::before {
@@ -145,8 +170,8 @@ input:focus-visible + .switch {
 }
 
 .icon-btn.is-active {
-  color: var(--vermilion-text);
-  background: var(--vermilion-soft);
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 
 .icon-btn-subtle {
@@ -154,28 +179,26 @@ input:focus-visible + .switch {
   height: 32px;
 }
 
-/* Sort control: lives in the header row of both streams. */
 .sort-trigger {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 7px;
+  min-width: 48px;
   min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  color: var(--ink-faint);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card-solid);
+  color: var(--ink-soft);
   font-size: var(--fs-label);
-  letter-spacing: 0.02em;
   white-space: nowrap;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease;
 }
 
 .sort-trigger:hover {
-  color: var(--ink);
-  border-color: var(--line-control);
-  background: var(--line-soft);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .text-link {
@@ -192,7 +215,7 @@ input:focus-visible + .switch {
 }
 
 .text-link:hover {
-  color: var(--vermilion-text);
+  color: var(--accent-text);
 }
 
 .text-action {
@@ -218,7 +241,7 @@ input:focus-visible + .switch {
 }
 
 .text-action.is-danger:hover {
-  color: var(--vermilion-text);
+  color: var(--danger);
 }
 
 .danger-link {
@@ -233,7 +256,7 @@ input:focus-visible + .switch {
 }
 
 .danger-link:hover {
-  color: var(--vermilion-text);
+  color: var(--danger);
 }
 
 .mini-action {
@@ -293,8 +316,8 @@ input:focus-visible + .switch {
 }
 
 .tag-chip-editable button:hover {
-  color: var(--vermilion-text);
-  background: var(--vermilion-soft);
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 
 .tag-editor {
@@ -312,8 +335,8 @@ input:focus-visible + .switch {
 }
 
 .tag-editor:focus-within {
-  border-color: var(--vermilion);
-  box-shadow: 0 0 0 3px var(--vermilion-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .tag-editor-values {
@@ -383,57 +406,55 @@ input:focus-visible + .switch {
 }
 
 .tag-suggestion:hover {
-  color: var(--vermilion-text);
+  color: var(--accent-text);
 }
 
 .empty-state {
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  /* 手机上 34/26 的内距会把行宽吃到 15 字，收到 17 才回到 19–20 字。 */
-  padding: clamp(20px, 3vw, 26px) clamp(17px, 3vw, 24px);
-  border: 1px dashed var(--line);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--paper-raised) 42%, transparent);
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  padding: clamp(28px, 4vw, 50px) 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card-solid);
+  text-align: center;
 }
 
 .empty-state-compact {
-  padding: 22px 17px;
+  padding-block: 24px;
 }
 
 .empty-mark {
   display: grid;
   place-items: center;
-  flex: 0 0 auto;
-  width: 56px;
-  height: 68px;
-  border: 1px solid var(--line);
-  color: var(--vermilion-text);
-  font-family: var(--font-serif);
-  font-size: var(--fs-title-l);
-  opacity: 0.8;
-  transform: rotate(-1.5deg);
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .empty-title {
-  font-family: var(--font-serif);
-  font-size: var(--fs-title);
-  line-height: var(--lh-ui);
-  letter-spacing: 0.05em;
-  text-wrap: balance;
+  font-size: var(--fs-title-s);
+  font-weight: 700;
+  line-height: var(--lh-title);
 }
 
 .empty-body {
-  margin-top: 7px;
+  margin-top: 6px;
   max-width: 33em;
   color: var(--ink-faint);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-snug);
   text-wrap: pretty;
 }
 
 .empty-actions {
-  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
 }
 
 .inline-undo {
@@ -456,7 +477,7 @@ input:focus-visible + .switch {
 
 .inline-undo button {
   margin-left: auto;
-  color: var(--vermilion-text);
+  color: var(--accent-text);
   font-size: var(--fs-micro);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -491,14 +512,14 @@ input:focus-visible + .switch {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--vermilion-text);
+  color: var(--danger);
 }
 
 .field-error {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--vermilion-text);
+  color: var(--danger);
   font-size: var(--fs-micro);
 }
 
@@ -554,11 +575,11 @@ input:focus-visible + .switch {
 .secret-field input:focus {
   outline: 0;
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px var(--vermilion-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .text-field.has-error {
-  border-color: var(--vermilion);
+  border-color: var(--accent);
 }
 
 .secret-field {
@@ -567,7 +588,6 @@ input:focus-visible + .switch {
 
 .secret-field input {
   padding-right: 46px;
-  font-family: var(--font-display);
   letter-spacing: 0.04em;
 }
 
@@ -701,7 +721,7 @@ input:focus-visible + .switch {
   padding: 6px;
   color: var(--toast-accent);
   font-size: var(--fs-label);
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
 }
 
 .toast-action:hover {
@@ -724,7 +744,7 @@ input:focus-visible + .switch {
 }
 
 .toast-error {
-  border-color: rgba(214, 99, 66, 0.4);
+  border-color: var(--danger);
 }
 
 @media (min-width: 560px) {
