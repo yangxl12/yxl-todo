@@ -208,12 +208,12 @@ function ScienceDetails({ item, defaultOpen = false }: { item: FireMethod; defau
 
 function HeroCard({
   item,
-  nav,
+  count,
   onDelete,
   children,
 }: {
   item: FireItem
-  nav: ReactNode
+  count: ReactNode
   onDelete: (item: FireItem) => void
   children: ReactNode
 }) {
@@ -236,20 +236,20 @@ function HeroCard({
           <FavoriteButton itemId={item.id} label={isMethod ? '收下这个方法' : '收下这一焰'} />
           <DeleteButton item={item} onDelete={onDelete} />
         </div>
-        {nav}
+        {count}
       </footer>
     </article>
   )
 }
 
-function MethodHero({ item, nav, onDelete }: {
+function MethodHero({ item, count, onDelete }: {
   item: FireMethod
-  nav: ReactNode
+  count: ReactNode
   onDelete: (item: FireItem) => void
 }) {
   const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim() || item.sourceUrl)
   return (
-    <HeroCard item={item} nav={nav} onDelete={onDelete}>
+    <HeroCard item={item} count={count} onDelete={onDelete}>
       <h2 className="method-hero-title">{item.title}</h2>
       {item.summary.trim() ? <p className="method-hero-summary">{item.summary}</p> : null}
       {item.practice.trim() ? (
@@ -277,16 +277,16 @@ function QuoteNote({ note }: { note: string }) {
 
 function QuoteHero({
   item,
-  nav,
+  count,
   onDelete,
 }: {
   item: FireQuote
-  nav: ReactNode
+  count: ReactNode
   onDelete: (item: FireItem) => void
 }) {
   const hasByline = Boolean(item.attribution.trim() || item.source.trim() || item.sourceUrl || item.translated)
   return (
-    <HeroCard item={item} nav={nav} onDelete={onDelete}>
+    <HeroCard item={item} count={count} onDelete={onDelete}>
       <blockquote className="quote-body">{item.body}</blockquote>
       {hasByline ? (
         <div className="quote-byline">
@@ -540,7 +540,7 @@ export function FireView() {
             onStep={methodCursor.step}
             announce={(item, at) => `第 ${at + 1} 条，共 ${methods.length} 条：${item.title}`}
           >
-            {(item, nav) => <MethodHero item={item} nav={nav} onDelete={deleteItem} />}
+            {(item, count) => <MethodHero item={item} count={count} onDelete={deleteItem} />}
           </FireDeck>
         ) : null}
 
@@ -553,7 +553,7 @@ export function FireView() {
             onStep={quoteCursor.step}
             announce={(item, at) => `第 ${at + 1} 条，共 ${quotes.length} 条：${item.body}`}
           >
-            {(item, nav) => <QuoteHero item={item} nav={nav} onDelete={deleteItem} />}
+            {(item, count) => <QuoteHero item={item} count={count} onDelete={deleteItem} />}
           </FireDeck>
         ) : null}
       </div>}

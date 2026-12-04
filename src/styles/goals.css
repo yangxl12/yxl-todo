@@ -703,21 +703,4 @@ body.is-reordering {
   }
 }
 
-.reorder-controls {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 4px;
-  padding-inline: 12px;
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
-  font-variant-numeric: tabular-nums;
-}
-.reorder-controls span { margin-right: auto; }
-.reorder-controls button {
-  min-height: 44px;
-  padding-inline: 10px;
-  color: var(--accent-text);
-}
-.reorder-controls button[aria-disabled='true'] { color: var(--ink-ghost); text-decoration: line-through; }
 .goal-progress-count { color: var(--ink-faint); font-size: var(--fs-micro); }

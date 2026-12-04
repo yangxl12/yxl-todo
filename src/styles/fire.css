@@ -53,17 +53,11 @@
   border-top: 1px solid var(--line);
 }
 
-.deck-nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
 .deck-count {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
+  margin-left: auto;
   color: var(--ink-ghost);
   font-size: var(--fs-micro);
   font-variant-numeric: tabular-nums;
@@ -74,32 +68,6 @@
   color: var(--ink-soft);
   font-size: var(--fs-label);
   font-weight: 500;
-}
-
-.deck-arrows {
-  display: flex;
-  border-radius: 99px;
-  background: var(--paper-wash);
-}
-
-.deck-arrow {
-  display: inline-grid;
-  place-items: center;
-  width: var(--deck-control-size);
-  height: var(--deck-control-size);
-  border-radius: 50%;
-  color: var(--ink-soft);
-  transition: color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
-}
-
-.deck-arrow:hover {
-  color: var(--ink);
-  background: var(--line-soft);
-}
-
-.deck-arrow:active {
-  transform: scale(0.92);
 }
 
 /* Icon-only affordances: the icon is the whole button, the name lives in
@@ -176,17 +144,15 @@
   padding: 16px clamp(14px, 3.8vw, 22px) 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  background: linear-gradient(155deg, var(--hero-wash), var(--card-solid) 60%);
+  background: var(--card-solid);
   color: var(--ink);
 }
 
 .quote-hero {
-  --hero-wash: var(--quote-bg);
   --hero-accent: var(--accent-text);
 }
 
 .method-hero {
-  --hero-wash: var(--method-bg);
   --hero-accent: var(--moss);
 }
 

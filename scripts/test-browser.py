@@ -398,20 +398,34 @@ class BrowserTest(unittest.TestCase):
         self.page.locator(".toast-action").click()
         expect(task).to_be_visible()
 
-    def test_manual_goal_order_with_keyboard(self):
+    def test_goal_reorder_by_long_press_and_keyboard_without_button_row(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
         goals = [dict(id=str(i), title=f"目标{i}", why="", domain="study", dueDate=None,
                       createdAt=i, updatedAt=i, tasks=[]) for i in (1, 2)]
-        data = library(goals=goals)
-        data["prefs"]["goalSort"] = "manual"
-        self.seed(data)
+        self.seed(library(goals=goals))
         self.open_app(tab="goals")
-        move = self.page.get_by_role("group", name="调整「目标1」的位置").get_by_role("button", name="上移")
-        move.focus()
-        self.page.keyboard.press("Enter")
-        expect(self.page.locator(".goal-title").first).to_have_text("目标1")
-        expect(move).to_be_focused()
+        titles = self.page.locator(".goal-title")
+        expect(titles).to_have_text(["目标2", "目标1"])
+
+        touch = self.context.new_cdp_session(self.page)
+        touch.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        start = titles.last.bounding_box()
+        target = titles.first.bounding_box()
+        x = start["x"] + start["width"] / 2
+        touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": start["y"] + 10}]})
+        expect(self.page.locator(".goal-item.is-dragging")).to_have_count(1)
+        touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": target["y"] - 5}]})
+        touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        expect(titles).to_have_text(["目标1", "目标2"])
+        expect(self.page.get_by_role("button", name="上移", exact=True)).to_have_count(0)
+        expect(self.page.get_by_role("button", name="下移", exact=True)).to_have_count(0)
         self.page.reload()
-        expect(self.page.locator(".goal-title").first).to_have_text("目标1")
+        expect(titles).to_have_text(["目标1", "目标2"])
+
+        card = self.page.get_by_role("group", name="目标2", exact=True)
+        card.press("Alt+ArrowUp")
+        expect(titles).to_have_text(["目标2", "目标1"])
+        expect(card).to_be_focused()
 
     def test_inline_task_input_stays_above_mobile_keyboard(self):
         page = self.page
@@ -453,6 +467,40 @@ class BrowserTest(unittest.TestCase):
         page.wait_for_function("""() => document.activeElement.matches('.task-add input')
           && document.activeElement.getBoundingClientRect().bottom
              <= document.querySelector('.floating-add').getBoundingClientRect().top - 10""")
+
+    def test_fire_decks_use_theme_card_background_and_swipe_without_arrows(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.emulate_media(color_scheme="light", reduced_motion="reduce")
+        self.open_app(tab="fire")
+        touch = self.context.new_cdp_session(page)
+        touch.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        for name in ("科学方法", "燃句"):
+            with self.subTest(deck=name):
+                deck = page.get_by_role("region", name=name, exact=True)
+                card = deck.locator('[data-slot="0"] .hero-card')
+                expect(card).to_have_css("background-color", "rgb(255, 255, 255)")
+                expect(card).to_have_css("background-image", "none")
+                expect(deck.get_by_role("button", name="上一条", exact=True)).to_have_count(0)
+                expect(deck.get_by_role("button", name="下一条", exact=True)).to_have_count(0)
+                count = card.locator(".deck-count b")
+                expect(count).to_have_text("1")
+
+                header = card.locator(".hero-meta")
+                header.scroll_into_view_if_needed()
+                bounds = header.bounding_box()
+                x, y = bounds["x"] + bounds["width"] * 0.8, bounds["y"] + bounds["height"] / 2
+                touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+                touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - 140, "y": y}]})
+                touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+                expect(count).to_have_text("2")
+                deck.press("ArrowLeft")
+                expect(count).to_have_text("1")
+
+        page.get_by_role("button", name="切换到深色主题").click()
+        for card in page.locator('.deck [data-slot="0"] .hero-card').all():
+            expect(card).to_have_css("background-color", "rgb(26, 34, 54)")
+            expect(card).to_have_css("background-image", "none")
 
     def test_fire_library_filters_search_and_pagination(self):
         self.open_app(tab="fire")

@@ -4,11 +4,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
-import { Icon } from '../../components/Icon'
 import { cx } from '../../lib/utils'
 
 const CURSOR_PREFIX = 'shiyan:fire:'
@@ -73,7 +73,7 @@ interface FireDeckProps<T> {
   index: number
   onStep: (delta: 1 | -1) => void
   announce: (item: T, position: number) => string
-  children: (item: T, nav: ReactNode, position: number) => ReactNode
+  children: (item: T, count: ReactNode) => ReactNode
 }
 
 /**
@@ -202,6 +202,13 @@ export function FireDeck<T extends { id: string }>({
     turn(delta)
   }
 
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget || total < 2) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    step(event.key === 'ArrowLeft' ? -1 : 1)
+  }
+
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     muteClick.current = false
     // 一次翻页还在走：让它走完，下一把再跟手。
@@ -285,32 +292,14 @@ export function FireDeck<T extends { id: string }>({
     event.stopPropagation()
   }
 
-  const nav = (slot: number) => {
-    if (total < 2) return null
-    const at = ((index + slot) % total + total) % total
-    return (
-      <div className="deck-nav">
-        <span className="deck-count" aria-hidden="true">
-          <b>{at + 1}</b>
-          <span>/ {total}</span>
-        </span>
-        <div className="deck-arrows">
-          <button type="button" className="deck-arrow" onClick={() => step(-1)} aria-label="上一条" title="上一条">
-            <Icon name="arrowLeft" size={14} />
-          </button>
-          <button type="button" className="deck-arrow" onClick={() => step(1)} aria-label="下一条" title="下一条">
-            <Icon name="arrowRight" size={14} />
-          </button>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <section
       className={cx('deck', `deck-${tone}`, dragging && 'is-dragging')}
       aria-roledescription="轮播"
       aria-label={label}
+      aria-keyshortcuts={total > 1 ? 'ArrowLeft ArrowRight' : undefined}
+      tabIndex={total > 1 ? 0 : undefined}
+      onKeyDown={onKeyDown}
     >
       <div
         className="deck-viewport"
@@ -325,6 +314,12 @@ export function FireDeck<T extends { id: string }>({
         <div className="deck-track" ref={track}>
           {SLOTS.map((slot) => {
             const at = ((index + slot) % total + total) % total
+            const count = total > 1 ? (
+              <span className="deck-count" aria-hidden="true">
+                <b>{at + 1}</b>
+                <span>/ {total}</span>
+              </span>
+            ) : null
             return (
               <div
                 className="deck-slide"
@@ -334,7 +329,7 @@ export function FireDeck<T extends { id: string }>({
                 inert={slot !== 0}
                 style={{ transform: `translate3d(${slot * 100}%, 0, 0)` }}
               >
-                {children(items[at], nav(slot), at)}
+                {children(items[at], count)}
               </div>
             )
           })}

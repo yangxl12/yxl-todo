@@ -428,7 +428,7 @@ export function GoalsView() {
           dispatch({ type: 'prefs/update', patch: { goalSort: value } })
           /* Choosing to arrange the list by hand is the only place the gesture
              gets announced; every other road into it is the gesture itself. */
-          if (value === 'manual') showToast('用上移、下移调整顺序，也可以拖动卡片', { duration: 3600 })
+          if (value === 'manual') showToast('长按或拖动卡片调整顺序', { duration: 3600 })
         }}
       />
 

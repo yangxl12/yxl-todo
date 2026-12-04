@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -96,6 +97,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
   const [pressedId, setPressedId] = useState<string | null>(null)
   const [over, setOver] = useState(0)
   const [settling, setSettling] = useState(false)
+  const keyboardReorder = manual && items.length > 1
 
   /* The lifted card follows the finger through a CSS variable instead of a
      re-render: a list of cards should not reconcile itself on every pixel. */
@@ -313,7 +315,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
     if (event.pointerType === 'mouse' && event.button !== 0) return
     const target = event.target as HTMLElement | null
     // Typing and links keep their own gestures.
-    if (!target || target.closest('input, textarea, select, a, .reorder-controls')) return
+    if (!target || target.closest('input, textarea, select, a')) return
     const card = target.closest<HTMLElement>('.goal-item')
     if (!card || card.parentElement !== containerRef.current) return
     const from = Number(card.dataset.index)
@@ -354,6 +356,14 @@ export function SortableGoalList<T extends { id: string; title: string }>({
     }
   }
 
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, id: string, index: number) => {
+    if (!event.altKey || event.target !== event.currentTarget || sessionRef.current) return
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    event.preventDefault()
+    const to = index + (event.key === 'ArrowUp' ? -1 : 1)
+    if (to >= 0 && to < items.length) onReorder(id, to)
+  }
+
   const session = sessionRef.current
   const positions =
     session && dragId !== null
@@ -379,6 +389,11 @@ export function SortableGoalList<T extends { id: string; title: string }>({
           <div
             key={item.id}
             data-index={index}
+            role={keyboardReorder ? 'group' : undefined}
+            aria-label={keyboardReorder ? item.title : undefined}
+            aria-keyshortcuts={keyboardReorder ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
+            tabIndex={keyboardReorder ? 0 : undefined}
+            onKeyDown={keyboardReorder ? (event) => handleKeyDown(event, item.id, index) : undefined}
             className={cx(
               'goal-item',
               pressedId === item.id && 'is-pressed',
@@ -388,15 +403,6 @@ export function SortableGoalList<T extends { id: string; title: string }>({
             style={{ '--shift': `${shift}px` } as CSSProperties}
           >
             {children(item)}
-            {manual && items.length > 1 && (
-              <div className="reorder-controls" role="group" aria-label={`调整「${item.title}」的位置`}>
-                <span>{index + 1} / {items.length}</span>
-                <button type="button" aria-disabled={index === 0}
-                  onClick={() => { if (index > 0) onReorder(item.id, index - 1) }}>上移</button>
-                <button type="button" aria-disabled={index === items.length - 1}
-                  onClick={() => { if (index + 1 < items.length) onReorder(item.id, index + 1) }}>下移</button>
-              </div>
-            )}
           </div>
         )
       })}

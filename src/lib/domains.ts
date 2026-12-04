@@ -37,7 +37,7 @@ export const IDEA_SORTS: Array<{ value: IdeaSort; label: string; hint: string }>
 ]
 
 export const GOAL_SORTS: Array<{ value: GoalSort; label: string; hint: string }> = [
-  { value: 'manual', label: '我自己排', hint: '用上移、下移或拖动调整目标顺序' },
+  { value: 'manual', label: '我自己排', hint: '长按拖动，或聚焦卡片后按 Alt + ↑/↓ 调整顺序' },
   { value: 'newest', label: '新建在前', hint: '最近立下的目标先看见' },
   { value: 'due', label: '截止优先', hint: '日期近的、没写完的在前' },
   { value: 'progress', label: '进展优先', hint: '离完成更近的在前' },
