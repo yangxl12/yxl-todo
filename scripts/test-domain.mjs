@@ -10,7 +10,7 @@ const { createBackup, parseBackup } = await server.ssrLoadModule('/src/lib/backu
 const { moveToTrash, restoreFromTrash, reduceData } = await server.ssrLoadModule('/src/lib/operations.ts')
 const { TRASH_LIMIT_BYTES, measureTrashEntry } = await server.ssrLoadModule('/src/lib/trash.ts')
 const { polishText, checkDeepSeekKey } = await server.ssrLoadModule('/src/lib/deepseek.ts')
-const { getAgendaEntries, groupGoals } = await server.ssrLoadModule('/src/features/goals/taskUtils.ts')
+const { groupGoals } = await server.ssrLoadModule('/src/features/goals/taskUtils.ts')
 const { parseDateKey } = await server.ssrLoadModule('/src/lib/date.ts')
 const { FIRE_ITEMS, getDailyFireIndex } = await server.ssrLoadModule('/src/features/fire/fireContent.ts')
 
@@ -184,20 +184,9 @@ test('过期撤回对同一毫秒内的新完成无效', () => {
   assert.equal(reduceData(state, { type: 'goal/update', id: 'g', patch: { title: '方向' } }, 100), state)
 })
 
-test('目标分组和今日清单可用同一个日期重算', () => {
+test('目标按完成状态分组', () => {
   const goals = [goal('g'), goal('done', [{ ...task('d'), done: true, completedAt: 2 }])]
-  assert.deepEqual(getAgendaEntries(goals, new Date(2026, 10, 27), false), [])
-  assert.equal(getAgendaEntries(goals, new Date(2026, 10, 28), false)[0].task.id, 'step')
   assert.deepEqual(groupGoals(goals, 'due').completed.map((item) => item.id), ['done'])
-})
-
-test('七天日程跨年，排除逾期、今日、已完成和第八天', () => {
-  const dates = ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-06', '2027-01-07', null]
-  const tasks = dates.map((dueDate, index) => ({ ...task(String(index)), dueDate }))
-  const goals = [goal('g', [...tasks, { ...tasks[2], done: true }])]
-  const day = new Date(2026, 11, 30)
-  assert.deepEqual(getAgendaEntries(goals, day, true).map(({ task }) => task.id), ['2', '3'])
-  assert.deepEqual(getAgendaEntries(goals, day, false).map(({ task }) => task.id), ['0', '1'])
 })
 
 test('拖动排序换位置并留下权重，原地移动不再写入', () => {

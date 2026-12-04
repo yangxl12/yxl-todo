@@ -1,5 +1,5 @@
-import { Agenda } from './Agenda'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AddButton } from '../../components/AddButton'
 import { Button } from '../../components/Button'
 import { ChoiceSheet } from '../../components/ChoiceSheet'
 import { EmptyState } from '../../components/EmptyState'
@@ -247,29 +247,22 @@ export function GoalsView() {
 
   return (
     <div className="goals-view">
-      <div className="page-intro page-intro-actions">
-        <div>
-          <h1 className="page-heading">目标</h1>
-          {data.goals.length > 0 && <p className="page-summary">{sortedActive.length} 个进行中 · {sortedCompleted.length} 个已完成</p>}
-        </div>
-        {data.goals.length > 0 && <Button variant="primary" icon="plus" onClick={openNewGoal}>新增目标</Button>}
+      <div className="section-heading">
+        <h1>全部目标</h1>
+        {data.goals.length > 0 && (
+          <button
+            type="button"
+            className="sort-trigger"
+            onClick={() => setSortOpen(true)}
+            aria-label={'排序方式：' + currentSort.label}
+            title={'排序方式：' + currentSort.label}
+          >
+            <Icon name="sort" size={18} />
+            <span>{currentSort.label}</span>
+          </button>
+        )}
       </div>
-
-      {data.goals.length > 0 && <Agenda goals={data.goals} onToggle={toggleTask} onEdit={openTaskEditor} />}
-
-      {data.goals.length > 0 && <div className="section-heading">
-        <h2>全部目标</h2>
-        <button
-          type="button"
-          className="sort-trigger"
-          onClick={() => setSortOpen(true)}
-          aria-label={'排序方式：' + currentSort.label}
-          title={'排序方式：' + currentSort.label}
-        >
-          <Icon name="sort" size={18} />
-          <span>{currentSort.label}</span>
-        </button>
-      </div>}
+      <AddButton label="新增目标" onClick={openNewGoal} />
 
       {availableDomains.length > 1 ? (
         <div className="filter-strip" aria-label="按类别筛选目标">
@@ -306,9 +299,7 @@ export function GoalsView() {
           cover
           title="还没有目标"
           body="建立一个目标，再把它拆成可完成的任务。"
-        >
-          <Button variant="primary" icon="plus" onClick={openNewGoal}>新增目标</Button>
-        </EmptyState>
+        />
       ) : emptyAfterFilter ? (
         <EmptyState
           icon="target"

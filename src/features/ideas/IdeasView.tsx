@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AddButton } from '../../components/AddButton'
 import { Button } from '../../components/Button'
 import { SearchField } from '../../components/SearchField'
 import { ChoiceSheet } from '../../components/ChoiceSheet'
@@ -114,15 +115,8 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
 
   return (
     <div className="ideas-view">
-      <div className="page-intro page-intro-actions">
-        <div>
-          <h1 className="page-heading">念头</h1>
-          {data.ideas.length > 0 && <p className="page-summary">共 {data.ideas.length} 则念头</p>}
-        </div>
-        {data.ideas.length > 0 && (
-          <Button variant="primary" icon="plus" onClick={onCompose}>新增念头</Button>
-        )}
-      </div>
+      <h1 className="sr-only">念头</h1>
+      <AddButton label="新增念头" onClick={onCompose} />
 
       <section className="ideas-stream" aria-label="念头列表">
         {data.ideas.length > 0 && <div className="stream-controls">
@@ -176,9 +170,7 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
             cover
             title="还没有念头"
             body="从一句话开始，记下此刻的想法、问题或灵感。"
-          >
-            <Button variant="primary" icon="plus" onClick={onCompose}>新增念头</Button>
-          </EmptyState>
+          />
         ) : sortedIdeas.length === 0 ? (
           <EmptyState
             icon="search"

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AddButton } from '../../components/AddButton'
 import { BackToTop } from '../../components/BackToTop'
 import { Button } from '../../components/Button'
 import { SearchField } from '../../components/SearchField'
@@ -541,13 +542,8 @@ export function FireView() {
 
   return (
     <div className="fire-view">
-      <div className="page-intro page-intro-actions">
-        <div>
-          <h1 className="page-heading">火种</h1>
-          <p className="page-summary">{methods.length} 个方法 · {quotes.length} 则燃句</p>
-        </div>
-        <Button variant="primary" icon="plus" onClick={openEditor}>新增火种</Button>
-      </div>
+      <h1 className="sr-only">火种</h1>
+      <AddButton label="新增火种" onClick={openEditor} />
 
       <div className="fire-tabs" role="group" aria-label="火种分类">
         {FILTERS.map((item) => (
@@ -618,9 +614,6 @@ export function FireView() {
           title="火种还没点起来"
           body="写一条自己信得过的做法，或者抄一句想记住的话。也可以先把移走的内置卡放回来。"
         >
-          <Button variant="secondary" icon="plus" onClick={openEditor}>
-            添一张
-          </Button>
           {hiddenBuiltin ? (
             <Button
               variant="ghost"

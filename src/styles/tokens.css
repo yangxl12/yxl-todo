@@ -14,7 +14,6 @@
   --lh-snug: 1.6;
   --lh-ui: 1.45;
   --lh-title: 1.3;
-  --lh-display: 1.12;
 
   --paper: #f3f5fb;
   --paper-raised: #ffffff;
@@ -52,9 +51,6 @@
   --brass-soft: #fff3dc;
   --focus-ring: #2f46c9;
 
-  --today-bg: #ffffff;
-  --today-header: #e9edff;
-  --today-task-bg: #f4f6ff;
   --method-bg: #edf5eb;
   --quote-bg: #edf0ff;
 
@@ -93,6 +89,7 @@
   --floating-bottom: calc(var(--dock-clearance) + 12px);
   --floating-size: 44px;
   --floating-gap: 10px;
+  --floating-clearance: calc(var(--floating-bottom) + var(--floating-size) + var(--floating-gap));
   --editor-bar-padding: 10px;
   --editor-clearance: calc(
     var(--floating-size) + 2 * var(--editor-bar-padding) + 1px + env(safe-area-inset-bottom)
@@ -141,9 +138,6 @@ html[data-theme='dark'] {
   --brass-soft: #3c3126;
   --focus-ring: #c3cfff;
 
-  --today-bg: #1a2236;
-  --today-header: #26345d;
-  --today-task-bg: #202d4b;
   --method-bg: #233730;
   --quote-bg: #242f52;
 

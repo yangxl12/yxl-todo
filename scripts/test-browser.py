@@ -325,7 +325,7 @@ class BrowserTest(unittest.TestCase):
         errors = []
         portable.on("pageerror", lambda error: errors.append(str(error)))
         portable.goto((ROOT / "shiyan.html").as_uri() + "#/goals")
-        expect(portable.get_by_role("heading", name="目标", exact=True)).to_be_attached()
+        expect(portable.get_by_role("heading", name="全部目标", exact=True)).to_be_visible()
         portable.locator(".skip-link").focus()
         portable.keyboard.press("Enter")
         expect(portable.get_by_role("main")).to_be_focused()
@@ -383,20 +383,20 @@ class BrowserTest(unittest.TestCase):
         expect(search).to_be_focused()
 
         self.page.get_by_role("navigation", name="主导航").get_by_role("button", name="目标").click()
+        expect(self.page.get_by_role("heading", name="全部目标", exact=True)).to_be_visible()
+        expect(self.page.get_by_role("region", name="任务日程")).to_have_count(0)
         entry = self.page.get_by_role("textbox", name="为「阅读计划」添加一步")
         entry.fill("读一章")
         entry.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
         expect(entry).to_have_value("读一章")
         self.page.get_by_role("combobox", name="新任务日期").select_option(label="明天")
         self.page.get_by_role("button", name="添加这一步").click()
-        agenda = self.page.get_by_role("region", name="任务日程")
-        expect(agenda.get_by_text("今天没有到期或逾期的任务。")).to_be_visible()
-        agenda.get_by_role("button", name="未来 7 天").click()
-        expect(agenda.get_by_text("明天")).to_be_visible()
-        agenda.get_by_role("checkbox").click()
-        expect(agenda.get_by_role("checkbox")).to_have_count(0)
+        task = self.page.get_by_role("checkbox", name="完成「读一章」")
+        expect(self.page.locator(".task-due")).to_have_text("明天")
+        task.click()
+        expect(self.page.get_by_role("button", name="已达成", exact=False)).to_be_visible()
         self.page.locator(".toast-action").click()
-        expect(agenda.get_by_role("checkbox")).to_be_visible()
+        expect(task).to_be_visible()
 
     def test_manual_goal_order_with_keyboard(self):
         goals = [dict(id=str(i), title=f"目标{i}", why="", domain="study", dueDate=None,
@@ -459,7 +459,6 @@ class BrowserTest(unittest.TestCase):
         expect(self.page.locator(".topbar-date")).to_contain_text("11月28日")
         self.page.locator(".rail-nav").get_by_role("button", name="目标").click()
         expect(self.page.locator(".task-due")).to_have_text("今天")
-        expect(self.page.locator(".today-list").get_by_text("跨日后到期")).to_be_visible()
 
     def test_ai_rejects_partial_and_ignores_late_previous_run(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -574,7 +573,33 @@ class BrowserTest(unittest.TestCase):
             expect(dock.locator('[aria-current="page"]')).to_have_count(1)
             self.assertGreaterEqual(item.bounding_box()["height"], 44)
             self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
-            expect(page.get_by_role("button", name="新增" + name, exact=True)).to_be_visible()
+            expect(page.locator(".topbar")).to_be_visible()
+            add = page.get_by_role("button", name="新增" + name, exact=True)
+            expect(add).to_be_visible()
+            expect(add).to_have_css("position", "fixed")
+            box = add.bounding_box()
+            self.assertGreaterEqual(box["width"], 44)
+            self.assertGreater(box["x"], 240)
+            self.assertLess(box["y"] + box["height"], dock.bounding_box()["y"])
+
+            if tab == "goals":
+                add.click()
+                editor = page.get_by_role("dialog", name="立下一个目标")
+                editor.get_by_role("textbox", name="想做成什么").fill("每周跑步")
+                editor.get_by_role("button", name="立下目标").click()
+                expect(page.get_by_text("每周跑步", exact=True)).to_be_visible()
+            elif tab == "fire":
+                page.evaluate("window.scrollTo({ top: 1000, behavior: 'instant' })")
+                back = page.get_by_role("button", name="回到顶部")
+                expect(back).to_be_visible()
+                self.assertEqual(add.bounding_box(), box)
+                self.assertLess(back.bounding_box()["y"] + back.bounding_box()["height"], box["y"])
+                add.click()
+                editor = page.get_by_role("dialog", name="添一张火种")
+                editor.get_by_role("button", name="燃句", exact=False).click()
+                editor.get_by_role("textbox", name="那一句话").fill("先走一小步。")
+                editor.get_by_role("button", name="收进火种").click()
+                expect(page.locator(".fire-quote").get_by_text("先走一小步。", exact=True)).to_be_visible()
 
         page.evaluate("window.scrollTo({ top: 1000, behavior: 'instant' })")
         self.assertGreater(page.evaluate("window.scrollY"), 0)
@@ -594,6 +619,9 @@ class BrowserTest(unittest.TestCase):
         rail = page.locator(".side-rail").get_by_role("navigation", name="主导航")
         expect(rail.get_by_role("button", name="念头", exact=True)).to_have_attribute("aria-current", "page")
         expect(dock).not_to_be_visible()
+        desktop_add = page.get_by_role("button", name="新增念头", exact=True).bounding_box()
+        self.assertGreater(desktop_add["x"], 880)
+        self.assertGreater(desktop_add["y"], 300)
 
     def test_editor_toolbar_tracks_the_visual_viewport(self):
         page = self.page

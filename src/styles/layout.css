@@ -112,7 +112,7 @@
 
 .main-content {
   flex: 1;
-  padding-bottom: calc(var(--dock-clearance) + 38px);
+  padding-bottom: var(--floating-clearance);
 }
 
 .main-content-detail,
@@ -142,37 +142,15 @@
   padding-top: clamp(14px, 3.5vw, 36px);
 }
 
-.page-intro {
-  margin-bottom: clamp(20px, 3.5vw, 30px);
-}
-
-.page-intro-actions,
 .section-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-}
-
-.page-heading {
-  color: var(--ink);
-  font-size: var(--fs-display);
-  font-weight: 760;
-  line-height: var(--lh-display);
-}
-
-.page-summary {
-  margin-top: 7px;
-  color: var(--ink-faint);
-  font-size: var(--fs-body-s);
-  font-variant-numeric: tabular-nums;
-}
-
-.section-heading {
   margin-bottom: 12px;
 }
 
-.section-heading h2 {
+.section-heading h1 {
   font-size: var(--fs-title-s);
 }
 
@@ -338,6 +316,7 @@
   }
 }
 
+.floating-add,
 .back-to-top {
   position: fixed;
   right: var(--floating-right);
@@ -352,6 +331,14 @@
   background: var(--card-solid);
   color: var(--ink-soft);
   box-shadow: var(--shadow-sm);
+}
+
+.floating-add {
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.back-to-top {
+  bottom: var(--floating-clearance);
   opacity: 0;
   transform: translateY(6px);
   pointer-events: none;
@@ -365,6 +352,7 @@
   pointer-events: auto;
 }
 
+.floating-add:hover,
 .back-to-top:hover {
   border-color: var(--line-control);
   color: var(--ink);
@@ -427,14 +415,4 @@
   background: var(--toast-accent);
   color: var(--toast-action);
   font-size: var(--fs-label);
-}
-
-.page-intro {
-  padding-bottom: clamp(14px, 2.4vw, 24px);
-  border-bottom: 1px solid var(--line-strong);
-}
-
-.page-heading {
-  font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
-  letter-spacing: .035em;
 }
