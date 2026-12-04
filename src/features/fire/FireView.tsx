@@ -178,9 +178,9 @@ function CopyButton({ text, label = '复制这一焰' }: { text: string; label?:
   )
 }
 
-function ScienceDetails({ item }: { item: FireMethod }) {
+function ScienceDetails({ item, defaultOpen = false }: { item: FireMethod; defaultOpen?: boolean }) {
   return (
-    <details className="science-details">
+    <details className="science-details" open={defaultOpen}>
       <summary>
         <span>
           <Icon name="flask" size={13} />
@@ -261,7 +261,7 @@ function MethodHero({ item, nav, onDelete }: {
           <p>{item.practice}</p>
         </div>
       ) : null}
-      {hasEvidence ? <ScienceDetails key={item.id} item={item} /> : null}
+      {hasEvidence ? <ScienceDetails key={item.id} item={item} defaultOpen /> : null}
     </HeroCard>
   )
 }

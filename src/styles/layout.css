@@ -142,6 +142,11 @@
   padding-top: clamp(14px, 3.5vw, 36px);
 }
 
+.page-goals,
+.page-fire {
+  padding-top: clamp(12px, 2vw, 24px);
+}
+
 .section-heading {
   display: flex;
   justify-content: space-between;
