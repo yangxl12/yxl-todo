@@ -413,6 +413,47 @@ class BrowserTest(unittest.TestCase):
         self.page.reload()
         expect(self.page.locator(".goal-title").first).to_have_text("目标1")
 
+    def test_inline_task_input_stays_above_mobile_keyboard(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        tasks = [dict(id=f"t{i}", title=f"已有步骤 {i}", done=False, createdAt=i, updatedAt=i,
+                      completedAt=None, dueDate=None, priority="normal") for i in range(1, 13)]
+        goal = dict(id="reading", title="阅读计划", why="", domain="study", dueDate=None,
+                    createdAt=1, updatedAt=1, tasks=tasks)
+        self.seed(library(goals=[goal]))
+        self.open_app(tab="goals")
+        add = page.get_by_role("button", name="为「阅读计划」添加一步")
+        field = page.get_by_role("textbox", name="为「阅读计划」添加一步")
+        add.click()
+        expect(field).to_be_focused()
+
+        # The last goal needs extra document space when the keyboard shrinks
+        # only the visual viewport and the browser also pans that viewport.
+        page.evaluate("""() => {
+          Object.defineProperty(visualViewport, 'height', { configurable: true, value: 380 });
+          Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 20 });
+          visualViewport.dispatchEvent(new Event('resize'));
+        }""")
+        above_keyboard = """() => document.activeElement.matches('.task-add input')
+          && document.activeElement.getBoundingClientRect().bottom <= 389"""
+        page.wait_for_function(above_keyboard)
+        field.fill("开始阅读")
+        field.press("Enter")
+        expect(page.get_by_role("button", name="开始阅读", exact=True)).to_be_visible()
+        page.wait_for_function(above_keyboard)
+        field.press("Escape")
+        expect(field).to_have_count(0)
+        page.wait_for_function("""() => !document.querySelector('.goals-view')
+          .style.getPropertyValue('--task-keyboard-inset')""")
+
+        # Some browsers resize the layout too, moving the fixed controls up.
+        page.evaluate("delete visualViewport.height; delete visualViewport.offsetTop")
+        add.click()
+        page.set_viewport_size({"width": 390, "height": 500})
+        page.wait_for_function("""() => document.activeElement.matches('.task-add input')
+          && document.activeElement.getBoundingClientRect().bottom
+             <= document.querySelector('.floating-add').getBoundingClientRect().top - 10""")
+
     def test_fire_library_filters_search_and_pagination(self):
         self.open_app(tab="fire")
         grid = self.page.locator(".fire-grid")

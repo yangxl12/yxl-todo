@@ -212,12 +212,12 @@
 
 .idea-card-meta {
   display: flex;
-  flex-wrap: wrap;
-  color: var(--ink-faint);
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  color: var(--ink-faint);
   font-size: var(--fs-micro);
-  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .pin-mark {
@@ -225,12 +225,11 @@
   align-items: center;
   gap: 3px;
   color: var(--accent-text);
-  letter-spacing: 0;
+  font-size: var(--fs-micro);
+  white-space: nowrap;
 }
 
 .edited-mark {
-  padding-left: 7px;
-  border-left: 1px solid var(--line);
   color: var(--ink-ghost);
 }
 
@@ -249,7 +248,8 @@
 
 .idea-card-foot {
   display: flex;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
   margin-top: auto;
@@ -269,6 +269,7 @@
   align-items: center;
   gap: 2px;
   flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .idea-card-trash {

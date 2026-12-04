@@ -109,15 +109,6 @@ function FavoriteButton({ itemId, label = '收藏' }: { itemId: string; label?: 
   )
 }
 
-function TypeBadge({ kind }: { kind: FireItem['kind'] }) {
-  return (
-    <span className={cx('fire-type', `fire-type-${kind}`)}>
-      <Icon name={kind === 'method' ? 'flask' : 'quote'} size={12} filled={kind === 'quote'} />
-      {kind === 'method' ? '科学方法' : '燃句'}
-    </span>
-  )
-}
-
 /* The clipboard copy keeps the card's own wording: a quote keeps its
    attribution, a method keeps the one action it asks for. */
 function emberText(item: FireItem): string {
@@ -200,7 +191,7 @@ function ScienceDetails({ item }: { item: FireMethod }) {
         </span>
       </summary>
       <div className="science-details-body">
-        <p>{item.evidence}</p>
+        {item.evidence.trim() ? <p>{item.evidence}</p> : null}
         <p className="citation">
           {item.citation}
           {item.sourceUrl ? (
@@ -215,33 +206,53 @@ function ScienceDetails({ item }: { item: FireMethod }) {
   )
 }
 
-function MethodHero({
+function HeroCard({
   item,
   nav,
   onDelete,
+  children,
 }: {
+  item: FireItem
+  nav: ReactNode
+  onDelete: (item: FireItem) => void
+  children: ReactNode
+}) {
+  const isMethod = item.kind === 'method'
+  return (
+    <article className={cx('hero-card', isMethod ? 'method-hero' : 'quote-hero')}>
+      <header className="hero-meta">
+        <span className="hero-kind">
+          <span className="hero-kind-icon">
+            <Icon name={isMethod ? 'flask' : 'quote'} size={16} filled={!isMethod} />
+          </span>
+          {isMethod ? '科学方法' : '燃句'}
+        </span>
+        <span className="hero-theme">{item.theme}</span>
+      </header>
+      <div className="hero-content">{children}</div>
+      <footer className="deck-foot">
+        <div className="hero-actions">
+          <CopyButton key={item.id} text={emberText(item)} label={isMethod ? '复制这个方法' : '复制这一焰'} />
+          <FavoriteButton itemId={item.id} label={isMethod ? '收下这个方法' : '收下这一焰'} />
+          <DeleteButton item={item} onDelete={onDelete} />
+        </div>
+        {nav}
+      </footer>
+    </article>
+  )
+}
+
+function MethodHero({ item, nav, onDelete }: {
   item: FireMethod
   nav: ReactNode
   onDelete: (item: FireItem) => void
 }) {
-  const hasPractice = Boolean(item.practice.trim())
-  const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim())
+  const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim() || item.sourceUrl)
   return (
-    <article className="hero-card method-hero">
-      <div className="hero-meta">
-        <TypeBadge kind="method" />
-        <span className="theme-tag">{item.theme}</span>
-        <div className="hero-actions">
-          <CopyButton key={item.id} text={emberText(item)} label="复制这个方法" />
-          <FavoriteButton itemId={item.id} label="收下这个方法" />
-          <DeleteButton item={item} onDelete={onDelete} />
-        </div>
-      </div>
-
+    <HeroCard item={item} nav={nav} onDelete={onDelete}>
       <h2 className="method-hero-title">{item.title}</h2>
       {item.summary.trim() ? <p className="method-hero-summary">{item.summary}</p> : null}
-
-      {hasPractice ? (
+      {item.practice.trim() ? (
         <div className="method-hero-practice">
           <span className="practice-label">
             <Icon name="bulb" size={12} />
@@ -250,31 +261,8 @@ function MethodHero({
           <p>{item.practice}</p>
         </div>
       ) : null}
-
-      {/* 依据摊在卡里，不藏在折叠层：这条方法凭什么成立，得能当场读完。 */}
-      {hasEvidence ? (
-        <div className="hero-evidence">
-          <span className="evidence-label">
-            <Icon name="flask" size={12} />
-            研究依据
-          </span>
-          {item.evidence.trim() ? <p className="evidence-body">{item.evidence}</p> : null}
-          {item.citation.trim() ? (
-            <p className="evidence-citation">
-              {item.citation}
-              {item.sourceUrl ? (
-                <a href={item.sourceUrl} target="_blank" rel="noreferrer">
-                  {item.sourceLabel ?? '来源'}
-                  <Icon name="external" size={11} />
-                </a>
-              ) : null}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="deck-foot">{nav}</div>
-    </article>
+      {hasEvidence ? <ScienceDetails key={item.id} item={item} /> : null}
+    </HeroCard>
   )
 }
 
@@ -296,46 +284,24 @@ function QuoteHero({
   nav: ReactNode
   onDelete: (item: FireItem) => void
 }) {
-  const hasByline = Boolean(item.attribution.trim() || item.source.trim())
+  const hasByline = Boolean(item.attribution.trim() || item.source.trim() || item.sourceUrl || item.translated)
   return (
-    <article className="hero-card quote-hero">
-      <div className="hero-meta">
-        <TypeBadge kind="quote" />
-        <span className="theme-tag">{item.theme}</span>
-        <div className="hero-actions">
-          <CopyButton key={item.id} text={emberText(item)} />
-          <FavoriteButton itemId={item.id} label="收下这一焰" />
-          <DeleteButton item={item} onDelete={onDelete} />
-        </div>
-      </div>
-
+    <HeroCard item={item} nav={nav} onDelete={onDelete}>
       <blockquote className="quote-body">{item.body}</blockquote>
       {hasByline ? (
         <div className="quote-byline">
-          {item.attribution.trim() ? <span className="attribution-line" aria-hidden="true" /> : null}
-          {item.attribution.trim() ? <span>{item.attribution}</span> : null}
-          {item.source.trim() ? <span className="attribution-work">{item.source}</span> : null}
+          {item.attribution.trim() ? <span className="quote-byline-author">{item.attribution}</span> : null}
+          {item.source.trim() ? <cite>{item.source}</cite> : null}
+          {item.sourceUrl ? (
+            <a href={item.sourceUrl} target="_blank" rel="noreferrer" aria-label="查看出处">
+              <Icon name="external" size={13} />
+            </a>
+          ) : null}
+          {item.translated ? <span>中文译文</span> : null}
         </div>
       ) : null}
-
       {item.note ? <QuoteNote note={item.note} /> : null}
-
-      <div className="deck-foot">
-        <span className="deck-note">
-          {item.sourceUrl ? (
-            <a href={item.sourceUrl} target="_blank" rel="noreferrer">
-              出处
-              <Icon name="external" size={11} />
-            </a>
-          ) : item.translated ? (
-            '中文译文'
-          ) : (
-            ''
-          )}
-        </span>
-        {nav}
-      </div>
-    </article>
+    </HeroCard>
   )
 }
 

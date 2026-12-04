@@ -15,6 +15,7 @@ import { GoalEditorSheet } from './GoalEditorSheet'
 import { SortableGoalList } from './SortableGoalList'
 import { TaskEditorSheet } from './TaskEditorSheet'
 import { groupGoals } from './taskUtils'
+import { useTaskInputViewport } from './useTaskInputViewport'
 import { cx } from '../../lib/utils'
 
 type GoalEditorState = { mode: 'create' } | { mode: 'edit'; goal: Goal } | null
@@ -26,6 +27,7 @@ const PAGE_SIZE = 30
 export function GoalsView() {
   const { data, dispatch, getData } = useApp()
   const { showToast } = useToast()
+  const viewRef = useTaskInputViewport()
   const [completedOpen, setCompletedOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
   const [domainFilter, setDomainFilter] = useState<DomainKey | null>(null)
@@ -246,7 +248,7 @@ export function GoalsView() {
   const allCompleted = sortedActive.length === 0 && sortedCompleted.length > 0
 
   return (
-    <div className="goals-view">
+    <div className="goals-view" ref={viewRef}>
       <div className="section-heading">
         <h1>全部目标</h1>
         {data.goals.length > 0 && (
@@ -255,10 +257,10 @@ export function GoalsView() {
             className="sort-trigger"
             onClick={() => setSortOpen(true)}
             aria-label={'排序方式：' + currentSort.label}
+            aria-haspopup="dialog"
             title={'排序方式：' + currentSort.label}
           >
-            <Icon name="sort" size={18} />
-            <span>{currentSort.label}</span>
+            <Icon name="sort" size={20} />
           </button>
         )}
       </div>

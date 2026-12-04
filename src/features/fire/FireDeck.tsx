@@ -286,11 +286,12 @@ export function FireDeck<T extends { id: string }>({
   }
 
   const nav = (slot: number) => {
+    if (total < 2) return null
     const at = ((index + slot) % total + total) % total
     return (
       <div className="deck-nav">
         <span className="deck-count" aria-hidden="true">
-          <b>{String(at + 1).padStart(2, '0')}</b>
+          <b>{at + 1}</b>
           <span>/ {total}</span>
         </span>
         <div className="deck-arrows">
@@ -338,11 +339,6 @@ export function FireDeck<T extends { id: string }>({
             )
           })}
         </div>
-        <span
-          className="deck-progress"
-          style={{ transform: `scaleX(${total ? (index + 1) / total : 0})` }}
-          aria-hidden="true"
-        />
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {announce(items[index], index)}

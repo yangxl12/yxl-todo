@@ -395,6 +395,10 @@ body.is-reordering {
   opacity: 0.85;
 }
 
+.goals-view {
+  padding-bottom: var(--task-keyboard-inset, 0px);
+}
+
 .task-add {
   display: flex;
   align-items: center;

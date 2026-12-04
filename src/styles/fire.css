@@ -7,8 +7,12 @@
 
 @media (min-width: 880px) {
   .fire-decks:has(.deck + .deck) {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
+  }
+
+  .fire-decks:has(.deck + .deck) .hero-card {
+    min-height: 364px;
   }
 }
 
@@ -40,74 +44,30 @@
   width: 100%;
 }
 
-/* The hairline that grows along the top edge is the position readout: no dot
-   row to count, and it reads the same on both decks. */
-.deck-progress {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-  transform-origin: left center;
-  pointer-events: none;
-  transition: transform var(--dur-slow) var(--ease-out);
-}
-
-.deck-method .deck-progress {
-  background: var(--moss);
-}
-
-.deck-quote .deck-progress {
-  background: var(--accent);
-}
-
 .deck-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 30px;
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.deck-note {
-  color: var(--ink-ghost);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.03em;
-}
-
-.deck-note a {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding-bottom: 1px;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink-faint);
-}
-
-.deck-note a:hover {
-  color: var(--accent-text);
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
 }
 
 .deck-nav {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   margin-left: auto;
 }
 
 .deck-count {
   display: inline-flex;
   align-items: baseline;
-  gap: 3px;
+  gap: 4px;
   color: var(--ink-ghost);
   font-size: var(--fs-micro);
-  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .deck-count b {
@@ -118,24 +78,23 @@
 
 .deck-arrows {
   display: flex;
-  gap: 6px;
+  border-radius: 99px;
+  background: var(--paper-wash);
 }
 
 .deck-arrow {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--line-control);
+  width: var(--deck-control-size);
+  height: var(--deck-control-size);
   border-radius: 50%;
-  color: var(--ink-faint);
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+  color: var(--ink-soft);
+  transition: color var(--dur-fast) ease,
     background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
 }
 
 .deck-arrow:hover {
   color: var(--ink);
-  border-color: var(--line-strong);
   background: var(--line-soft);
 }
 
@@ -169,18 +128,13 @@
 .copy-button {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line-control);
   border-radius: 50%;
   color: var(--ink-faint);
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease;
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .copy-button:hover {
   color: var(--ink);
-  border-color: var(--line-strong);
   background: var(--line-soft);
 }
 
@@ -192,7 +146,6 @@
 
 .copy-button.is-copied {
   color: var(--moss);
-  border-color: color-mix(in srgb, var(--moss) 30%, transparent);
   background: var(--moss-soft);
 }
 
@@ -200,84 +153,77 @@
   transform: scale(1.08);
 }
 
-/* Both decks put the same two actions in the same place. */
 .hero-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin-left: auto;
+  gap: 2px;
+  margin-left: -4px;
 }
 
-.hero-actions .save-button,
-.hero-actions .copy-button {
-  width: 32px;
-  height: 32px;
+.hero-actions button {
+  width: var(--deck-control-size);
+  height: var(--deck-control-size);
 }
 
-.hero-actions .save-button {
-  border: 1px solid var(--line-control);
-}
-
-.hero-actions .save-button:not(.is-saved):hover {
-  background: transparent;
-  border-color: var(--line-strong);
-}
-
-/* The label is gone, so the tint carries the 已收好 state. */
 .hero-actions .save-button.is-saved {
-  border-color: var(--accent-line);
   background: var(--accent-soft);
 }
 
 .hero-card {
-  padding: 19px 16px 14px;
+  --deck-control-size: 40px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px clamp(14px, 3.8vw, 22px) 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  background: var(--card-solid);
+  background: linear-gradient(155deg, var(--hero-wash), var(--card-solid) 60%);
   color: var(--ink);
 }
 
 .quote-hero {
-  background: var(--quote-bg);
+  --hero-wash: var(--quote-bg);
+  --hero-accent: var(--accent-text);
 }
 
 .method-hero {
-  background: var(--method-bg);
+  --hero-wash: var(--method-bg);
+  --hero-accent: var(--moss);
 }
 
 .hero-meta {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.fire-type {
+.hero-kind {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
+  gap: 8px;
+  color: var(--hero-accent);
+  font-size: var(--fs-label);
+  font-weight: 650;
+}
+
+.hero-kind-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--hero-accent) 21%, transparent);
+  border-radius: 10px;
+  background: var(--hero-wash);
+}
+
+.hero-theme {
   color: var(--ink-faint);
   font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-  letter-spacing: 0;
-  white-space: nowrap;
 }
 
-.fire-type-method {
-  color: var(--moss);
-  border-color: color-mix(in srgb, var(--moss) 24%, transparent);
-  background: var(--moss-soft);
-}
-
-.fire-type-quote {
-  color: var(--accent-text);
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
+.hero-content {
+  padding-block: 16px 10px;
+  overflow-wrap: anywhere;
 }
 
 .theme-tag {
@@ -294,38 +240,55 @@
 }
 
 .quote-body {
-  position: relative;
-  z-index: 1;
-  margin: 25px 0 22px;
-  max-width: 20em;
-  font-size: var(--fs-display);
-  font-weight: 400;
+  max-width: 19em;
+  font-family: Georgia, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  font-size: clamp(25px, 5.6vw, 34px);
   line-height: var(--lh-ui);
-  letter-spacing: 0.01em;
-  color: var(--ink);
   text-wrap: pretty;
 }
 
 .quote-byline {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px 8px;
+  margin-top: 12px;
   color: var(--ink-faint);
   font-size: var(--fs-micro);
-  letter-spacing: 0.04em;
 }
 
-.attribution-line {
-  width: 22px;
-  height: 1px;
-  background: var(--line);
+.quote-byline-author {
+  color: var(--ink-soft);
+  font-weight: 650;
 }
 
-.attribution-work {
-  color: var(--ink-faint);
+.quote-byline cite {
+  font-style: normal;
+}
+
+.quote-byline a {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--accent-text);
+  border-radius: 50%;
+}
+
+.quote-byline a:hover {
+  background: var(--accent-soft);
+}
+
+.hero-content .quote-note {
+  margin-top: 9px;
+  border-left-color: color-mix(in srgb, var(--hero-accent) 32%, transparent);
+}
+
+.hero-content .quote-note-tag {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: 650;
 }
 
 /* 一句白话：把文言翻成日常话。小字、左边一条细线、朱砂签，读得到，但不跟原句抢。 */
@@ -365,48 +328,37 @@
 }
 
 .method-hero-title {
-  position: relative;
-  z-index: 1;
-  margin: 16px 0 6px;
+  margin-bottom: 6px;
   font-size: var(--fs-title);
-  font-weight: 500;
   line-height: var(--lh-title);
-  letter-spacing: 0.02em;
-  color: var(--ink);
   text-wrap: pretty;
 }
 
 .method-hero-summary {
-  position: relative;
-  z-index: 1;
-  max-width: 34em;
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
+  color: var(--ink-soft);
+  font-size: var(--fs-body-s);
   line-height: var(--lh-body);
   text-wrap: pretty;
 }
 
-/* 这一格是卡的用处：唯一要动手做的动作，从标题里单独拎出来。 */
 .method-hero-practice {
-  position: relative;
-  z-index: 1;
   display: grid;
   gap: 4px;
-  margin-top: 16px;
-  padding: 12px;
-  border: 1px solid var(--line);
+  margin-top: 12px;
+  padding: 9px 12px;
   border-radius: var(--radius-control);
-  background: var(--card-solid);
+  background: var(--method-bg);
 }
 
 .method-hero-practice .practice-label {
   color: var(--moss);
+  font-weight: 650;
+  letter-spacing: 0;
 }
 
 .method-hero-practice p {
   font-size: var(--fs-body-s);
   line-height: var(--lh-body);
-  letter-spacing: 0.02em;
   color: var(--ink-soft);
 }
 
@@ -419,63 +371,9 @@
   letter-spacing: 0.1em;
 }
 
-/* 研究依据直接摊在卡里：一条细线隔开，正文和出处都留在原地读完。 */
-.hero-evidence {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: 6px;
-  margin-top: 15px;
-  padding-top: 13px;
-  border-top: 1px solid var(--line);
-}
-
-.evidence-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--moss);
-  font-size: var(--fs-micro);
-  letter-spacing: 0.1em;
-}
-
-.evidence-label svg {
-  color: var(--moss);
-  opacity: 0.9;
-}
-
-.evidence-body {
-  max-width: 36em;
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
-  text-wrap: pretty;
-}
-
-.evidence-citation {
-  margin-top: 2px;
-  padding-left: 8px;
-  border-left: 1px solid var(--line);
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-  letter-spacing: 0.01em;
-  overflow-wrap: anywhere;
-}
-
-.evidence-citation a {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: 5px;
-  color: var(--moss);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  white-space: nowrap;
-}
-
-.evidence-citation a:hover {
-  color: var(--ink);
+.hero-content .science-details {
+  margin: 3px 0 -5px;
+  padding: 0;
 }
 
 .fire-tabs {
@@ -590,11 +488,6 @@
   width: 28px;
   height: 28px;
   margin: -4px -6px -4px 2px;
-}
-
-.fire-card > .fire-type {
-  align-self: flex-start;
-  margin-bottom: 9px;
 }
 
 /* 标题和后面那句是一块：说的是同一件事，标题管做什么，正文管为什么。 */
@@ -819,23 +712,13 @@
   color: var(--brass);
 }
 
-@media (min-width: 720px) {
-  .method-hero-practice {
-    grid-template-columns: 76px minmax(0, 1fr);
-    align-items: baseline;
-    column-gap: 18px;
-    margin-top: 18px;
-    padding: 13px 16px 14px;
-  }
-
+@media (min-width: 380px) {
   .hero-card {
-    padding: 22px 22px 17px;
+    --deck-control-size: 44px;
   }
+}
 
-  .quote-body {
-    margin-top: 26px;
-  }
-
+@media (min-width: 720px) {
   .fire-section-head h2 {
     font-size: var(--fs-title-l);
   }
@@ -886,16 +769,11 @@
 }
 
 .hero-actions .delete-button {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
   color: var(--ink-faint);
 }
 
-.hero-card .hero-actions .delete-button:hover {
+.hero-actions .delete-button:hover {
   color: var(--danger);
-  border-color: var(--danger);
-  background: var(--danger-soft);
 }
 
 .fire-card .delete-button {

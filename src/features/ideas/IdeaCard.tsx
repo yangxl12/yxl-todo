@@ -25,21 +25,14 @@ export const IdeaCard = memo(function IdeaCard({
   return (
     <article className={cx('idea-card', idea.pinned && 'is-pinned', isNew && 'is-new')}>
       <p className="idea-card-text">{idea.text}</p>
-      <div className="idea-card-meta">
-        {idea.pinned ? (
-          <span className="pin-mark">
-            <Icon name="pin" size={12} filled />
-            已置顶
-          </span>
-        ) : null}
-        <time dateTime={new Date(timestamp).toISOString()}>
-          {formatNoteTime(timestamp, today)}
-        </time>
-        {edited ? <span className="edited-mark">更新</span> : null}
-      </div>
-
       <div className="idea-card-foot">
         <div className="idea-card-tags">
+          {idea.pinned ? (
+            <span className="pin-mark">
+              <Icon name="pin" size={12} filled />
+              已置顶
+            </span>
+          ) : null}
           {idea.tags.map((tag) => (
             <span className="tag-chip" key={tag}>
               {tag}
@@ -47,6 +40,12 @@ export const IdeaCard = memo(function IdeaCard({
           ))}
         </div>
         <div className="idea-card-actions">
+          <div className="idea-card-meta">
+            {edited ? <span className="edited-mark">更新</span> : null}
+            <time dateTime={new Date(timestamp).toISOString()}>
+              {formatNoteTime(timestamp, today)}
+            </time>
+          </div>
           <button
             type="button"
             className="idea-card-trash"

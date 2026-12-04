@@ -1,5 +1,6 @@
 import { useCalendarDay } from '../../lib/calendarDay'
-import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { memo, useCallback, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { PRIORITY_LABEL } from '../../lib/domains'
@@ -94,11 +95,6 @@ export const GoalCard = memo(function GoalCard({
   // so it should not need a tap before there is somewhere to type.
   const showAddForm = adding || total === 0
 
-  // A quiet plus is enough until someone actually wants to type.
-  useEffect(() => {
-    if (adding) inputRef.current?.focus()
-  }, [adding])
-
   // Done steps stay in place so ticking one never moves the row under the
   // finger; ordering ignores `done` for the same reason.
   const orderedTasks = orderTasks(goal.tasks)
@@ -127,21 +123,16 @@ export const GoalCard = memo(function GoalCard({
   }
 
   const openAdding = () => {
-    // A goal with no steps already shows the input, so the plus only puts the
-    // caret back in it; everywhere else the plus brings the form out. Tapping
-    // the card again never hides what was just typed — Escape and blur do.
-    if (total === 0) {
-      inputRef.current?.focus()
-      return
-    }
-    setAdding(true)
+    // Mobile Safari needs the input mounted and focused within the tap.
+    if (!showAddForm) flushSync(() => setAdding(true))
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   const submitTask = (event?: FormEvent) => {
     event?.preventDefault()
     const cleaned = taskTitle.trim()
     if (!cleaned) {
-      inputRef.current?.focus()
+      inputRef.current?.focus({ preventScroll: true })
       return
     }
     const dueDate = schedule ? toDateKey(addDays(today, Number(schedule))) : null
@@ -149,7 +140,7 @@ export const GoalCard = memo(function GoalCard({
     setSchedule('')
     setTaskTitle('')
     setAdding(true)
-    window.requestAnimationFrame(() => inputRef.current?.focus())
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
