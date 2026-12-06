@@ -643,10 +643,10 @@
 
 /* 小样：一张缩到极小的界面，侧栏 + 一行标题 + 两行正文 */
 .theme-option-preview {
-  --p-page: #f4f5f8;
+  --p-page: #f5f4f0;
   --p-card: #ffffff;
-  --p-ink: rgba(20, 24, 45, 0.2);
-  --p-accent: #3a4ee6;
+  --p-ink: rgba(42, 30, 22, 0.2);
+  --p-accent: #e6482d;
   position: relative;
   width: 100%;
   height: 34px;
@@ -679,17 +679,17 @@
 }
 
 .theme-option[data-theme-option='dark'] .theme-option-preview {
-  --p-page: #0d111f;
-  --p-card: #1a2236;
-  --p-ink: rgba(238, 241, 252, 0.24);
-  --p-accent: #a9b8ff;
+  --p-page: #131010;
+  --p-card: #1e1918;
+  --p-ink: rgba(248, 242, 238, 0.24);
+  --p-accent: #ff8a6b;
 }
 
 .theme-option[data-theme-option='system'] .theme-option-preview {
   --p-card: transparent;
-  --p-ink: rgba(132, 140, 166, 0.55);
-  --p-accent: #7f8df2;
-  background: linear-gradient(90deg, #f4f5f8 0 50%, #0d111f 50% 100%);
+  --p-ink: rgba(132, 124, 116, 0.55);
+  --p-accent: #e0684f;
+  background: linear-gradient(90deg, #f5f4f0 0 50%, #131010 50% 100%);
 }
 
 .theme-option-label {

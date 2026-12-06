@@ -1,6 +1,6 @@
 /* ==========================================================================
    拾焰 · 设计语言
-   纸与焰 —— 靛蓝是「行动」，余烬是「念」。
+   纸与焰 —— 焰红是「行动」，余烬是「念」。
    一套 token 贯穿全局：任何组件都不许再写死颜色、圆角、阴影与缓动。
    ========================================================================== */
 
@@ -36,83 +36,83 @@
   --tracking-wide: 0.02em;
   --tracking-caps: 0.09em;
 
-  /* —— 纸面（浅色）—— */
-  --paper: #f4f5f8;
+  /* —— 纸面（浅色）：暖米白，带一点灰好让白卡片浮起来 —— */
+  --paper: #f5f4f0;
   --paper-raised: #ffffff;
-  --paper-deep: #e9ecf3;
-  --paper-wash: #eef0f6;
+  --paper-deep: #eae8e2;
+  --paper-wash: #f0eee9;
   --card-solid: #ffffff;
-  --card-deep: #f7f8fc;
+  --card-deep: #faf9f6;
   --sheet: #ffffff;
 
-  /* —— 墨 —— */
-  --ink: #14182d;
-  --ink-soft: #39425d;
-  --ink-faint: #56607c;
-  --ink-ghost: #68738f;
+  /* —— 墨：暖黑，不用纯黑 —— */
+  --ink: #1d1a17;
+  --ink-soft: #433d37;
+  --ink-faint: #5f5850;
+  --ink-ghost: #7a726a;
 
   /* —— 线 —— */
-  --line: rgba(20, 26, 60, 0.085);
-  --line-soft: rgba(20, 26, 60, 0.048);
-  --line-strong: rgba(20, 26, 60, 0.17);
-  --line-control: rgba(20, 26, 60, 0.4);
+  --line: rgba(42, 30, 22, 0.085);
+  --line-soft: rgba(42, 30, 22, 0.048);
+  --line-strong: rgba(42, 30, 22, 0.17);
+  --line-control: rgba(42, 30, 22, 0.4);
 
-  /* —— 靛蓝：行动 —— */
-  --accent: #3a4ee6;
-  --accent-hover: #2f42d4;
-  --accent-text: #3144cc;
+  /* —— 焰红：行动 —— */
+  --accent: #e6482d;
+  --accent-hover: #d43c22;
+  --accent-text: #c7361d;
   --accent-ink: #ffffff;
-  --accent-soft: #e9edff;
-  --accent-line: #c2cbfb;
-  --accent-glow: rgba(58, 78, 230, 0.32);
-  --capture-bg: #3a4ee6;
-  --capture-hover: #2f42d4;
+  --accent-soft: #fdeee9;
+  --accent-line: #f6c4b8;
+  --accent-glow: rgba(230, 72, 45, 0.32);
+  --capture-bg: #e6482d;
+  --capture-hover: #d43c22;
   --capture-ink: #ffffff;
-  --capture-plus-bg: #c9f271;
-  --capture-plus-ink: #263c12;
+  --capture-plus-bg: #fff5f0;
+  --capture-plus-ink: #b9321b;
 
-  /* —— 余烬：念 —— */
-  --ember: #dd5637;
-  --ember-text: #c2411f;
-  --ember-soft: #fdeee8;
-  --ember-line: #f4c6b8;
-  --ember-glow: rgba(221, 86, 55, 0.28);
+  /* —— 余烬：念（琥珀金，与主色错开色相）—— */
+  --ember: #d9901a;
+  --ember-text: #b06c12;
+  --ember-soft: #fdf3e2;
+  --ember-line: #f0d4a8;
+  --ember-glow: rgba(217, 138, 31, 0.26);
 
   /* —— 语义色 —— */
-  --danger: #b5304b;
-  --danger-soft: #fdecf0;
+  --danger: #a81f45;
+  --danger-soft: #fdecf1;
   --danger-ink: #ffffff;
   --moss: #2f6a45;
   --moss-soft: #e9f5ec;
-  --brass: #8a5a14;
-  --brass-soft: #fdf2dd;
-  --focus-ring: #2f44cc;
+  --brass: #7a4f12;
+  --brass-soft: #fbf1dc;
+  --focus-ring: #c7361d;
 
   --method-bg: #eaf4ec;
-  --quote-bg: #eaeeff;
+  --quote-bg: #fdf0e6;
 
   /* —— 背景氛围光 —— */
-  --glow-a: rgba(58, 78, 230, 0.075);
-  --glow-b: rgba(221, 86, 55, 0.055);
+  --glow-a: rgba(230, 72, 45, 0.075);
+  --glow-b: rgba(217, 138, 31, 0.055);
   --glow-c: rgba(47, 106, 69, 0.04);
 
   /* —— 层次：环境光 + 主光双层叠加 —— */
-  --shadow-xs: 0 1px 2px rgba(18, 24, 54, 0.045);
-  --shadow-sm: 0 1px 2px rgba(18, 24, 54, 0.05), 0 4px 12px -3px rgba(18, 24, 54, 0.06);
-  --shadow-md: 0 2px 4px rgba(18, 24, 54, 0.04), 0 12px 28px -8px rgba(18, 24, 54, 0.13);
-  --shadow-lg: 0 4px 10px rgba(18, 24, 54, 0.04), 0 24px 48px -14px rgba(18, 24, 54, 0.2);
-  --shadow-float: 0 8px 18px -6px rgba(18, 24, 54, 0.07), 0 32px 64px -18px rgba(18, 24, 54, 0.26);
-  --shadow-accent: 0 1px 2px rgba(58, 78, 230, 0.3), 0 10px 22px -8px rgba(58, 78, 230, 0.45);
-  --shadow-ember: 0 1px 2px rgba(221, 86, 55, 0.28), 0 10px 22px -8px rgba(221, 86, 55, 0.42);
+  --shadow-xs: 0 1px 2px rgba(40, 26, 18, 0.045);
+  --shadow-sm: 0 1px 2px rgba(40, 26, 18, 0.05), 0 4px 12px -3px rgba(40, 26, 18, 0.06);
+  --shadow-md: 0 2px 4px rgba(40, 26, 18, 0.04), 0 12px 28px -8px rgba(40, 26, 18, 0.13);
+  --shadow-lg: 0 4px 10px rgba(40, 26, 18, 0.04), 0 24px 48px -14px rgba(40, 26, 18, 0.2);
+  --shadow-float: 0 8px 18px -6px rgba(40, 26, 18, 0.07), 0 32px 64px -18px rgba(40, 26, 18, 0.26);
+  --shadow-accent: 0 1px 2px rgba(230, 72, 45, 0.3), 0 10px 22px -8px rgba(230, 72, 45, 0.45);
+  --shadow-ember: 0 1px 2px rgba(217, 138, 31, 0.28), 0 10px 22px -8px rgba(217, 138, 31, 0.4);
   /* 卡片顶缘的一线高光：让纸面有厚度，而不是一块色板 */
   --inset-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
-  --scrim: rgba(14, 19, 43, 0.44);
-  --toast-bg: #1b2340;
+  --scrim: rgba(24, 14, 10, 0.46);
+  --toast-bg: #241a17;
   --toast-text: #ffffff;
-  --toast-muted: #c6d0ec;
-  --toast-accent: #dbe3ff;
-  --toast-action: #1b2340;
+  --toast-muted: #e6d6cf;
+  --toast-accent: #ffd9cf;
+  --toast-action: #241a17;
 
   /* —— 领域色 —— */
   --domain-work: #3f55d0;
@@ -167,55 +167,55 @@ html:has(.main-content-detail) {
 
 /* —— 深色：墨纸 —— */
 html[data-theme='dark'] {
-  --paper: #0d111f;
-  --paper-raised: #171d31;
-  --paper-deep: #1d2439;
-  --paper-wash: #222b44;
-  --card-solid: #1a2236;
-  --card-deep: #202a42;
-  --sheet: #171d31;
+  --paper: #131010;
+  --paper-raised: #1c1716;
+  --paper-deep: #241e1c;
+  --paper-wash: #2b2422;
+  --card-solid: #1e1918;
+  --card-deep: #251f1d;
+  --sheet: #1c1716;
 
-  --ink: #eef1fc;
-  --ink-soft: #cfd7ec;
-  --ink-faint: #a5b0cc;
-  --ink-ghost: #8e9ab8;
+  --ink: #f8f2ee;
+  --ink-soft: #ded3cc;
+  --ink-faint: #b0a39b;
+  --ink-ghost: #93867e;
 
-  --line: rgba(210, 222, 255, 0.115);
-  --line-soft: rgba(210, 222, 255, 0.066);
-  --line-strong: rgba(210, 222, 255, 0.22);
-  --line-control: rgba(210, 222, 255, 0.4);
+  --line: rgba(255, 236, 224, 0.115);
+  --line-soft: rgba(255, 236, 224, 0.066);
+  --line-strong: rgba(255, 236, 224, 0.22);
+  --line-control: rgba(255, 236, 224, 0.4);
 
-  --accent: #a9b8ff;
-  --accent-hover: #c0ccff;
-  --accent-text: #b4c2ff;
-  --accent-ink: #16204c;
-  --accent-soft: #26335c;
-  --accent-line: #4d61a4;
-  --accent-glow: rgba(120, 142, 255, 0.3);
-  --capture-bg: #3649c4;
-  --capture-hover: #4357d2;
+  --accent: #ff8a6b;
+  --accent-hover: #ffa088;
+  --accent-text: #ff9a7d;
+  --accent-ink: #3a1206;
+  --accent-soft: #3a221c;
+  --accent-line: #6e3a2e;
+  --accent-glow: rgba(255, 120, 90, 0.3);
+  --capture-bg: #d9412a;
+  --capture-hover: #ea5238;
   --capture-ink: #ffffff;
 
-  --ember: #f08a6c;
-  --ember-text: #f39a7e;
-  --ember-soft: #3a2626;
-  --ember-line: #6b3b33;
-  --ember-glow: rgba(240, 138, 108, 0.26);
+  --ember: #f0b45c;
+  --ember-text: #f5bf72;
+  --ember-soft: #36291a;
+  --ember-line: #66491f;
+  --ember-glow: rgba(240, 180, 92, 0.26);
 
-  --danger: #ff9bb0;
-  --danger-soft: #3d2433;
-  --danger-ink: #3d1222;
+  --danger: #ff8fa3;
+  --danger-soft: #3d1f2b;
+  --danger-ink: #3d0a1c;
   --moss: #a8d8a0;
   --moss-soft: #22372d;
   --brass: #e7c388;
   --brass-soft: #382e24;
-  --focus-ring: #c2ceff;
+  --focus-ring: #ffa08a;
 
   --method-bg: #1f342c;
-  --quote-bg: #232e52;
+  --quote-bg: #3a2620;
 
-  --glow-a: rgba(96, 120, 255, 0.13);
-  --glow-b: rgba(240, 138, 108, 0.085);
+  --glow-a: rgba(255, 110, 80, 0.12);
+  --glow-b: rgba(240, 180, 92, 0.08);
   --glow-c: rgba(96, 180, 130, 0.05);
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -223,12 +223,14 @@ html[data-theme='dark'] {
   --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 28px -8px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.34), 0 24px 48px -14px rgba(0, 0, 0, 0.6);
   --shadow-float: 0 8px 18px -6px rgba(0, 0, 0, 0.42), 0 32px 64px -18px rgba(0, 0, 0, 0.72);
-  --shadow-accent: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px -8px rgba(86, 110, 255, 0.5);
-  --shadow-ember: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px -8px rgba(240, 138, 108, 0.42);
+  --shadow-accent: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px -8px rgba(230, 72, 45, 0.5);
+  --shadow-ember: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px -8px rgba(240, 180, 92, 0.42);
   --inset-edge: inset 0 1px 0 rgba(255, 255, 255, 0.055);
 
-  --scrim: rgba(4, 6, 14, 0.7);
-  --toast-bg: #28324f;
+  --scrim: rgba(8, 4, 2, 0.72);
+  --toast-bg: #33261f;
+  --toast-muted: #dccbc2;
+  --toast-accent: #ffd9cf;
 
   --domain-work: #a5b6ff;
   --domain-study: #c8adff;
