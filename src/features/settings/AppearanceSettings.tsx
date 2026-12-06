@@ -27,12 +27,14 @@ export function ThemeSettings() {
           <button
             key={option.value}
             type="button"
+            data-theme-option={option.value}
             aria-pressed={data.prefs.theme === option.value}
             className={cx('theme-option', data.prefs.theme === option.value && 'is-selected')}
             onClick={() =>
               dispatch({ type: 'prefs/update', patch: { theme: option.value } })
             }
           >
+            <span className="theme-option-preview" aria-hidden="true" />
             <Icon name={option.icon} size={17} />
             <span className="theme-option-label">{option.label}</span>
             <span className="theme-option-hint">{option.hint}</span>

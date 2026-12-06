@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="拾焰 · 把一闪而过的念，燃成做成的事。一个完全本地优先的念头、目标与行动手记。" />
-    <meta name="theme-color" content="#f3f5fb" id="theme-color-meta" />
+    <meta name="theme-color" content="#f4f5f8" id="theme-color-meta" />
     <meta name="color-scheme" content="light dark" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="referrer" content="no-referrer" />
@@ -20,23 +20,29 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>拾焰 · 念行手记</title>
     <style>
-      html { background: #f3f5fb; color: #17213a; }
-      html[data-theme='dark'] { background: #111625; color: #edf1ff; }
+      html { background: #f4f5f8; color: #14182d; }
+      html[data-theme='dark'] { background: #0d111f; color: #eef1fc; }
       body {
         margin: 0;
         min-height: 100dvh;
-        font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+        font-family: 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
       }
       .boot-screen {
         min-height: 100dvh;
         display: grid;
         place-content: center;
         justify-items: center;
-        gap: 12px;
+        gap: 14px;
         font-size: 18px;
         font-weight: 700;
+        letter-spacing: 0.04em;
+        animation: bootFade 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
       }
       .boot-screen p { margin: 0; }
+      @keyframes bootFade {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: none; }
+      }
       .noscript { padding: 24px; }
     </style>
     <script>
@@ -53,7 +59,7 @@
           (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
         root.dataset.theme = dark ? 'dark' : 'light'
         root.style.colorScheme = dark ? 'dark' : 'light'
-        document.querySelector('#theme-color-meta')?.setAttribute('content', dark ? '#111625' : '#f3f5fb')
+        document.querySelector('#theme-color-meta')?.setAttribute('content', dark ? '#0d111f' : '#f4f5f8')
       })()
     </script>
   </head>

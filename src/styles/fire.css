@@ -1,8 +1,12 @@
+/* ==========================================================================
+   火种：轮播卡、分类、卡片墙
+   ========================================================================== */
+
 .fire-decks {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--card-gap);
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
 @media (min-width: 880px) {
@@ -49,7 +53,7 @@
   align-items: center;
   gap: 6px;
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
 }
 
@@ -67,7 +71,7 @@
 .deck-count b {
   color: var(--ink-soft);
   font-size: var(--fs-label);
-  font-weight: 500;
+  font-weight: 650;
 }
 
 /* Icon-only affordances: the icon is the whole button, the name lives in
@@ -81,7 +85,7 @@
   border-radius: 50%;
   color: var(--ink-faint);
   transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease,
-    border-color var(--dur-fast) ease;
+    border-color var(--dur-fast) ease, transform var(--dur-base) var(--ease-spring);
 }
 
 .save-button:hover {
@@ -89,8 +93,28 @@
   background: var(--line-soft);
 }
 
+.save-button:active {
+  transform: scale(0.88);
+}
+
 .save-button.is-saved {
-  color: var(--accent-text);
+  color: var(--ember-text);
+}
+
+.save-button.is-saved svg {
+  animation: bookmarkPop 380ms var(--ease-spring);
+}
+
+@keyframes bookmarkPop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .copy-button {
@@ -118,14 +142,14 @@
 }
 
 .copy-button.is-copied svg {
-  transform: scale(1.08);
+  transform: scale(1.1);
 }
 
 .hero-actions {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: -4px;
+  margin-left: -6px;
 }
 
 .hero-actions button {
@@ -134,22 +158,40 @@
 }
 
 .hero-actions .save-button.is-saved {
-  background: var(--accent-soft);
+  background: var(--ember-soft);
 }
 
+/* —— 首屏卡 —— */
 .hero-card {
   --deck-control-size: 40px;
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 16px clamp(14px, 3.8vw, 22px) 8px;
+  padding: 18px clamp(16px, 3.8vw, 24px) 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--card-solid);
   color: var(--ink);
+  box-shadow: var(--shadow-sm), var(--inset-edge);
+  overflow: hidden;
+}
+
+/* 顶部一线氛围光：燃句是余烬，方法是苔绿。卡面本身保持纯色。 */
+.hero-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 120px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hero-accent) 9%, transparent),
+    transparent
+  );
 }
 
 .quote-hero {
-  --hero-accent: var(--accent-text);
+  --hero-accent: var(--ember-text);
 }
 
 .method-hero {
@@ -157,6 +199,7 @@
 }
 
 .hero-meta {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -166,10 +209,11 @@
 .hero-kind {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   color: var(--hero-accent);
   font-size: var(--fs-label);
   font-weight: 650;
+  letter-spacing: var(--tracking-wide);
 }
 
 .hero-kind-icon {
@@ -177,18 +221,24 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 1px solid color-mix(in srgb, var(--hero-accent) 21%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hero-accent) 22%, transparent);
   border-radius: 10px;
-  background: var(--hero-wash);
+  background: color-mix(in srgb, var(--hero-accent) 9%, var(--card-solid));
+  box-shadow: var(--inset-edge);
 }
 
 .hero-theme {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--paper-wash);
   color: var(--ink-faint);
   font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-wide);
 }
 
 .hero-content {
-  padding-block: 16px 10px;
+  position: relative;
+  padding-block: 18px 12px;
   overflow-wrap: anywhere;
 }
 
@@ -196,20 +246,22 @@
   display: inline-flex;
   align-items: center;
   min-height: 26px;
-  padding: 2px 9px;
-  border: 1px solid var(--line-soft);
-  border-radius: 99px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--paper-wash);
   color: var(--ink-faint);
   font-size: var(--fs-micro);
-  letter-spacing: 0;
+  letter-spacing: var(--tracking-wide);
   white-space: nowrap;
 }
 
 .quote-body {
   max-width: 19em;
-  font-family: Georgia, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
-  font-size: clamp(25px, 5.6vw, 34px);
-  line-height: var(--lh-ui);
+  font-family: var(--font-serif);
+  font-size: clamp(25px, 5.4vw, 34px);
+  line-height: 1.5;
+  letter-spacing: 0.02em;
   text-wrap: pretty;
 }
 
@@ -218,7 +270,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 8px;
-  margin-top: 12px;
+  margin-top: 14px;
   color: var(--ink-faint);
   font-size: var(--fs-micro);
 }
@@ -239,6 +291,7 @@
   height: 32px;
   color: var(--accent-text);
   border-radius: 50%;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .quote-byline a:hover {
@@ -246,15 +299,17 @@
 }
 
 .hero-content .quote-note {
-  margin-top: 9px;
-  border-left-color: color-mix(in srgb, var(--hero-accent) 32%, transparent);
+  margin-top: 12px;
+  border-left-color: color-mix(in srgb, var(--hero-accent) 36%, transparent);
 }
 
 .hero-content .quote-note-tag {
   padding: 0;
   border: 0;
   border-radius: 0;
+  background: transparent;
   font-weight: 650;
+  color: var(--hero-accent);
 }
 
 /* 一句白话：把文言翻成日常话。小字、左边一条细线、朱砂签，读得到，但不跟原句抢。 */
@@ -262,8 +317,8 @@
   position: relative;
   z-index: 1;
   margin: 14px 0 0;
-  padding-left: 10px;
-  border-left: 2px solid var(--line);
+  padding-left: 12px;
+  border-left: 2px solid var(--line-strong);
   color: var(--ink-soft);
   font-size: var(--fs-label);
   line-height: var(--lh-body);
@@ -272,31 +327,36 @@
 
 .quote-note-tag {
   display: inline-block;
-  margin-right: 7px;
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  color: var(--accent-text);
+  margin-right: 8px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--ember-soft);
+  color: var(--ember-text);
   font-size: var(--fs-micro);
-  line-height: var(--lh-ui);
-  letter-spacing: 0.04em;
+  font-weight: 650;
+  line-height: 1.7;
+  letter-spacing: var(--tracking-wide);
   vertical-align: 0.06em;
   white-space: nowrap;
 }
 
 .translation-mark {
-  padding: 1px 6px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--paper-wash);
   font-size: var(--fs-micro);
   color: var(--ink-faint);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-wide);
 }
 
 .method-hero-title {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: var(--fs-title);
+  font-weight: 650;
   line-height: var(--lh-title);
+  letter-spacing: var(--tracking-snug);
   text-wrap: pretty;
 }
 
@@ -309,9 +369,9 @@
 
 .method-hero-practice {
   display: grid;
-  gap: 4px;
-  margin-top: 12px;
-  padding: 9px 12px;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 12px 14px;
   border-radius: var(--radius-control);
   background: var(--method-bg);
 }
@@ -334,7 +394,8 @@
   gap: 5px;
   color: var(--brass);
   font-size: var(--fs-micro);
-  letter-spacing: 0.1em;
+  font-weight: 650;
+  letter-spacing: var(--tracking-caps);
 }
 
 .hero-content .science-details {
@@ -342,11 +403,16 @@
   padding: 0;
 }
 
+/* —— 分类：分段控件 —— */
 .fire-tabs {
-  display: flex;
+  display: inline-flex;
   gap: 2px;
-  margin: 4px 0 8px;
-  border-bottom: 1px solid var(--line);
+  margin: 4px 0 14px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--paper-wash);
+  max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -360,41 +426,34 @@
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
-  min-height: 46px;
-  padding: 0 12px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
   color: var(--ink-faint);
   font-size: var(--fs-label);
-  letter-spacing: 0.035em;
-  transition: color var(--dur-fast) ease;
-}
-
-.fire-tab::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -1px;
-  height: 1px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: center;
-  transition: transform var(--dur-base) var(--ease-out);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide);
+  white-space: nowrap;
+  transition: color var(--dur-fast) ease, background-color var(--dur-base) ease,
+    box-shadow var(--dur-base) ease, transform var(--dur-fast) var(--ease-out);
 }
 
 .fire-tab:hover {
   color: var(--ink-soft);
 }
 
-.fire-tab.is-active {
-  color: var(--ink);
+.fire-tab:active {
+  transform: scale(0.97);
 }
 
-.fire-tab.is-active::after {
-  transform: scaleX(1);
+.fire-tab.is-active {
+  color: var(--ink);
+  background: var(--card-solid);
+  box-shadow: var(--shadow-sm);
 }
 
 .fire-section {
-  margin-top: 31px;
+  margin-top: 34px;
 }
 
 .fire-section-head {
@@ -402,48 +461,64 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 18px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .fire-section-head h2 {
   font-size: var(--fs-title);
-  font-weight: 500;
-  letter-spacing: 0;
+  font-weight: 650;
+  letter-spacing: var(--tracking-tight);
   line-height: var(--lh-title);
 }
-
 
 .fire-grid,
 .quote-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 11px;
+  gap: var(--card-gap);
 }
+
+.fire-grid > *,
+.quote-grid > * {
+  animation: riseIn var(--dur-slow) var(--ease-out) both;
+}
+.fire-grid > *:nth-child(1),
+.quote-grid > *:nth-child(1) { animation-delay: 0ms; }
+.fire-grid > *:nth-child(2),
+.quote-grid > *:nth-child(2) { animation-delay: 50ms; }
+.fire-grid > *:nth-child(3),
+.quote-grid > *:nth-child(3) { animation-delay: 100ms; }
+.fire-grid > *:nth-child(4),
+.quote-grid > *:nth-child(4) { animation-delay: 150ms; }
+.fire-grid > *:nth-child(n + 5),
+.quote-grid > *:nth-child(n + 5) { animation-delay: 190ms; }
 
 .fire-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 17px 16px 15px;
+  padding: 20px 20px 17px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--card-solid);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--inset-edge);
   transition: border-color var(--dur-base) ease, transform var(--dur-base) var(--ease-out),
     box-shadow var(--dur-base) ease;
 }
 
-.fire-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-md);
+@media (hover: hover) and (pointer: fine) {
+  .fire-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-md), var(--inset-edge);
+  }
 }
 
 .fire-card-top {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .fire-card-top .theme-tag {
@@ -451,8 +526,8 @@
 }
 
 .fire-card .save-button {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   margin: -4px -6px -4px 2px;
 }
 
@@ -462,11 +537,11 @@
 }
 
 .fire-card-title {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   font-size: var(--fs-title);
-  font-weight: 500;
+  font-weight: 650;
   line-height: var(--lh-title);
-  letter-spacing: 0.02em;
+  letter-spacing: var(--tracking-snug);
   overflow-wrap: anywhere;
 }
 
@@ -478,14 +553,15 @@
 }
 
 .practice-box {
-  margin-top: 14px;
-  padding: 11px 12px;
+  margin-top: 16px;
+  padding: 12px 14px;
   border-left: 2px solid var(--brass);
+  border-radius: 0 var(--radius-inner) var(--radius-inner) 0;
   background: var(--brass-soft);
 }
 
 .practice-box p {
-  margin-top: 5px;
+  margin-top: 6px;
   color: var(--ink-soft);
   font-size: var(--fs-label);
   line-height: var(--lh-body);
@@ -493,7 +569,7 @@
 
 .science-details {
   margin-top: auto;
-  padding-top: 13px;
+  padding-top: 14px;
 }
 
 .science-details summary {
@@ -506,7 +582,8 @@
   list-style: none;
   color: var(--ink-faint);
   font-size: var(--fs-label);
-  letter-spacing: 0.03em;
+  letter-spacing: var(--tracking-wide);
+  transition: color var(--dur-fast) ease;
 }
 
 .science-details summary::-webkit-details-marker {
@@ -521,6 +598,10 @@
 
 .science-details summary > span:first-child svg {
   color: var(--moss);
+}
+
+.science-details summary:hover {
+  color: var(--ink);
 }
 
 .details-action {
@@ -558,8 +639,8 @@
 
 .science-details-body .citation {
   margin-top: 8px;
-  padding-left: 8px;
-  border-left: 1px solid var(--line);
+  padding-left: 9px;
+  border-left: 1px solid var(--line-strong);
   color: var(--ink-ghost);
   font-size: var(--fs-micro);
   line-height: var(--lh-snug);
@@ -578,34 +659,32 @@
 }
 
 .quote-card {
-  min-height: 196px;
-  padding-top: 16px;
+  min-height: 200px;
+  padding-top: 18px;
   background: var(--card-solid);
 }
 
 .quote-mark {
-  margin: 2px 0 4px;
-  color: var(--accent-text);
-  opacity: 0.65;
+  margin: 2px 0 6px;
+  color: var(--ember-text);
+  opacity: 0.5;
 }
 
 .fire-quote {
+  font-family: var(--font-serif);
   font-size: var(--fs-title-s);
   line-height: var(--lh-body);
+  letter-spacing: 0.02em;
   color: var(--ink);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 /* 纸上那张同款解释：线换成朱砂，字退回正文色，重量仍轻于引文。 */
 .quote-card .quote-note {
-  margin-top: 10px;
-  border-left-color: var(--accent-line);
+  margin-top: 12px;
+  border-left-color: color-mix(in srgb, var(--ember-text) 40%, transparent);
   color: var(--ink-soft);
-}
-
-.quote-card .quote-note-tag {
-  border-color: var(--accent-line);
-  color: var(--accent-text);
 }
 
 .fire-quote-footer {
@@ -614,7 +693,7 @@
   flex-wrap: wrap;
   gap: 7px;
   margin-top: auto;
-  padding-top: 17px;
+  padding-top: 18px;
   color: var(--ink-faint);
   font-size: var(--fs-micro);
   line-height: var(--lh-snug);
@@ -623,7 +702,8 @@
 .quote-attribution {
   color: var(--ink-soft);
   font-size: var(--fs-micro);
-  letter-spacing: 0.04em;
+  font-weight: 650;
+  letter-spacing: var(--tracking-wide);
 }
 
 .quote-source {
@@ -640,32 +720,29 @@
   color: var(--accent-text);
 }
 
-.fire-quote-footer .translation-mark {
-  border-color: var(--line);
-  color: var(--ink-ghost);
-}
-
 .back-to-all {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-top: 24px;
+  margin-top: 26px;
   color: var(--ink-faint);
   font-size: var(--fs-micro);
   border-bottom: 1px solid var(--line);
   padding-bottom: 10px;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 
 .back-to-all:hover {
   color: var(--accent-text);
+  border-color: var(--accent-line);
 }
 
 .fire-colophon {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin-top: 36px;
-  padding-top: 14px;
+  gap: 9px;
+  margin-top: 38px;
+  padding-top: 16px;
   border-top: 1px solid var(--line-soft);
   color: var(--ink-ghost);
   font-size: var(--fs-micro);
@@ -695,10 +772,8 @@
   }
 
   .fire-card {
-    padding: 20px 19px 17px;
+    padding: 22px 22px 18px;
   }
-
-
 }
 
 @media (max-width: 440px) {
@@ -706,9 +781,8 @@
     align-items: flex-start;
   }
 
-
   .fire-tab {
-    padding-inline: 9px;
+    padding-inline: 13px;
   }
 }
 
@@ -731,7 +805,7 @@
 }
 
 .delete-button:active {
-  transform: scale(0.94);
+  transform: scale(0.9);
 }
 
 .hero-actions .delete-button {
@@ -743,8 +817,8 @@
 }
 
 .fire-card .delete-button {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   margin: -4px -6px -4px 0;
 }
 
@@ -761,7 +835,7 @@
 
 .fire-restore button {
   padding: 2px 2px 3px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-strong);
   color: var(--ink-faint);
   font-size: var(--fs-micro);
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
@@ -794,52 +868,55 @@
 }
 
 .fire-theme-chip {
-  min-height: 34px;
-  padding: 0 13px;
-  border: 1px solid var(--line-control);
-  border-radius: 99px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--card-solid);
   color: var(--ink-faint);
   font-size: var(--fs-label);
   letter-spacing: 0;
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease;
+    background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
 }
 
 .fire-theme-chip:hover {
-  border-color: var(--line-strong);
+  border-color: var(--line-control);
   color: var(--ink-soft);
 }
 
-.fire-theme-chip.is-selected {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+.fire-theme-chip:active {
+  transform: scale(0.96);
 }
 
-.fire-quote-field {
+.fire-theme-chip.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .fire-ai-panel {
   margin-top: 26px;
-  padding: 14px 13px 13px;
-  border: 1px solid var(--line);
+  padding: 16px 15px 15px;
+  border: 1px solid color-mix(in srgb, var(--brass) 26%, transparent);
   border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--brass-soft) 52%, transparent);
+  background: color-mix(in srgb, var(--brass-soft) 56%, transparent);
 }
 
 .fire-ai-head {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 11px;
+  margin-bottom: 14px;
 }
 
 .fire-ai-mark {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border: 1px solid color-mix(in srgb, var(--brass) 30%, transparent);
   border-radius: 50%;
   background: var(--paper-raised);
@@ -849,8 +926,8 @@
 .fire-ai-head h3 {
   margin: 1px 0 0;
   font-size: var(--fs-body-s);
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-weight: 650;
+  letter-spacing: var(--tracking-wide);
 }
 
 .fire-ai-head p {
@@ -899,7 +976,7 @@
   align-items: center;
   gap: 3px;
   padding-bottom: 1px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-strong);
   color: var(--ink-faint);
 }
 
