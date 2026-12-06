@@ -1,4 +1,4 @@
-import brandMarkUrl from '../assets/brand-mark.png'
+import brandMarkUrl from '../assets/brand-mark.svg'
 
 export function Brand() {
   return (
