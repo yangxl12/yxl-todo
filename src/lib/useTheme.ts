@@ -3,8 +3,8 @@ import type { ThemeMode } from './types'
 import { rememberTheme } from './storage'
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
-const META_LIGHT = '#f5f4f0'
-const META_DARK = '#131010'
+const META_LIGHT = '#f6f5f9'
+const META_DARK = '#15131c'
 
 function getSystemDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia(DARK_QUERY).matches

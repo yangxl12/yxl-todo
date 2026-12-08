@@ -182,7 +182,6 @@ export function FireEditorSheet({ open, onClose, onSave }: FireEditorSheetProps)
         onClose()
       }}
       title="添一张火种"
-      subtitle="方法留得住，燃句记得住。先写草稿，再决定要不要让 AI 改。"
       titleId="fire-editor-title"
       panelClassName="fire-editor-sheet"
       initialFocusRef={isMethod ? titleRef : bodyRef}

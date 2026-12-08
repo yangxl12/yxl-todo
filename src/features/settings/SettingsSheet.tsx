@@ -2,7 +2,6 @@ import { Sheet } from '../../components/Modal'
 import { AiSettings } from './AiSettings'
 import { DataSettings } from './DataSettings'
 import { ThemeSettings, InstallSettings } from './AppearanceSettings'
-import { Brand } from '../../components/Brand'
 import { UpdateSettings } from './UpdateSettings'
 
 interface SettingsSheetProps {
@@ -25,13 +24,6 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
       <DataSettings open={open} />
       <InstallSettings />
       <UpdateSettings />
-      <footer className="settings-about">
-        <Brand />
-        <p>
-          无账号、无广告、无追踪。页面本身可在离线时打开；AI 润色需要网络和你的 DeepSeek
-          Key。
-        </p>
-      </footer>
     </Sheet>
   )
 }

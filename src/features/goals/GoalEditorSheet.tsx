@@ -1,7 +1,6 @@
 import { useCalendarDay } from '../../lib/calendarDay'
 import { useRef, useState } from 'react'
 import { Button } from '../../components/Button'
-import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Modal'
 import type { DomainKey, Goal } from '../../lib/types'
 import { toDateKey, addDays, formatDueDate } from '../../lib/date'
@@ -69,7 +68,6 @@ export function GoalEditorSheet({
       open={open}
       onClose={onClose}
       title={mode === 'create' ? '立下一个目标' : '整理这个目标'}
-      subtitle={mode === 'create' ? '先写方向，下一步可以慢慢补。' : '把方向调准确，再继续走。'}
       titleId="goal-editor-title"
       panelClassName="goal-editor-sheet"
       initialFocusRef={titleRef}
@@ -160,16 +158,11 @@ export function GoalEditorSheet({
           className="textarea-field"
           value={why}
           onChange={(event) => setWhy(event.target.value)}
-          placeholder="写一句对自己说的话。走到一半时，它会提醒你最初为什么出发。"
           rows={3}
           maxLength={1000}
         />
       </div>
 
-      <p className="form-footnote">
-        <Icon name="bulb" size={14} />
-        目标给方向；下一步写成任务，才更容易开始。
-      </p>
     </Sheet>
   )
 }

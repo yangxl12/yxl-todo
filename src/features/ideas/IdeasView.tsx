@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AddButton } from '../../components/AddButton'
 import { Button } from '../../components/Button'
-import { SearchField } from '../../components/SearchField'
 import { ChoiceSheet } from '../../components/ChoiceSheet'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
@@ -14,23 +13,6 @@ import type { Idea, IdeaSort } from '../../lib/types'
 import { IdeaCard } from './IdeaCard'
 import { PAGE_SIZE, streamMemory } from './stream'
 
-function normalizeSearch(value: string): string {
-  return value.trim().toLocaleLowerCase('zh-CN')
-}
-
-// Ideas are immutable snapshots, so a lowered search blob only has to be built
-// once per idea no matter how many keystrokes filter over it.
-const searchBlobs = new WeakMap<Idea, string>()
-
-function ideaSearchBlob(idea: Idea): string {
-  let blob = searchBlobs.get(idea)
-  if (blob === undefined) {
-    blob = `${idea.text}\n${idea.tags.join('\n')}`.toLocaleLowerCase('zh-CN')
-    searchBlobs.set(idea, blob)
-  }
-  return blob
-}
-
 interface IdeasViewProps {
   onOpenIdea: (id: string) => void
   onCompose: () => void
@@ -38,7 +20,6 @@ interface IdeasViewProps {
 
 export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
   const { data, dispatch } = useApp()
-  const [query, setQuery] = useState(() => streamMemory.query)
   const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
   const [sortOpen, setSortOpen] = useState(false)
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
@@ -46,16 +27,8 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
 
   const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
 
-  const filteredIdeas = useMemo(() => {
-    const terms = normalizeSearch(query).split(/\s+/).filter(Boolean)
-    return data.ideas.filter((idea) => {
-      if (activeTag && !idea.tags.includes(activeTag)) return false
-      return terms.every((term) => ideaSearchBlob(idea).includes(term))
-    })
-  }, [activeTag, data.ideas, query])
-
   const sortedIdeas = useMemo(() => {
-    const copy = [...filteredIdeas]
+    const copy = activeTag ? data.ideas.filter((idea) => idea.tags.includes(activeTag)) : [...data.ideas]
     copy.sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
       if (a.pinned && b.pinned) {
@@ -67,7 +40,7 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
       return b.updatedAt - a.updatedAt
     })
     return copy
-  }, [data.prefs.ideaSort, filteredIdeas])
+  }, [activeTag, data.ideas, data.prefs.ideaSort])
 
   // Restored filters keep their own place in the stream; only a real change
   // starts the list over at the first page.
@@ -78,11 +51,11 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
       return
     }
     setVisibleCount(PAGE_SIZE)
-  }, [query, activeTag, data.prefs.ideaSort])
+  }, [activeTag, data.prefs.ideaSort])
 
   useEffect(() => {
-    Object.assign(streamMemory, { query, activeTag, visibleCount })
-  }, [query, activeTag, visibleCount])
+    Object.assign(streamMemory, { activeTag, visibleCount })
+  }, [activeTag, visibleCount])
 
   useEffect(() => {
     if (activeTag && !allTags.includes(activeTag)) setActiveTag(null)
@@ -99,7 +72,6 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
 
   const currentSort = IDEA_SORTS.find((item) => item.value === data.prefs.ideaSort) ?? IDEA_SORTS[0]
   const shown = sortedIdeas.slice(0, visibleCount)
-  const hasFilters = Boolean(query || activeTag)
 
   const { showToast } = useToast()
   const moveToTrash = useTrashAction()
@@ -108,31 +80,21 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
     if (error) showToast(error, { tone: 'error' })
   }, [moveToTrash, showToast])
 
-  const clearFilters = () => {
-    setQuery('')
-    setActiveTag(null)
-  }
-
   return (
     <div className="ideas-view">
-      <h1 className="sr-only">念头</h1>
-      <AddButton label="新增念头" onClick={onCompose} />
-
+      <div className="section-heading">
+        <h1>念头</h1>
+        <div className="section-actions">
+          {data.ideas.length > 0 ? (
+            <button type="button" className="sort-trigger" onClick={() => setSortOpen(true)}
+              aria-haspopup="dialog" aria-label={`排序方式：${currentSort.label}`} title={`排序方式：${currentSort.label}`}>
+              <Icon name="sort" size={18} />
+            </button>
+          ) : null}
+          <AddButton label="新增念头" onClick={onCompose} />
+        </div>
+      </div>
       <section className="ideas-stream" aria-label="念头列表">
-        {data.ideas.length > 0 && <div className="stream-controls">
-          <SearchField label="搜索念头或标签" value={query} onChange={setQuery} />
-          <button
-            type="button"
-            className="sort-trigger"
-            onClick={() => setSortOpen(true)}
-            aria-label={'排序方式：' + currentSort.label}
-            title={'排序方式：' + currentSort.label}
-          >
-            <Icon name="sort" size={18} />
-            <span>{currentSort.label}</span>
-          </button>
-        </div>}
-
         {allTags.length ? (
           <div className="filter-strip" aria-label="按标签筛选">
             <button
@@ -157,28 +119,20 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
           </div>
         ) : null}
 
-        {hasFilters && sortedIdeas.length > 0 && (
-          <div className="result-summary">
-            <span role="status">找到 {sortedIdeas.length} 则念头</span>
-            <button type="button" onClick={clearFilters}>清除筛选</button>
-          </div>
-        )}
-
         {!data.ideas.length ? (
           <EmptyState
             icon="notes"
-            cover
             title="还没有念头"
-            body="从一句话开始，记下此刻的想法、问题或灵感。"
+            body="记下一个想法、问题或灵感。"
           />
         ) : sortedIdeas.length === 0 ? (
           <EmptyState
-            icon="search"
-            title="没有符合条件的念头"
-            body="试试其他关键词或清除筛选。"
+            icon="tag"
+            title="此标签下没有念头"
+            body="清除标签筛选，查看全部念头。"
             compact
           >
-            <Button variant="secondary" onClick={clearFilters}>
+            <Button variant="secondary" onClick={() => setActiveTag(null)}>
               清除筛选
             </Button>
           </EmptyState>

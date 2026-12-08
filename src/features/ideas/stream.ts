@@ -1,7 +1,6 @@
 export const PAGE_SIZE = 30
 
 interface StreamMemory {
-  query: string
   activeTag: string | null
   visibleCount: number
   /** The thought just written, so the stream can hand its card a visible arrival. */
@@ -9,12 +8,9 @@ interface StreamMemory {
 }
 
 /**
- * Opening a thought swaps the stream for a page. The search that found the
- * thought, the tag that narrowed the stream and how far it had been unfolded
- * are still the reader's context, so they come back with the list.
+ * Restore the tag filter and pagination when returning from a thought.
  */
 export const streamMemory: StreamMemory = {
-  query: '',
   activeTag: null,
   visibleCount: PAGE_SIZE,
   justAddedId: null,
@@ -22,12 +18,10 @@ export const streamMemory: StreamMemory = {
 
 /**
  * A thought written on its own page must be visible when the stream comes
- * back: its card arrives as new, and the list starts over unfiltered so an
- * old search cannot hide what was just written.
+ * back, so reset the tag filter and pagination.
  */
 export function rememberNewIdea(id: string): void {
   streamMemory.justAddedId = id
-  streamMemory.query = ''
   streamMemory.activeTag = null
   streamMemory.visibleCount = PAGE_SIZE
 }

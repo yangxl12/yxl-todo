@@ -16,32 +16,45 @@ export const TABS: Array<{
 /** `#/ideas/new` writes a thought on the same page a saved one opens. */
 const COMPOSER_PATH = 'new'
 
+export interface ItemLocation {
+  id: string
+  taskId?: string
+}
+
 interface Route {
   tab: TabKey
   /** A thought has its own page under `#/ideas/<id>`. */
   ideaId: string | null
   /** A thought that does not exist yet is written there under `#/ideas/new`. */
   composing: boolean
+  item?: ItemLocation
+}
+
+function decodeSegment(segment: string) {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
 }
 
 function readRoute(): Route {
   const path = window.location.hash.replace(/^#\/?/, '').split('?')[0]
-  const [tab, second] = path.split('/')
-  if (tab === 'goals' || tab === 'fire') return { tab, ideaId: null, composing: false }
+  const [tab, second, third] = path.split('/')
+  if (tab === 'goals' || tab === 'fire') return {
+    tab, ideaId: null, composing: false,
+    item: second ? { id: decodeSegment(second), taskId: tab === 'goals' && third ? decodeSegment(third) : undefined } : undefined,
+  }
   if (tab === 'ideas' && second === COMPOSER_PATH) return { tab, ideaId: null, composing: true }
   if (tab === 'ideas' && second) {
-    try {
-      return { tab, ideaId: decodeURIComponent(second) || null, composing: false }
-    } catch {
-      return { tab, ideaId: second, composing: false }
-    }
+    return { tab, ideaId: decodeSegment(second), composing: false }
   }
   return { tab: 'ideas', ideaId: null, composing: false }
 }
 
 export function useHashRoute() {
   const [route, setRoute] = useState<Route>(readRoute)
-  const { tab, ideaId, composing } = route
+  const { tab, ideaId, composing, item } = route
 
   useEffect(() => {
     if (!window.location.hash) {
@@ -75,18 +88,27 @@ export function useHashRoute() {
     (next: TabKey) => {
       if (next === tab) {
         if (ideaId || composing) replaceHash('/ideas')
-        else scrollToTop()
+        else {
+          if (item) replaceHash(`/${tab}`)
+          scrollToTop()
+        }
         return
       }
       window.location.hash = `/${next}`
     },
-    [tab, ideaId, composing, replaceHash],
+    [tab, ideaId, composing, item, replaceHash],
   )
 
   // Opening a thought pushes one history entry, so the platform back gesture
   // returns to the list exactly as the page's own 完成 does.
   const openIdea = useCallback((id: string) => {
     window.location.hash = `/ideas/${encodeURIComponent(id)}`
+  }, [])
+
+  const openItem = useCallback((next: 'goals' | 'fire', id: string, taskId?: string) => {
+    const path = `/${next}/${encodeURIComponent(id)}${taskId ? `/${encodeURIComponent(taskId)}` : ''}`
+    if (window.location.hash !== `#${path}`) window.history.pushState(null, '', `#${path}`)
+    setRoute(readRoute())
   }, [])
 
   // Writing a new thought is a page, not a sheet, so it gets its own entry
@@ -104,5 +126,5 @@ export function useHashRoute() {
   // cold link still falls back to the list rather than leaving the app.
   const closeIdea = useCallback(() => replaceHash('/ideas'), [replaceHash])
 
-  return { tab, ideaId, composing, navigate, openIdea, openComposer, closeIdea }
+  return { tab, ideaId, composing, item, navigate, openIdea, openItem, openComposer, closeIdea }
 }

@@ -1,23 +1,23 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AddButton } from '../../components/AddButton'
 import { BackToTop } from '../../components/BackToTop'
 import { Button } from '../../components/Button'
-import { SearchField } from '../../components/SearchField'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { writeClipboard } from '../../lib/clipboard'
-import type { FireCard, FireMethodCard, FireQuoteCard } from '../../lib/types'
+import { focusItem } from '../../lib/itemFocus'
+import type { FireCard } from '../../lib/types'
+import type { ItemLocation } from '../../lib/useHashRoute'
 import {
   FIRE_ITEMS,
-  FIRE_THEMES,
   type FireItem,
   type FireMethod,
   type FireQuote,
-  type FireTheme,
 } from './fireContent'
 import { FireDeck, useDeckCursor } from './FireDeck'
 import { FireEditorSheet } from './FireEditorSheet'
+import { getFireLibrary } from './fireLibrary'
 import { useApp } from '../../lib/store'
 import { cx } from '../../lib/utils'
 
@@ -30,60 +30,27 @@ const FILTERS: Array<{ value: FireFilter; label: string }> = [
   { value: 'saved', label: '我的收藏' },
 ]
 
-function FireList<T extends FireItem>({ items, className, render }: {
+function FireList<T extends FireItem>({ items, className, revealId, render }: {
   items: T[]
   className: string
+  revealId?: string
   render: (item: T) => ReactNode
 }) {
   const pageSize = 12
   const [limit, setLimit] = useState(pageSize)
+  const visible = revealId ? Math.max(limit, items.findIndex((item) => item.id === revealId) + 1) : limit
   return (
     <>
-      <div className={className}>{items.slice(0, limit).map(render)}</div>
-      {items.length > limit && (
+      <div className={className}>{items.slice(0, visible).map(render)}</div>
+      {items.length > visible && (
         <div className="load-more">
-          <Button variant="ghost" iconAfter="chevronDown" onClick={() => setLimit(limit + pageSize)}>
-            再看 {Math.min(items.length - limit, pageSize)} 张 · 共 {items.length} 张
+          <Button variant="ghost" iconAfter="chevronDown" onClick={() => setLimit(visible + pageSize)}>
+            再看 {Math.min(items.length - visible, pageSize)} 张
           </Button>
         </div>
       )}
     </>
   )
-}
-
-function themeOf(theme: string): FireTheme {
-  return FIRE_THEMES.includes(theme as FireTheme) ? (theme as FireTheme) : '启动'
-}
-
-/* 用户写的卡和内置卡在页面上走同一套渲染，区别只在数据来源与删除方式。 */
-function methodCardToItem(card: FireMethodCard): FireMethod {
-  return {
-    id: card.id,
-    kind: 'method',
-    theme: themeOf(card.theme),
-    title: card.title,
-    summary: card.summary,
-    evidence: card.evidence,
-    practice: card.practice,
-    citation: card.citation,
-    sourceUrl: card.sourceUrl,
-    sourceLabel: card.sourceLabel,
-  }
-}
-
-function quoteCardToItem(card: FireQuoteCard): FireQuote {
-  return {
-    id: card.id,
-    kind: 'quote',
-    theme: themeOf(card.theme),
-    // 燃句不需要另起标题，复制和提示里用开头几个字认得出来就够了。
-    title: card.body.slice(0, 16),
-    body: card.body,
-    attribution: card.attribution,
-    source: card.source,
-    note: card.note,
-    sourceUrl: card.sourceUrl,
-  }
 }
 
 function useFavorite(itemId: string) {
@@ -261,7 +228,7 @@ function MethodHero({ item, count, onDelete }: {
           <p>{item.practice}</p>
         </div>
       ) : null}
-      {hasEvidence ? <ScienceDetails key={item.id} item={item} defaultOpen /> : null}
+      {hasEvidence ? <ScienceDetails key={item.id} item={item} /> : null}
     </HeroCard>
   )
 }
@@ -308,13 +275,15 @@ function QuoteHero({
 const MethodCard = memo(function MethodCard({
   item,
   onDelete,
+  revealed,
 }: {
   item: FireMethod
   onDelete: (item: FireItem) => void
+  revealed: boolean
 }) {
-  const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim())
+  const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim() || item.sourceUrl)
   return (
-    <article className="fire-card method-card" id={`fire-${item.id}`}>
+    <article className="fire-card method-card" id={`fire-${item.id}`} tabIndex={-1}>
       <div className="fire-card-top">
         <span className="theme-tag">{item.theme}</span>
         <FavoriteButton itemId={item.id} />
@@ -334,7 +303,7 @@ const MethodCard = memo(function MethodCard({
           <p>{item.practice}</p>
         </div>
       ) : null}
-      {hasEvidence ? <ScienceDetails item={item} /> : null}
+      {hasEvidence ? <ScienceDetails item={item} defaultOpen={revealed} /> : null}
     </article>
   )
 })
@@ -348,13 +317,12 @@ const QuoteCard = memo(function QuoteCard({
 }) {
   const hasFooter = Boolean(item.attribution.trim() || item.source.trim() || item.sourceUrl || item.translated)
   return (
-    <article className="fire-card quote-card" id={`fire-${item.id}`}>
+    <article className="fire-card quote-card" id={`fire-${item.id}`} tabIndex={-1}>
       <div className="fire-card-top">
         <span className="theme-tag">{item.theme}</span>
         <FavoriteButton itemId={item.id} />
         <DeleteButton item={item} onDelete={onDelete} />
       </div>
-      <Icon name="quote" size={22} className="quote-mark" />
       <blockquote className="fire-quote">{item.body}</blockquote>
       {item.note ? <QuoteNote note={item.note} /> : null}
       {hasFooter ? (
@@ -373,45 +341,23 @@ const QuoteCard = memo(function QuoteCard({
   )
 })
 
-export function FireView() {
+const BUILTIN_IDS = new Set(FIRE_ITEMS.map((item) => item.id))
+
+export function FireView({ item }: { item?: ItemLocation }) {
   const { data, dispatch } = useApp()
   const { showToast } = useToast()
-  const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FireFilter>('all')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editorSession, setEditorSession] = useState(0)
   const [newCardId, setNewCardId] = useState<string | null>(null)
 
-  const hidden = useMemo(() => new Set(data.fireHidden), [data.fireHidden])
-  const builtinMethods = useMemo(
-    () => FIRE_ITEMS.filter((item): item is FireMethod => item.kind === 'method'),
-    [],
-  )
-  const builtinQuotes = useMemo(
-    () => FIRE_ITEMS.filter((item): item is FireQuote => item.kind === 'quote'),
-    [],
-  )
-  const builtinIds = useMemo(() => new Set(FIRE_ITEMS.map((item) => item.id)), [])
-
-  /* 自己写的卡排在内置卡前面：刚添的那张应该在眼皮底下，不用翻到最底下找。 */
-  const methods = useMemo(
-    () => [
-      ...data.fireCards
-        .filter((card): card is FireMethodCard => card.kind === 'method')
-        .map(methodCardToItem),
-      ...builtinMethods,
-    ].filter((item) => !hidden.has(item.id)),
-    [builtinMethods, data.fireCards, hidden],
-  )
-  const quotes = useMemo(
-    () => [
-      ...data.fireCards
-        .filter((card): card is FireQuoteCard => card.kind === 'quote')
-        .map(quoteCardToItem),
-      ...builtinQuotes,
-    ].filter((item) => !hidden.has(item.id)),
-    [builtinQuotes, data.fireCards, hidden],
-  )
+  const { methods, quotes } = useMemo(() => {
+    const library = getFireLibrary(data.fireCards, data.fireHidden)
+    return {
+      methods: library.filter((item): item is FireMethod => item.kind === 'method'),
+      quotes: library.filter((item): item is FireQuote => item.kind === 'quote'),
+    }
+  }, [data.fireCards, data.fireHidden])
 
   const methodIds = useMemo(() => methods.map((item) => item.id), [methods])
   const quoteIds = useMemo(() => quotes.map((item) => item.id), [quotes])
@@ -432,23 +378,22 @@ export function FireView() {
   const showMethods = filter === 'all' || filter === 'method' || (filter === 'saved' && savedMethods.length > 0)
   const showQuotes = filter === 'all' || filter === 'quote' || (filter === 'saved' && savedQuotes.length > 0)
   const savedTotal = savedMethods.length + savedQuotes.length
-  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
-  const matches = (fields: string[]) => {
-    if (!terms.length) return true
-    const text = fields.join(' ').toLocaleLowerCase()
-    return terms.every((term) => text.includes(term))
-  }
-  const visibleMethodList = showMethods ? (filter === 'saved' ? savedMethods : methods)
-    .filter((item) => matches([item.theme, item.title, item.summary, item.practice, item.evidence, item.citation])) : []
-  const visibleQuoteList = showQuotes ? (filter === 'saved' ? savedQuotes : quotes)
-    .filter((item) => matches([item.theme, item.body, item.attribution, item.source, item.note ?? ''])) : []
-  const matchCount = visibleMethodList.length + visibleQuoteList.length
+  const visibleMethodList = filter === 'saved' ? savedMethods : methods
+  const visibleQuoteList = filter === 'saved' ? savedQuotes : quotes
   const nothingSaved = filter === 'saved' && savedTotal === 0
   const nothingLeft = methods.length === 0 && quotes.length === 0
   const hiddenBuiltin = useMemo(
-    () => data.fireHidden.filter((id) => builtinIds.has(id)).length,
-    [builtinIds, data.fireHidden],
+    () => data.fireHidden.filter((id) => BUILTIN_IDS.has(id)).length,
+    [data.fireHidden],
   )
+  const revealId = filter === 'all' ? item?.id : undefined
+
+  useLayoutEffect(() => {
+    if (!item) return
+    setFilter('all')
+    const frame = window.requestAnimationFrame(() => focusItem(`fire-${item.id}`))
+    return () => window.cancelAnimationFrame(frame)
+  }, [item])
 
   useEffect(() => {
     if (!newCardId) return
@@ -501,15 +446,16 @@ export function FireView() {
     setEditorOpen(false)
     // 不管刚才停在哪个分类，都回到全部：新卡必须一眼能看见。
     setFilter('all')
-    setQuery('')
     setNewCardId(card.id)
     showToast(card.kind === 'method' ? '方法卡已收进火种' : '燃句已收进火种')
   }
 
   return (
     <div className="fire-view">
-      <h1 className="sr-only">火种</h1>
-      <AddButton label="新增火种" onClick={openEditor} />
+      <div className="section-heading">
+        <h1>火种</h1>
+        <AddButton label="新增火种" onClick={openEditor} />
+      </div>
 
       <div className="fire-tabs" role="group" aria-label="火种分类">
         {FILTERS.map((item) => (
@@ -525,15 +471,10 @@ export function FireView() {
         ))}
       </div>
 
-      {!nothingLeft && <div className="stream-controls">
-        <SearchField label="搜索火种、作者或主题" value={query} onChange={setQuery} />
-      </div>}
-      {terms.length > 0 && <p className="result-summary" role="status">找到 {matchCount} 张火种卡</p>}
-
-      {filter === 'all' && !terms.length && !nothingLeft && <div className="fire-decks">
+      {filter === 'all' && !nothingLeft && <div className="fire-decks">
         {method ? (
           <FireDeck
-            label="科学方法"
+            label="翻阅科学方法"
             tone="method"
             items={methods}
             index={methodCursor.index}
@@ -546,7 +487,7 @@ export function FireView() {
 
         {quote ? (
           <FireDeck
-            label="燃句"
+            label="翻阅燃句"
             tone="quote"
             items={quotes}
             index={quoteCursor.index}
@@ -577,8 +518,8 @@ export function FireView() {
       {nothingLeft ? (
         <EmptyState
           icon="spark"
-          title="火种还没点起来"
-          body="写一条自己信得过的做法，或者抄一句想记住的话。也可以先把移走的内置卡放回来。"
+          title="还没有火种"
+          body="新增一条方法或燃句。"
         >
           {hiddenBuiltin ? (
             <Button
@@ -592,19 +533,15 @@ export function FireView() {
             </Button>
           ) : null}
         </EmptyState>
-      ) : terms.length > 0 && !matchCount ? (
-        <EmptyState icon="search" title="没有找到火种" body="试试其他关键词，或清空搜索查看当前分类。" compact>
-          <Button onClick={() => setQuery('')}>清空关键词</Button>
-        </EmptyState>
       ) : nothingSaved ? (
         <EmptyState
           icon="bookmark"
-          title="还没有收下哪一簇"
-          body="看到一句合用的话、一个想试的方法，就点一下收藏按钮。它们会在这里重逢。"
+          title="还没有收藏"
+          body="使用卡片上的收藏按钮保存方法或燃句。"
           compact
         >
           <Button variant="secondary" onClick={() => setFilter('all')}>
-            去看看全部
+            查看全部火种
           </Button>
         </EmptyState>
       ) : (
@@ -612,10 +549,10 @@ export function FireView() {
           {showMethods && visibleMethodList.length ? (
             <section className="fire-section" aria-labelledby="fire-methods-title">
               <div className="fire-section-head">
-                <h2 id="fire-methods-title">方法与证据</h2>
+                <h2 id="fire-methods-title">科学方法</h2>
               </div>
-              <FireList key={JSON.stringify([filter, query])} className="fire-grid" items={visibleMethodList}
-                render={(item) => <MethodCard key={item.id} item={item} onDelete={deleteItem} />}
+              <FireList key={filter} className="fire-grid" items={visibleMethodList} revealId={revealId}
+                render={(item) => <MethodCard key={item.id} item={item} onDelete={deleteItem} revealed={item.id === revealId} />}
               />
             </section>
           ) : null}
@@ -623,30 +560,16 @@ export function FireView() {
           {showQuotes && visibleQuoteList.length ? (
             <section className="fire-section" aria-labelledby="fire-quotes-title">
               <div className="fire-section-head">
-                <h2 id="fire-quotes-title">留下的燃句</h2>
+                <h2 id="fire-quotes-title">燃句</h2>
               </div>
-              <FireList key={JSON.stringify([filter, query])} className="quote-grid" items={visibleQuoteList}
+              <FireList key={filter} className="quote-grid" items={visibleQuoteList} revealId={revealId}
                 render={(item) => <QuoteCard key={item.id} item={item} onDelete={deleteItem} />}
               />
             </section>
           ) : null}
 
-          {filter === 'saved' && savedTotal > 0 ? (
-            <button type="button" className="back-to-all" onClick={() => setFilter('all')}>
-              <Icon name="arrowLeft" size={14} />
-              回到全部火种
-            </button>
-          ) : null}
         </>
       )}
-
-      <footer className="fire-colophon">
-        <Icon name="shield" size={15} />
-        <p>
-          内置的方法来自公开发表的心理学与行为科学研究，但个体差异真实存在；自己添的卡，出处由你负责。
-          把它们当作可试验的线索，而不是保证。外文引文为中文译文，已尽量贴近原意。
-        </p>
-      </footer>
 
       <FireEditorSheet
         key={`fire-editor-${editorSession}`}

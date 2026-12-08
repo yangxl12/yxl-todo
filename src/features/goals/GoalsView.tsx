@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { AddButton } from '../../components/AddButton'
 import { Button } from '../../components/Button'
 import { ChoiceSheet } from '../../components/ChoiceSheet'
@@ -6,10 +6,12 @@ import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/Toast'
 import { DOMAINS, GOAL_SORTS } from '../../lib/domains'
+import { focusItem, taskElementId } from '../../lib/itemFocus'
 import { useApp } from '../../lib/store'
 import { useTrashAction } from '../../lib/useTrashAction'
 import { newId } from '../../lib/utils'
 import type { DomainKey, Goal, GoalSort, Task } from '../../lib/types'
+import type { ItemLocation } from '../../lib/useHashRoute'
 import { GoalCard } from './GoalCard'
 import { GoalEditorSheet } from './GoalEditorSheet'
 import { SortableGoalList } from './SortableGoalList'
@@ -24,7 +26,7 @@ type TaskEditorState = { goal: Goal; task: Task } | null
 // Same rhythm as the thoughts list: render a first screenful, let the rest
 // arrive on request instead of mounting every goal card up front.
 const PAGE_SIZE = 30
-export function GoalsView() {
+export function GoalsView({ item }: { item?: ItemLocation }) {
   const { data, dispatch, getData } = useApp()
   const { showToast } = useToast()
   const viewRef = useTaskInputViewport()
@@ -69,6 +71,23 @@ export function GoalsView() {
   }, [data.goals])
 
   const currentSort = GOAL_SORTS.find((item) => item.value === data.prefs.goalSort) ?? GOAL_SORTS[0]
+
+  useLayoutEffect(() => {
+    if (!item) return
+    const active = sortedActive.findIndex((goal) => goal.id === item.id)
+    const completed = sortedCompleted.findIndex((goal) => goal.id === item.id)
+    const index = Math.max(active, completed)
+    if (index < 0) return
+    setDomainFilter(null)
+    if (completed >= 0) setCompletedOpen(true)
+    setVisibleCount((count) => Math.max(count, index + 1))
+    const frame = window.requestAnimationFrame(() => {
+      const goalId = `goal-${item.id}`
+      focusItem(item.taskId ? taskElementId(item.id, item.taskId) : goalId, goalId)
+    })
+    return () => window.cancelAnimationFrame(frame)
+    // Reveal once per navigation; later edits must leave the user's filters alone.
+  }, [item])
 
   useEffect(() => {
     if (!newGoalId) return
@@ -245,26 +264,21 @@ export function GoalsView() {
   )
 
   const emptyAfterFilter = data.goals.length > 0 && visibleActive.length === 0 && visibleCompleted.length === 0
-  const allCompleted = sortedActive.length === 0 && sortedCompleted.length > 0
 
   return (
     <div className="goals-view" ref={viewRef}>
       <div className="section-heading">
         <h1>全部目标</h1>
-        {data.goals.length > 0 && (
-          <button
-            type="button"
-            className="sort-trigger"
-            onClick={() => setSortOpen(true)}
-            aria-label={'排序方式：' + currentSort.label}
-            aria-haspopup="dialog"
-            title={'排序方式：' + currentSort.label}
-          >
-            <Icon name="sort" size={20} />
-          </button>
-        )}
+        <div className="section-actions">
+          {data.goals.length > 0 && (
+            <button type="button" className="sort-trigger" onClick={() => setSortOpen(true)}
+              aria-label={`排序方式：${currentSort.label}`} aria-haspopup="dialog" title={`排序方式：${currentSort.label}`}>
+              <Icon name="sort" size={18} />
+            </button>
+          )}
+          <AddButton label="新增目标" onClick={openNewGoal} />
+        </div>
       </div>
-      <AddButton label="新增目标" onClick={openNewGoal} />
 
       {availableDomains.length > 1 ? (
         <div className="filter-strip" aria-label="按类别筛选目标">
@@ -298,15 +312,14 @@ export function GoalsView() {
       {!data.goals.length ? (
         <EmptyState
           icon="target"
-          cover
           title="还没有目标"
-          body="建立一个目标，再把它拆成可完成的任务。"
+          body="新增目标，再把它拆成任务。"
         />
       ) : emptyAfterFilter ? (
         <EmptyState
           icon="target"
           title="这一类里还没有目标"
-          body="换个类别看看，或者现在就立一个。"
+          body="选择其他类别或查看全部目标。"
           compact
         >
           <Button variant="secondary" onClick={() => chooseDomain(null)}>
@@ -332,14 +345,6 @@ export function GoalsView() {
                 </div>
               ) : null}
             </>
-          ) : allCompleted ? (
-            <div className="all-done-note">
-              <span className="all-done-mark"><Icon name="check" size={23} /></span>
-              <div>
-                <h3>手上的目标都走完了</h3>
-                <p>可以歇一会儿，也可以再立一个方向。</p>
-              </div>
-            </div>
           ) : null}
 
           {visibleCompleted.length ? (
@@ -355,7 +360,7 @@ export function GoalsView() {
                   已达成
                 </span>
                 <span className="achieved-hint">
-                  {completedOpen ? '收起来' : '看看走过的路'}
+                  {visibleCompleted.length}
                   <Icon
                     name="chevronDown"
                     size={15}
@@ -419,8 +424,7 @@ export function GoalsView() {
       <ChoiceSheet<GoalSort>
         open={sortOpen}
         onClose={() => setSortOpen(false)}
-        title="目标怎么排"
-        subtitle="先看见更该走的那条"
+        title="目标排序"
         titleId="goal-sort-title"
         options={GOAL_SORTS}
         value={data.prefs.goalSort}

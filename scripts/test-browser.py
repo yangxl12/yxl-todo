@@ -147,6 +147,10 @@ class BrowserTest(unittest.TestCase):
         self.page.get_by_role("button", name="打开设置").click()
         return self.page.get_by_role("dialog", name="设置", exact=True)
 
+    def search_dialog(self):
+        self.page.get_by_role("button", name="全局搜索", exact=True).click()
+        return self.page.get_by_role("dialog", name="全局搜索", exact=True)
+
     def upload(self, data, version=1):
         payload = json.dumps(dict(app="shiyan", version=version, data=data), ensure_ascii=False).encode("utf-8")
         self.page.locator('input[type="file"]').set_input_files(
@@ -376,11 +380,15 @@ class BrowserTest(unittest.TestCase):
                     createdAt=1, updatedAt=1, tasks=[])
         self.seed(library(note, goals=[goal]))
         self.open_app()
-        search = self.page.get_by_role("searchbox")
+        expect(self.page.get_by_role("searchbox")).to_have_count(0)
+        dialog = self.search_dialog()
+        search = dialog.get_by_role("searchbox")
+        expect(search).to_be_focused()
         search.fill("复盘 周末")
-        expect(self.page.get_by_role("status").filter(has_text="找到 1 则念头")).to_be_visible()
+        expect(dialog.get_by_role("button", name="周末整理读书笔记", exact=False)).to_be_visible()
         self.page.get_by_role("button", name="清空搜索").click()
         expect(search).to_be_focused()
+        dialog.get_by_role("button", name="关闭", exact=True).click()
 
         self.page.get_by_role("navigation", name="主导航").get_by_role("button", name="目标").click()
         expect(self.page.get_by_role("heading", name="全部目标", exact=True)).to_be_visible()
@@ -475,7 +483,7 @@ class BrowserTest(unittest.TestCase):
         self.open_app(tab="fire")
         touch = self.context.new_cdp_session(page)
         touch.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
-        for name in ("科学方法", "燃句"):
+        for name in ("翻阅科学方法", "翻阅燃句"):
             with self.subTest(deck=name):
                 deck = page.get_by_role("region", name=name, exact=True)
                 card = deck.locator('[data-slot="0"] .hero-card')
@@ -499,7 +507,7 @@ class BrowserTest(unittest.TestCase):
 
         page.get_by_role("button", name="切换到深色主题").click()
         for card in page.locator('.deck [data-slot="0"] .hero-card').all():
-            expect(card).to_have_css("background-color", "rgb(30, 25, 24)")
+            expect(card).to_have_css("background-color", "rgb(32, 28, 42)")
             expect(card).to_have_css("background-image", "none")
 
     def test_fire_library_filters_search_and_pagination(self):
@@ -508,17 +516,26 @@ class BrowserTest(unittest.TestCase):
         expect(grid.locator(":scope > *")).to_have_count(12)
         self.page.locator(".fire-section").first.get_by_role("button", name="再看", exact=False).click()
         expect(grid.locator(":scope > *")).to_have_count(24)
-        search = self.page.get_by_role("searchbox")
-        search.fill("gollwitzer 第一步")
-        expect(grid).to_contain_text("提前定好")
-        expect(self.page.locator(".fire-decks")).to_have_count(0)
+        expect(self.page.get_by_role("searchbox")).to_have_count(0)
         grid.locator(".save-button").first.click()
         self.page.get_by_role("button", name="我的收藏").click()
         expect(grid.locator(":scope > *")).to_have_count(1)
+        dialog = self.search_dialog()
+        search = dialog.get_by_role("searchbox")
         search.fill("没有这个作者 xyz")
-        expect(self.page.get_by_role("heading", name="没有找到火种")).to_be_visible()
+        expect(dialog.get_by_role("status")).to_have_text("没有匹配的内容")
         search.press("Escape")
         expect(grid.locator(":scope > *")).to_have_count(1)
+        expect(self.page.get_by_role("button", name="全局搜索")).to_be_focused()
+        dialog = self.search_dialog()
+        search = dialog.get_by_role("searchbox")
+        search.fill("GOLLWITZER 第一步")
+        result = dialog.get_by_role("button", name="提前定好", exact=False)
+        expect(result).to_be_visible()
+        result.click()
+        card = self.page.locator("#fire-method-if-then")
+        expect(card).to_be_focused()
+        expect(card.locator("details")).to_have_attribute("open", "")
 
     def test_keyboard_history_and_midnight_refresh(self):
         task = dict(id="today-step", title="跨日后到期", done=False, createdAt=1, updatedAt=1,
@@ -540,7 +557,7 @@ class BrowserTest(unittest.TestCase):
         self.assertTrue(self.page.url.endswith("#/goals"))
         self.page.go_forward()
         self.assertTrue(self.page.url.endswith("#/fire"))
-        quote = self.page.locator('section[aria-label="燃句"] [data-slot="0"] .quote-body')
+        quote = self.page.locator('.deck-quote [data-slot="0"] .quote-body')
         before = quote.inner_text()
         self.page.clock.fast_forward(10 * 60 * 1000)
         # 首屏不再跟着日期换：看到哪一句，跨日之后还是哪一句。
@@ -708,9 +725,11 @@ class BrowserTest(unittest.TestCase):
         rail = page.locator(".side-rail").get_by_role("navigation", name="主导航")
         expect(rail.get_by_role("button", name="念头", exact=True)).to_have_attribute("aria-current", "page")
         expect(dock).not_to_be_visible()
-        desktop_add = page.get_by_role("button", name="新增念头", exact=True).bounding_box()
-        self.assertGreater(desktop_add["x"], 880)
-        self.assertGreater(desktop_add["y"], 300)
+        desktop_add = page.get_by_role("button", name="新增念头", exact=True)
+        heading = page.get_by_role("heading", name="念头", exact=True)
+        expect(desktop_add).to_have_text("新增念头")
+        self.assertGreater(desktop_add.bounding_box()["x"], heading.bounding_box()["x"])
+        self.assertAlmostEqual(desktop_add.bounding_box()["y"], heading.bounding_box()["y"], delta=5)
 
     def test_editor_toolbar_tracks_the_visual_viewport(self):
         page = self.page
@@ -736,12 +755,59 @@ class BrowserTest(unittest.TestCase):
         page.set_viewport_size({"width": 320, "height": 680})
         self.seed(library(idea("搜索后继续写")))
         self.open_app()
-        search = page.get_by_role("searchbox")
+        dialog = self.search_dialog()
+        search = dialog.get_by_role("searchbox")
         search.fill("继续写")
         page.get_by_role("button", name="清空搜索").click()
         expect(search).to_have_value("")
-        page.get_by_role("button", name="打开念头：搜索后继续写", exact=True).click()
+        search.fill("继续写")
+        search.press("ArrowDown")
+        result = dialog.get_by_role("button", name="搜索后继续写", exact=True)
+        expect(result).to_be_focused()
+        result.press("Enter")
         expect(page.get_by_role("textbox", name="念头正文")).to_have_value("搜索后继续写")
+        expect(page.get_by_role("searchbox")).to_have_count(0)
+        page.evaluate("""() => localStorage.setItem('shiyan:composer-draft',
+          JSON.stringify({text: '待完善的提纲', tags: ['草稿检索'], updatedAt: 1}))""")
+        dialog = self.search_dialog()
+        dialog.get_by_role("searchbox").fill("草稿检索")
+        dialog.get_by_role("button", name="待完善的提纲", exact=False).click()
+        expect(page.get_by_role("textbox", name="念头正文")).to_have_value("待完善的提纲")
+
+    def test_global_search_reveals_paginated_tasks_and_fire_across_pages(self):
+        goals = []
+        for i in range(32):
+            task = dict(id="step", title="回顾北辰" if i == 0 else "整理记录", done=True,
+                        createdAt=i + 1, updatedAt=i + 1, completedAt=i + 1, dueDate=None, priority="normal")
+            goals.append(dict(id=f"g{i}", title=f"项目 {i}", why="北辰归档" if i == 0 else "", domain="work",
+                              dueDate=None, createdAt=i + 1, updatedAt=i + 1, tasks=[task]))
+        state = library(idea("这是北辰笔记"), goals=goals)
+        state["fireCards"] = [
+            dict(id=f"q{i}", kind="quote", body="回顾北辰的方法" if i == 0 else f"摘录 {i}",
+                 theme="回望", attribution="我的摘录", source="", createdAt=i + 1, updatedAt=i + 1)
+            for i in reversed(range(14))
+        ]
+        self.seed(state)
+        self.open_app(tab="fire")
+        expect(self.page.locator("#fire-q0")).to_have_count(0)
+
+        self.page.keyboard.press("Control+k")
+        dialog = self.page.get_by_role("dialog", name="全局搜索", exact=True)
+        search = dialog.get_by_role("searchbox")
+        search.fill("北辰")
+        expect(dialog.get_by_role("status")).to_have_text("找到 4 条结果")
+        dialog.get_by_role("button", name="回顾北辰 任务", exact=False).click()
+        row = self.page.locator('.task-row[id="task-g0/step"]')
+        expect(row).to_be_focused()
+        self.assertTrue(self.page.url.endswith("#/goals/g0/step"))
+        expect(self.page.get_by_role("button", name="已达成", exact=False)).to_have_attribute("aria-expanded", "true")
+
+        dialog = self.search_dialog()
+        dialog.get_by_role("searchbox").fill("北辰")
+        dialog.get_by_role("button", name="回顾北辰的方法", exact=False).click()
+        expect(self.page.locator("#fire-q0")).to_be_focused()
+        self.page.go_back()
+        expect(row).to_be_focused()
 
 
 if __name__ == "__main__":

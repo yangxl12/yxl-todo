@@ -6,10 +6,10 @@ import { Icon } from '../../components/Icon'
 import { useApp } from '../../lib/store'
 import { cx } from '../../lib/utils'
 
-const THEME_OPTIONS: Array<{ value: ThemeMode; label: string; hint: string; icon: 'settings' | 'sun' | 'moon' }> = [
-  { value: 'system', label: '跟随系统', hint: '随设备明暗切换', icon: 'settings' },
-  { value: 'light', label: '浅色', hint: '清亮背景', icon: 'sun' },
-  { value: 'dark', label: '深色', hint: '低亮度背景', icon: 'moon' },
+const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
+  { value: 'system', label: '跟随系统' },
+  { value: 'light', label: '浅色' },
+  { value: 'dark', label: '深色' },
 ]
 
 export function ThemeSettings() {
@@ -35,9 +35,7 @@ export function ThemeSettings() {
             }
           >
             <span className="theme-option-preview" aria-hidden="true" />
-            <Icon name={option.icon} size={17} />
             <span className="theme-option-label">{option.label}</span>
-            <span className="theme-option-hint">{option.hint}</span>
           </button>
         ))}
       </div>

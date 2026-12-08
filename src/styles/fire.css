@@ -16,7 +16,7 @@
   }
 
   .fire-decks:has(.deck + .deck) .hero-card {
-    min-height: 364px;
+    min-height: 320px;
   }
 }
 
@@ -174,20 +174,6 @@
   color: var(--ink);
   box-shadow: var(--shadow-sm), var(--inset-edge);
   overflow: hidden;
-}
-
-/* 顶部一线氛围光：燃句是余烬，方法是苔绿。卡面本身保持纯色。 */
-.hero-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 120px;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--hero-accent) 9%, transparent),
-    transparent
-  );
 }
 
 .quote-hero {
@@ -410,7 +396,7 @@
   margin: 4px 0 14px;
   padding: 4px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--paper-wash);
   max-width: 100%;
   overflow-x: auto;
@@ -427,8 +413,8 @@
   align-items: center;
   flex: 0 0 auto;
   min-height: 40px;
-  padding: 0 16px;
-  border-radius: var(--radius-pill);
+  padding: 0 clamp(10px, 3vw, 16px);
+  border-radius: var(--radius-tight);
   color: var(--ink-faint);
   font-size: var(--fs-label);
   font-weight: 600;
@@ -447,9 +433,9 @@
 }
 
 .fire-tab.is-active {
-  color: var(--ink);
+  color: var(--accent-text);
   background: var(--card-solid);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
 .fire-section {
@@ -508,7 +494,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   .fire-card:hover {
-    transform: translateY(-3px);
     border-color: var(--line-strong);
     box-shadow: var(--shadow-md), var(--inset-edge);
   }
@@ -659,15 +644,8 @@
 }
 
 .quote-card {
-  min-height: 200px;
   padding-top: 18px;
   background: var(--card-solid);
-}
-
-.quote-mark {
-  margin: 2px 0 6px;
-  color: var(--ember-text);
-  opacity: 0.5;
 }
 
 .fire-quote {
@@ -718,41 +696,6 @@
 
 .fire-quote-footer > a:hover {
   color: var(--accent-text);
-}
-
-.back-to-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 26px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 10px;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-
-.back-to-all:hover {
-  color: var(--accent-text);
-  border-color: var(--accent-line);
-}
-
-.fire-colophon {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin-top: 38px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line-soft);
-  color: var(--ink-ghost);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-body);
-}
-
-.fire-colophon svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: var(--brass);
 }
 
 @media (min-width: 380px) {

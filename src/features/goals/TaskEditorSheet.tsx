@@ -1,11 +1,10 @@
 import { useCalendarDay } from '../../lib/calendarDay'
 import { useRef, useState } from 'react'
 import { Button } from '../../components/Button'
-import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Modal'
 import { DOMAIN_MAP, PRIORITIES } from '../../lib/domains'
 import type { Goal, Priority, Task } from '../../lib/types'
-import { addDays, formatDueDate, toDateKey } from '../../lib/date'
+import { addDays, toDateKey } from '../../lib/date'
 import { cx } from '../../lib/utils'
 import { useApp } from '../../lib/store'
 
@@ -59,7 +58,7 @@ export function TaskEditorSheet({
       open={open}
       onClose={onClose}
       title="安排这一步"
-      subtitle={`${DOMAIN_MAP[goal.domain].label} · 在目标「${goal.title}」之下`}
+      subtitle={`${DOMAIN_MAP[goal.domain].label} · ${goal.title}`}
       titleId="task-editor-title"
       panelClassName="sheet-small task-editor-sheet"
       initialFocusRef={titleRef}
@@ -140,17 +139,8 @@ export function TaskEditorSheet({
             </button>
           ) : null}
         </div>
-        <p className="field-hint">
-          {dueDate
-            ? `会出现在 ${formatDueDate(dueDate, today)} 的优先清单里。`
-            : '不设日期也可以。它仍会留在这个目标里。'}
-        </p>
       </div>
 
-      <p className="form-footnote">
-        <Icon name="flag" size={14} />
-        任务排序会自动把有日期、要紧的步骤放在前面。
-      </p>
     </Sheet>
   )
 }

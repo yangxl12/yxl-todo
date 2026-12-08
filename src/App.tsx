@@ -10,15 +10,16 @@ import { takeUpdateReturn, UpdateProvider, useAppUpdate } from './lib/appUpdate'
 import { useHashRoute } from './lib/useHashRoute'
 import { useTheme } from './lib/useTheme'
 import { CalendarDayProvider, useCalendarDay } from './lib/calendarDay'
-import { daysSinceEpoch, formatFullDate, toDateKey } from './lib/date'
+import { formatFullDate, toDateKey } from './lib/date'
 import { InstallProvider } from './lib/useInstallPrompt'
-import { cx, isMac } from './lib/utils'
+import { cx } from './lib/utils'
 import { IdeaDetailView } from './features/ideas/IdeaDetailView'
 import { IdeasView } from './features/ideas/IdeasView'
 import { GoalsView } from './features/goals/GoalsView'
-import { FIRE_ITEMS, getDailyFireIndex } from './features/fire/fireContent'
 import { FireView } from './features/fire/FireView'
 import { SettingsSheet } from './features/settings/SettingsSheet'
+import { SearchDialog } from './features/search/SearchDialog'
+import type { SearchTarget } from './features/search/searchIndex'
 
 /**
  * A page swap lands on its line before the first frame. The stylesheet scrolls
@@ -44,10 +45,29 @@ function BootScreen() {
 function AppContent() {
   const { data, dispatch, ready, problem, flushSave } = useApp()
   const today = useCalendarDay()
-  const { tab, ideaId, composing, navigate, openIdea, openComposer, closeIdea } = useHashRoute()
+  const { tab, ideaId, composing, item, navigate, openIdea, openItem, openComposer, closeIdea } = useHashRoute()
   const resolvedDark = useTheme(data.prefs.theme, ready)
   // 刚从「检查更新」换过来，就把设置接着摊开，让人看见版本确实动了。
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searchOrigin = useRef<HTMLElement | null>(null)
+  const showSearch = useCallback((origin: Element | null) => {
+    searchOrigin.current = origin instanceof HTMLElement && origin !== document.body
+      ? origin
+      : document.getElementById('global-search-trigger')
+    setSearchOpen(true)
+  }, [])
+  useEffect(() => {
+    if (!ready) return
+    const openSearch = (event: KeyboardEvent) => {
+      if (event.isComposing || event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)
+        || event.altKey || event.shiftKey || document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      showSearch(document.activeElement)
+    }
+    window.addEventListener('keydown', openSearch)
+    return () => window.removeEventListener('keydown', openSearch)
+  }, [ready, showSearch])
   // A thought page — saved or still being written — and the stream are two
   // views of the same tab, so opening one starts at the top and 完成 puts the
   // reader back where they left the list, including when the browser's own
@@ -75,7 +95,7 @@ function AppContent() {
     wasOnThoughtPage.current = onThoughtPage
     if (changedTab || onThoughtPage) jumpTo(0)
     else if (cameFromThoughtPage && tab === 'ideas') jumpTo(listScroll.current)
-  }, [onThoughtPage, tab])
+  }, [onThoughtPage, ideaId, composing, tab])
 
   const [dataEpoch, setDataEpoch] = useState(0)
   const { dismissToast } = useToast()
@@ -95,9 +115,41 @@ function AppContent() {
     closeIdea()
   }, [flushSave, closeIdea])
 
+  const finishSearch = (target: SearchTarget | null) => {
+    if (!target) {
+      searchOrigin.current?.focus({ preventScroll: true })
+      return
+    }
+    if (onThoughtPage) void flushSave()
+    switch (target.kind) {
+      case 'idea':
+        if (tab === 'ideas' && !onThoughtPage) openFromList(target.id)
+        else {
+          if (tab !== 'ideas') listScroll.current = 0
+          openIdea(target.id)
+        }
+        break
+      case 'draft':
+        if (tab === 'ideas' && !onThoughtPage) composeFromList()
+        else {
+          if (tab !== 'ideas') listScroll.current = 0
+          openComposer()
+        }
+        break
+      case 'goal':
+        openItem('goals', target.id)
+        break
+      case 'task':
+        openItem('goals', target.goalId, target.id)
+        break
+      case 'fire':
+        openItem('fire', target.id)
+        break
+    }
+  }
+
   if (!ready) return problem ? <StorageRecovery /> : <BootScreen />
 
-  const daily = FIRE_ITEMS[getDailyFireIndex(daysSinceEpoch(today))]
   const nextTheme = resolvedDark ? 'light' : 'dark'
 
   return (
@@ -110,17 +162,13 @@ function AppContent() {
       </a>
 
       <div className="app-frame">
-        <SideRail
-          active={tab}
-          onNavigate={navigate}
-          dailyFragment={daily.kind === 'quote' ? daily.body : daily.title}
-        />
+        <SideRail active={tab} onNavigate={navigate} />
         <div className="app-column">
           <header className="topbar">
             <div className="topbar-left">
               {onThoughtPage ? (
                 <button type="button" className="topbar-back" onClick={backToIdeas}>
-                  <Icon name="arrowLeft" size={15} />
+                  <Icon name="arrowLeft" size={16} />
                   <span>念头</span>
                 </button>
               ) : (
@@ -129,18 +177,20 @@ function AppContent() {
                     <Brand />
                   </div>
                   <time className="topbar-date" dateTime={toDateKey(today)}>
-                    <Icon name="calendar" size={16} />
                     {formatFullDate(today)}
                   </time>
                 </>
               )}
             </div>
             <div className="topbar-actions">
-              {onThoughtPage ? (
-                <span className="topbar-shortcut" aria-hidden="true">
-                  {isMac() ? '⌘ ↵' : 'Ctrl ↵'} 完成
-                </span>
-              ) : null}
+              <IconButton
+                id="global-search-trigger"
+                label="全局搜索"
+                icon="search"
+                aria-haspopup="dialog"
+                aria-keyshortcuts="Control+K Meta+K"
+                onClick={(event) => showSearch(event.currentTarget)}
+              />
               <IconButton
                 label={resolvedDark ? '切换到浅色主题' : '切换到深色主题'}
                 icon={resolvedDark ? 'sun' : 'moon'}
@@ -168,8 +218,8 @@ function AppContent() {
                   ? <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
                   : <IdeasView onOpenIdea={openFromList} onCompose={composeFromList} />
               ) : null}
-              {tab === 'goals' ? <GoalsView /> : null}
-              {tab === 'fire' ? <FireView /> : null}
+              {tab === 'goals' ? <GoalsView item={item} /> : null}
+              {tab === 'fire' ? <FireView item={item} /> : null}
             </div>
           </main>
         </div>
@@ -177,6 +227,7 @@ function AppContent() {
 
       {onThoughtPage ? null : <BottomNav active={tab} onNavigate={navigate} />}
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} onFinish={finishSearch} />
     </>
   )
 }

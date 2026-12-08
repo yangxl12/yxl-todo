@@ -272,7 +272,6 @@ export function Sheet({
       closeOnBackdrop={closeOnBackdrop}
       initialFocusRef={initialFocusRef}
     >
-      <div className="sheet-grabber" aria-hidden="true" />
       <header className="sheet-head">
         {headContent ? (
           <div className="sheet-heading sheet-heading-custom">

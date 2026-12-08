@@ -46,21 +46,18 @@
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+  background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: var(--shadow-accent), inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
 .btn-primary:not(:disabled):hover {
-  background: linear-gradient(180deg, var(--accent), var(--accent-hover));
+  background: var(--accent-hover);
   transform: translateY(-1px);
 }
 
 .btn-danger {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--danger) 88%, #fff), var(--danger));
+  background: var(--danger);
   color: var(--danger-ink);
-  box-shadow: 0 1px 2px rgba(168, 31, 69, 0.28), 0 10px 22px -8px rgba(168, 31, 69, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .btn-danger:not(:disabled):hover {
@@ -205,9 +202,8 @@ input:focus-visible + .switch {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-width: 48px;
-  min-height: 46px;
-  padding: 0 14px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--card-solid);
@@ -460,8 +456,8 @@ input:focus-visible + .switch {
 .empty-state {
   display: grid;
   justify-items: center;
-  gap: 14px;
-  padding: clamp(34px, 5vw, 60px) 24px;
+  gap: 10px;
+  padding: clamp(32px, 5vw, 52px) 24px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--card-solid);
@@ -477,19 +473,18 @@ input:focus-visible + .switch {
 .empty-mark {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-control);
   background: var(--accent-soft);
   color: var(--accent-text);
   box-shadow: var(--inset-edge);
 }
 
 .empty-title {
-  font-size: var(--fs-title);
-  font-weight: 700;
+  font-size: var(--fs-title-s);
+  font-weight: 650;
   line-height: var(--lh-title);
-  letter-spacing: var(--tracking-snug);
 }
 
 .empty-body {
@@ -880,110 +875,4 @@ input:focus-visible + .switch {
 
 .chevron.is-up {
   transform: rotate(180deg);
-}
-
-/* ==========================================================================
-   封面空状态：一本还没写字的本子。
-   渐变 + 一道斜向高光 + 纸纹，替代任何插画素材。
-   ========================================================================== */
-.empty-cover {
-  --cover: #9c2a14;
-  --cover-edge: #e8604a;
-  --cover-glow: rgba(255, 255, 255, 0.16);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  justify-items: start;
-  align-content: center;
-  min-height: clamp(250px, 30vw, 330px);
-  padding: clamp(28px, 5vw, 64px);
-  border-color: transparent;
-  background: linear-gradient(118deg, var(--cover) 0%, var(--cover-edge) 100%);
-  color: white;
-  text-align: left;
-  box-shadow: var(--shadow-lg);
-}
-
-.goals-view .empty-cover {
-  --cover: #1d4a47;
-  --cover-edge: #4b8276;
-}
-
-/* 斜向高光：让渐变不是一块死色 */
-.empty-cover::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    radial-gradient(120% 90% at 0% 0%, var(--cover-glow), transparent 58%),
-    radial-gradient(70% 60% at 100% 100%, rgba(0, 0, 0, 0.22), transparent 62%);
-}
-
-.empty-cover::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  right: -38px;
-  bottom: -84px;
-  width: clamp(160px, 30%, 330px);
-  height: 158%;
-  transform: rotate(18deg);
-  border: 1px solid rgb(255 255 255 / 0.24);
-  border-radius: 14px;
-  background: repeating-linear-gradient(
-    transparent 0 23px,
-    rgb(255 255 255 / 0.14) 23px 24px
-  );
-  box-shadow: 10px 5px 0 var(--cover-edge), 11px 6px 0 rgb(255 255 255 / 0.32);
-}
-
-.goals-view .empty-cover::after {
-  border-radius: 50%;
-  width: clamp(180px, 36%, 370px);
-  height: auto;
-  aspect-ratio: 1;
-  background: repeating-radial-gradient(
-    circle,
-    transparent 0 26px,
-    rgb(255 255 255 / 0.16) 26px 27px
-  );
-  box-shadow: none;
-}
-
-.empty-cover .empty-title {
-  font-size: clamp(26px, 4.2vw, 40px);
-  font-family: var(--font-serif);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.empty-cover .empty-mark {
-  width: auto;
-  height: auto;
-  background: transparent;
-  color: white;
-  box-shadow: none;
-  opacity: 0.92;
-}
-
-.empty-cover .empty-body {
-  color: rgb(255 255 255 / 0.84);
-  font-size: var(--fs-body);
-}
-
-.empty-cover .empty-actions {
-  justify-content: start;
-  margin-top: 24px;
-}
-
-.empty-cover .btn-primary {
-  background: white;
-  color: var(--cover);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 12px 26px -10px rgba(0, 0, 0, 0.45);
-}
-
-.empty-cover .btn-primary:not(:disabled):hover {
-  background: white;
-  filter: brightness(0.96);
 }

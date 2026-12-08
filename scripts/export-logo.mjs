@@ -9,7 +9,6 @@ import { setTimeout as delay } from 'node:timers/promises'
 const root = process.cwd()
 const PORT = 9343
 const srcSvg = path.join(root, 'src/assets/brand-mark.svg')
-const maskSvg = path.join(root, 'src/assets/brand-mark-maskable.svg')
 const outDir = path.join(root, 'public')
 
 const chromePath = [
@@ -28,19 +27,17 @@ if (!chromePath) {
 
 const inner = (svg) => svg.replace(/^[\s\S]*?<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '')
 const svg = readFileSync(srcSvg, 'utf8')
-const mask = readFileSync(maskSvg, 'utf8')
 const viewBox = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number)
-
-// apple-touch-icon：iOS 自己裁超椭圆圆角，圆角外的透明区会变黑，所以要满铺不透明。
-// 做法是复用 maskable 的满铺底，去掉它的安全区缩放。
-const fullBleed = inner(mask).replace(/\stransform="translate\([^"]*\) scale\([^"]*\)"/, '')
+const mark = inner(svg)
+// 系统自行裁切安装图标，沿用同一图案并把底色铺到边缘。
+const fullBleed = mark.replace(/<rect\b[^>]*>/, (rect) => rect.replace(/\s+rx="[^"]*"/, ''))
 
 const tasks = [
-  { name: 'favicon-32.png', size: 32, body: inner(svg) },
+  { name: 'favicon-32.png', size: 32, body: mark },
   { name: 'apple-touch-icon.png', size: 180, body: fullBleed },
-  { name: 'pwa-192x192.png', size: 192, body: inner(svg) },
-  { name: 'pwa-512x512.png', size: 512, body: inner(svg) },
-  { name: 'pwa-maskable-512x512.png', size: 512, body: inner(mask) },
+  { name: 'pwa-192x192.png', size: 192, body: mark },
+  { name: 'pwa-512x512.png', size: 512, body: mark },
+  { name: 'pwa-maskable-512x512.png', size: 512, body: fullBleed },
 ]
 
 mkdirSync(outDir, { recursive: true })

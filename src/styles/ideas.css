@@ -1,5 +1,5 @@
 /* ==========================================================================
-   念头：搜索、筛选、卡片流、详情页、AI 润色
+   念头：筛选、卡片流、详情页、AI 润色
    ========================================================================== */
 
 /* A draft found again on the page where a new thought is written */
@@ -24,85 +24,15 @@
   padding-bottom: 1px;
 }
 
-.stream-controls {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-/* —— 搜索：一枚会发光的胶囊 —— */
-.search-bar {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 48px;
-  padding-inline: 16px 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--card-solid);
-  color: var(--ink-ghost);
-  box-shadow: var(--shadow-xs);
-  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) ease,
-    color var(--dur-fast) ease;
-}
-
-.search-bar > svg {
-  flex: 0 0 auto;
-  transition: color var(--dur-fast) ease, transform var(--dur-base) var(--ease-spring);
-}
-
-.search-bar:focus-within {
-  border-color: var(--focus-ring);
-  color: var(--accent-text);
-  box-shadow: 0 0 0 4px var(--accent-soft);
-}
-
-.search-bar:focus-within > svg {
-  transform: scale(1.08);
-}
-
-.search-bar input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--fs-body);
-}
-
-.search-bar input:focus {
-  outline: 0;
-}
-
-.search-bar input::placeholder {
-  color: var(--ink-ghost);
-}
-
-/* Keep a single clear affordance: the app's own 清空搜索 button. */
-.search-bar input::-webkit-search-cancel-button,
-.search-bar input::-webkit-search-decoration {
-  -webkit-appearance: none;
-  appearance: none;
-  display: none;
-}
-
-.search-bar input::-ms-clear {
-  display: none;
-}
-
 /* —— 筛选条 —— */
 .filter-strip {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 2px 0 14px;
+  padding: 3px 3px 15px;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  /* 两侧渐隐，暗示还能横滑 */
-  mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 24px), transparent);
 }
 
 .filter-strip::-webkit-scrollbar {
@@ -116,9 +46,9 @@
   flex: 0 0 auto;
   min-height: 44px;
   padding: 4px 15px;
-  border: 1px solid var(--line);
-  background: var(--card-solid);
-  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--radius-inner);
   color: var(--ink-faint);
   font-size: var(--fs-label);
   letter-spacing: var(--tracking-wide);
@@ -144,10 +74,9 @@
 }
 
 .filter-chip.is-active {
-  border-color: transparent;
-  background: var(--ink);
-  color: var(--paper-raised);
-  box-shadow: var(--shadow-sm);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .filter-chip:focus-visible {
@@ -166,10 +95,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--domain-color, var(--ink-faint));
-}
-
-.filter-chip.is-active .domain-dot {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--domain-color, #fff) 45%, transparent);
 }
 
 /* —— 卡片流 —— */
@@ -212,7 +137,6 @@
    underneath the finger before the sheet arrives. */
 @media (hover: hover) and (pointer: fine) {
   .idea-card:hover {
-    transform: translateY(-3px);
     border-color: var(--line-strong);
     box-shadow: var(--shadow-md), var(--inset-edge);
   }
@@ -222,14 +146,9 @@
   }
 }
 
-/* 置顶：左上角一枚极细的靛蓝角标，不占正文的位置 */
+/* 置顶状态与卡片内的图标相呼应。 */
 .idea-card.is-pinned {
   border-color: var(--accent-line);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent-soft) 46%, var(--card-solid)),
-    var(--card-solid) 62%
-  );
 }
 
 .idea-card.is-new {
@@ -405,22 +324,6 @@
   padding: 22px 0 4px;
 }
 
-.result-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 40px;
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
-}
-
-.result-summary button {
-  min-height: 44px;
-  padding-inline: 8px;
-  color: var(--accent-text);
-  font-weight: 600;
-}
-
 /* ==========================================================================
    详情页 —— 一张摊开的纸
    ========================================================================== */
@@ -449,11 +352,6 @@
 
 .idea-page-paper.is-pinned {
   border-color: var(--accent-line);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent-soft) 40%, var(--card-solid)),
-    var(--card-solid) 30%
-  );
 }
 
 .idea-page-meta {
@@ -548,10 +446,8 @@
   padding-block: var(--editor-bar-padding) calc(var(--editor-bar-padding) + env(safe-area-inset-bottom));
   padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
     max(var(--page-gutter), env(safe-area-inset-right));
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  background: var(--paper);
   border-top: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
 }
 
 .idea-page-tools {
@@ -1238,7 +1134,4 @@
 }
 
 @media (max-width: 420px) {
-  .stream-controls .sort-trigger span {
-    display: none;
-  }
 }

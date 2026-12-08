@@ -98,9 +98,6 @@ body.is-reordering {
   user-select: none;
 }
 
-/* One quiet surface: a colour spine on the left, a title, an optional line
-   of why, and a single meta row. No dividers anywhere inside the card — the
-   spacing carries the structure instead. */
 .goal-card {
   --goal-pad-top: 17px;
   --goal-pad-x: 20px;
@@ -130,20 +127,6 @@ body.is-reordering {
   }
 }
 
-/* 领域色书脊：圆角收进卡片内侧，像一条压进纸里的色带 */
-.goal-accent {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: linear-gradient(
-    180deg,
-    var(--domain-color),
-    color-mix(in srgb, var(--domain-color) 62%, transparent)
-  );
-}
-
 /* Two marks share the title's first line on the right edge: add a step, then
    the goal's own menu. Their centres land on the same vertical line. */
 .goal-actions {
@@ -160,7 +143,7 @@ body.is-reordering {
   width: 34px;
   height: var(--goal-title-line);
   border-radius: var(--radius-tight);
-  opacity: 0.45;
+  opacity: 0.8;
   transition: opacity var(--dur-fast) ease, color var(--dur-fast) ease,
     background-color var(--dur-fast) ease;
 }
@@ -192,12 +175,19 @@ body.is-reordering {
   height: var(--goal-title-line);
 }
 
+.goal-domain {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 3px;
+  color: var(--ink-faint);
+  font-size: var(--fs-micro);
+}
+
 .goal-why {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-top: 4px;
+  margin-top: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--ink-faint);
   font-size: var(--fs-label);
   line-height: var(--lh-body);
@@ -229,11 +219,7 @@ body.is-reordering {
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--domain-color) 72%, transparent),
-    var(--domain-color)
-  );
+  background: var(--accent);
   transform-origin: left center;
   transition: transform 620ms var(--ease-out);
 }
@@ -539,32 +525,8 @@ body.is-reordering {
   cursor: default;
 }
 
-.goal-finished-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--moss) 20%, transparent);
-  border-radius: var(--radius-inner);
-  background: var(--moss-soft);
-  color: var(--ink-soft);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-}
-
-.goal-finished-note svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: var(--moss);
-}
-
 .goal-card.is-complete {
   background: color-mix(in srgb, var(--card-solid) 70%, var(--paper-deep));
-}
-
-.goal-card.is-complete .goal-accent {
-  background: var(--moss);
 }
 
 .goal-card.is-complete .goal-bar > span {
@@ -625,48 +587,6 @@ body.is-reordering {
 
 .goal-list-completed {
   margin-top: 3px;
-}
-
-.all-done-note {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 18px;
-  padding: 26px 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--moss-soft) 70%, var(--card-solid)),
-    var(--card-solid) 70%
-  );
-  box-shadow: var(--shadow-sm), var(--inset-edge);
-  animation: riseIn var(--dur-slow) var(--ease-out) both;
-}
-
-.all-done-mark {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--moss);
-  color: var(--paper-raised);
-  font-size: var(--fs-title);
-  box-shadow: 0 1px 2px rgba(47, 106, 69, 0.3), 0 10px 22px -8px rgba(47, 106, 69, 0.45);
-}
-
-.all-done-note h3 {
-  font-size: var(--fs-body);
-  font-weight: 650;
-  letter-spacing: 0;
-}
-
-.all-done-note p {
-  margin-top: 3px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
 }
 
 /* —— 表单 —— */

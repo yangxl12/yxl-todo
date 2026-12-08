@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="拾焰 · 把一闪而过的念，燃成做成的事。一个完全本地优先的念头、目标与行动手记。" />
-    <meta name="theme-color" content="#f5f4f0" id="theme-color-meta" />
+    <meta name="theme-color" content="#f6f5f9" id="theme-color-meta" />
     <meta name="color-scheme" content="light dark" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="referrer" content="no-referrer" />
@@ -20,8 +20,8 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>拾焰 · 念行手记</title>
     <style>
-      html { background: #f5f4f0; color: #1d1a17; }
-      html[data-theme='dark'] { background: #131010; color: #f8f2ee; }
+      html { background: #f6f5f9; color: #211d2b; }
+      html[data-theme='dark'] { background: #15131c; color: #f2edf8; }
       body {
         margin: 0;
         min-height: 100dvh;
@@ -59,7 +59,7 @@
           (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
         root.dataset.theme = dark ? 'dark' : 'light'
         root.style.colorScheme = dark ? 'dark' : 'light'
-        document.querySelector('#theme-color-meta')?.setAttribute('content', dark ? '#131010' : '#f5f4f0')
+        document.querySelector('#theme-color-meta')?.setAttribute('content', dark ? '#15131c' : '#f6f5f9')
       })()
     </script>
   </head>

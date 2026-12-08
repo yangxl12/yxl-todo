@@ -3,7 +3,8 @@ import { memo, useCallback, useRef, useState, type FormEvent, type KeyboardEvent
 import { flushSync } from 'react-dom'
 import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
-import { PRIORITY_LABEL } from '../../lib/domains'
+import { DOMAIN_MAP, PRIORITY_LABEL } from '../../lib/domains'
+import { taskElementId } from '../../lib/itemFocus'
 import { addDays, formatDueDate, getDueTone, toDateKey } from '../../lib/date'
 import type { Goal, Task } from '../../lib/types'
 import { cx } from '../../lib/utils'
@@ -19,17 +20,18 @@ interface GoalCardProps {
 
 interface TaskRowProps {
   task: Task
+  goalId: string
   goalTitle: string
   onToggle: (task: Task) => void
   onEdit: (task: Task) => void
 }
 
-const TaskRow = memo(function TaskRow({ task, goalTitle, onToggle, onEdit }: TaskRowProps) {
+const TaskRow = memo(function TaskRow({ task, goalId, goalTitle, onToggle, onEdit }: TaskRowProps) {
   const today = useCalendarDay()
   const tone = getDueTone(task.dueDate, task.done, today)
 
   return (
-    <li className={cx('task-row', task.done && 'is-done')}>
+    <li className={cx('task-row', task.done && 'is-done')} tabIndex={-1} id={taskElementId(goalId, task.id)}>
       <button
         type="button"
         role="checkbox"
@@ -160,8 +162,8 @@ export const GoalCard = memo(function GoalCard({
     <article
       className={cx('goal-card', `domain-${goal.domain}`, complete && 'is-complete')}
       id={`goal-${goal.id}`}
+      tabIndex={-1}
     >
-      <div className="goal-accent" aria-hidden="true" />
       <div className="goal-actions">
         <IconButton
           label={`为「${goal.title}」添加一步`}
@@ -182,6 +184,7 @@ export const GoalCard = memo(function GoalCard({
       </div>
       <div className="goal-summary">
         <h3 className="goal-title">{goal.title}</h3>
+        <span className="goal-domain"><span className="domain-dot" />{DOMAIN_MAP[goal.domain].label}</span>
         {goal.why ? <p className="goal-why">{goal.why}</p> : null}
 
         {showMeter ? (
@@ -211,6 +214,7 @@ export const GoalCard = memo(function GoalCard({
               <TaskRow
                 key={task.id}
                 task={task}
+                goalId={goal.id}
                 goalTitle={goal.title}
                 onToggle={handleToggleTask}
                 onEdit={handleEditTask}
@@ -232,7 +236,7 @@ export const GoalCard = memo(function GoalCard({
               onBlur={() => {
                 if (!taskTitle.trim()) closeAdding()
               }}
-              placeholder="下一步，先做点什么？"
+              placeholder="添加任务"
               aria-label={`为「${goal.title}」添加一步`}
               maxLength={300}
               enterKeyHint="done"
@@ -256,12 +260,6 @@ export const GoalCard = memo(function GoalCard({
           </form>
         ) : null}
 
-        {complete ? (
-          <div className="goal-finished-note">
-            <Icon name="checkCircle" size={15} />
-            所有步子都已走完。想继续，就再添一步。
-          </div>
-        ) : null}
       </div>
     </article>
   )

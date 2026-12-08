@@ -30,11 +30,7 @@ html:has(.main-content-detail) {
   }
 }
 
-/*
- * 手机上把滚动条占位还给正文。移动浏览器的滚动条是浮层，本来就不吃宽度，
- * 留着 10px 的空档等于每行少半个字；弹窗打开时也不会因为滚动条消失而跳动。
- */
-@media (max-width: 619px) and (pointer: coarse) {
+@media (max-width: 619px) {
   html {
     scrollbar-gutter: auto;
   }
@@ -55,22 +51,6 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-}
-
-/*
- * 氛围光：一层固定在视口背后的柔光，给纸面一点空气感。
- * 靛蓝在左上（行动），余烬在右上（念），两者都极淡，只在留白处被看见。
- */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(1100px 620px at 8% -12%, var(--glow-a), transparent 62%),
-    radial-gradient(880px 520px at 96% -6%, var(--glow-b), transparent 58%),
-    radial-gradient(760px 620px at 50% 108%, var(--glow-c), transparent 60%);
 }
 
 #root {
@@ -265,6 +245,7 @@ html.modal-open body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

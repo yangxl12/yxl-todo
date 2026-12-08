@@ -36,19 +36,11 @@ export function BottomNav(props: NavigationProps) {
   return <Navigation {...props} className="bottom-nav" />
 }
 
-export function SideRail({ dailyFragment, ...props }: NavigationProps & { dailyFragment: string }) {
+export function SideRail(props: NavigationProps) {
   return (
     <aside className="side-rail">
       <Brand />
       <Navigation {...props} className="rail-nav" />
-      <button type="button" className="rail-daily" onClick={() => props.onNavigate('fire')}>
-        <span><Icon name="spark" size={15} /> 今日一焰</span>
-        <span className="rail-daily-text">{dailyFragment}</span>
-      </button>
-      <p className="rail-foot">
-        <Icon name="shield" size={16} />
-        数据存储在本机
-      </p>
     </aside>
   )
 }
