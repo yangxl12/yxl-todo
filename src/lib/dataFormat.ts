@@ -1,6 +1,6 @@
 import { parseDateKey } from './date'
 import { POLISH_MODEL } from './models'
-import type { AppData, FireCard, FireMethodCard, FireQuoteCard, Goal, Idea, Preferences, Task, TrashEntry } from './types'
+import type { AppData, ChatConversation, ChatMessage, FireCard, FireMethodCard, FireQuoteCard, Goal, Idea, Preferences, Task, TrashEntry } from './types'
 import { newId } from './utils'
 import { measureTrashEntry } from './trash'
 
@@ -10,7 +10,7 @@ export function defaultPreferences(): Preferences {
 
 export function createEmptyData(): AppData {
   return {
-    version: 1, ideas: [], goals: [], favorites: [], trash: [], fireCards: [], fireHidden: [],
+    version: 1, ideas: [], goals: [], favorites: [], trash: [], fireCards: [], fireHidden: [], chats: [],
     prefs: defaultPreferences(),
   }
 }
@@ -19,7 +19,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 type Raw = Record<string, unknown>
-type Collection = 'ideas' | 'goals' | 'tasks' | 'favorites' | 'trash' | 'fireCards' | 'fireHidden' | 'preferences'
+type Collection = 'ideas' | 'goals' | 'tasks' | 'favorites' | 'trash' | 'fireCards' | 'fireHidden' | 'chats' | 'preferences'
 type Repair = 'dropped' | 'repaired'
 export type BackupChanges = Partial<Record<Collection, Partial<Record<Repair, number>>>>
 const isText = (value: unknown): value is string => typeof value === 'string'
@@ -152,6 +152,24 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     return null
   }
 
+  const readChatMessage = (raw: Raw): ChatMessage | null => {
+    if ((raw.role !== 'user' && raw.role !== 'assistant') || !isText(raw.content) || !raw.content.trim()) return null
+    return { id: raw.id as string, role: raw.role, content: raw.content }
+  }
+
+  const readChat = (raw: Raw): ChatConversation | null => {
+    if (!Array.isArray(raw.messages) || raw.messages.length === 0) return null
+    const messages = records(raw.messages, 'chats', readChatMessage)
+    if (!messages.length || messages[0].role !== 'user') return null
+    const chat: ChatConversation = { id: raw.id as string, messages }
+    if (raw.source !== undefined) {
+      if (isRecord(raw.source) && isText(raw.source.title) && isText(raw.source.content)) {
+        chat.source = { title: raw.source.title, content: raw.source.content }
+      } else report('chats', 'repaired')
+    }
+    return chat
+  }
+
   const readTrash = (raw: Raw): TrashEntry | null => {
     let payload: Partial<TrashEntry>
     if (raw.kind === 'idea' && isRecord(raw.idea)) {
@@ -214,6 +232,7 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     trash: records(value.trash, 'trash', readTrash),
     fireCards: records(value.fireCards, 'fireCards', readFireCard),
     fireHidden,
+    chats: records(value.chats === undefined ? [] : value.chats, 'chats', readChat),
     prefs,
   }
 }

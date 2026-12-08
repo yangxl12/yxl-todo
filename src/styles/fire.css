@@ -677,6 +677,25 @@
   margin: -4px -6px -4px 0;
 }
 
+.fire-ai-button.icon-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--ink-faint);
+}
+
+.fire-ai-button.icon-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.fire-card .fire-ai-button.icon-btn {
+  width: 30px;
+  height: 30px;
+  margin: -4px -6px -4px 0;
+}
+
 /* 被移走的内置卡：留一条窄路回去，不占一张卡的位置。 */
 .fire-restore {
   display: flex;

@@ -2,6 +2,9 @@ import type { ReactNode, SVGProps } from 'react'
 
 export type IconName =
   | 'spark'
+  | 'ai'
+  | 'history'
+  | 'stop'
   | 'notes'
   | 'target'
   | 'plus'
@@ -47,6 +50,9 @@ export type IconName =
 
 const paths: Record<IconName, ReactNode> = {
   spark: <path d="M11 2.5c0 5-3 8-8 8 5 0 8 3 8 8 0-5 3-8 8-8-5 0-8-3-8-8ZM19 15v6m-3-3h6" />,
+  ai: <path d="M12 3c.8 5.1 3.9 8.2 9 9-5.1.8-8.2 3.9-9 9-.8-5.1-3.9-8.2-9-9 5.1-.8 8.2-3.9 9-9Z" />,
+  history: <path d="M4 5h16M4 12h16M4 19h10" />,
+  stop: <rect x="6.5" y="6.5" width="11" height="11" rx="1.4" fill="currentColor" stroke="none" />,
   notes: <path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm1 0v16M12 9h4m-4 4h4" />,
   target: (
     <>

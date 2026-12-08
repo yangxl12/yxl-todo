@@ -9,7 +9,7 @@ const TAB_ICONS: Record<TabKey, IconName> = {
 }
 
 interface NavigationProps {
-  active: TabKey
+  active?: TabKey
   onNavigate: (tab: TabKey) => void
 }
 

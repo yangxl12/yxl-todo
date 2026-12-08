@@ -1,14 +1,14 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AddButton } from '../../components/AddButton'
 import { BackToTop } from '../../components/BackToTop'
-import { Button } from '../../components/Button'
+import { Button, IconButton } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { PageFilter } from '../../components/PageFilter'
 import { useToast } from '../../components/Toast'
 import { writeClipboard } from '../../lib/clipboard'
 import { focusItem } from '../../lib/itemFocus'
-import type { FireCard } from '../../lib/types'
+import type { FireCard, FireChatSource } from '../../lib/types'
 import type { ItemLocation } from '../../lib/useHashRoute'
 import {
   FIRE_ITEMS,
@@ -18,6 +18,7 @@ import {
 } from './fireContent'
 import { FireDeck, useDeckCursor } from './FireDeck'
 import { FireEditorSheet } from './FireEditorSheet'
+import { snapshotFireCard } from './fireChatSource'
 import { getFireLibrary } from './fireLibrary'
 import { REFERENCE_THEMES, type ReferenceTheme } from './fireReferences'
 import { useApp } from '../../lib/store'
@@ -96,19 +97,33 @@ function emberText(item: FireItem): string {
     .join('\n\n')
 }
 
-/* 删除就落在卡片上：一次点击就动手，后悔靠 toast 里的撤回，不再弹一层确认。 */
-function DeleteButton({ item, onDelete }: { item: FireItem; onDelete: (item: FireItem) => void }) {
+interface FireActions {
+  onDelete: (item: FireItem) => void
+  onChat: (source: FireChatSource) => void
+}
+
+function CardActions({ item, onDelete, onChat }: FireActions & { item: FireItem }) {
   const name = item.kind === 'method' ? item.title : item.body
   return (
-    <button
-      type="button"
-      className="delete-button"
-      onClick={() => onDelete(item)}
-      aria-label={`删除「${name.slice(0, 20)}」`}
-      title="删除这张卡"
-    >
-      <Icon name="trash" size={15} />
-    </button>
+    <>
+      <button
+        type="button"
+        className="delete-button"
+        onClick={() => onDelete(item)}
+        aria-label={`删除「${name.slice(0, 20)}」`}
+        title="删除这张卡"
+      >
+        <Icon name="trash" size={15} />
+      </button>
+      <IconButton
+        className="fire-ai-button"
+        icon="ai"
+        size={16}
+        label={`AI 解读「${name.slice(0, 20)}」`}
+        title="用 AI 解读这张卡"
+        onClick={() => onChat(snapshotFireCard(item))}
+      />
+    </>
   )
 }
 
@@ -184,12 +199,11 @@ function ScienceEvidence({ item }: { item: FireMethod }) {
 function HeroCard({
   item,
   count,
-  onDelete,
   children,
-}: {
+  ...actions
+}: FireActions & {
   item: FireItem
   count: ReactNode
-  onDelete: (item: FireItem) => void
   children: ReactNode
 }) {
   const isMethod = item.kind === 'method'
@@ -209,7 +223,7 @@ function HeroCard({
         <div className="hero-actions">
           <CopyButton key={item.id} text={emberText(item)} label={isMethod ? '复制这个方法' : '复制这一焰'} />
           <FavoriteButton itemId={item.id} label={isMethod ? '收下这个方法' : '收下这一焰'} />
-          <DeleteButton item={item} onDelete={onDelete} />
+          <CardActions item={item} {...actions} />
         </div>
         {count}
       </footer>
@@ -217,13 +231,12 @@ function HeroCard({
   )
 }
 
-function MethodHero({ item, count, onDelete }: {
+function MethodHero({ item, count, ...actions }: FireActions & {
   item: FireMethod
   count: ReactNode
-  onDelete: (item: FireItem) => void
 }) {
   return (
-    <HeroCard item={item} count={count} onDelete={onDelete}>
+    <HeroCard item={item} count={count} {...actions}>
       <h2 className="method-hero-title">{item.title}</h2>
       {item.summary.trim() ? <p className="method-hero-summary">{item.summary}</p> : null}
       {item.practice.trim() ? (
@@ -252,15 +265,14 @@ function QuoteNote({ note, label = '白话' }: { note: string; label?: string })
 function QuoteHero({
   item,
   count,
-  onDelete,
-}: {
+  ...actions
+}: FireActions & {
   item: FireQuote
   count: ReactNode
-  onDelete: (item: FireItem) => void
 }) {
   const hasByline = Boolean(item.attribution.trim() || item.source.trim() || item.sourceUrl || item.translated)
   return (
-    <HeroCard item={item} count={count} onDelete={onDelete}>
+    <HeroCard item={item} count={count} {...actions}>
       <blockquote className="quote-body">{item.body}</blockquote>
       {hasByline ? (
         <div className="quote-byline">
@@ -281,17 +293,16 @@ function QuoteHero({
 
 const MethodCard = memo(function MethodCard({
   item,
-  onDelete,
-}: {
+  ...actions
+}: FireActions & {
   item: FireMethod
-  onDelete: (item: FireItem) => void
 }) {
   return (
     <article className="fire-card method-card" id={`fire-${item.id}`} tabIndex={-1}>
       <div className="fire-card-top">
         <span className="theme-tag">{item.theme}</span>
         <FavoriteButton itemId={item.id} />
-        <DeleteButton item={item} onDelete={onDelete} />
+        <CardActions item={item} {...actions} />
       </div>
       {/* 标题说做什么，下面一句只说为什么，合成一块读，不再各说一遍。 */}
       <div className="fire-card-lead">
@@ -322,10 +333,9 @@ const MethodCard = memo(function MethodCard({
 
 const QuoteCard = memo(function QuoteCard({
   item,
-  onDelete,
-}: {
+  ...actions
+}: FireActions & {
   item: FireQuote
-  onDelete: (item: FireItem) => void
 }) {
   const hasFooter = Boolean(item.attribution.trim() || item.source.trim() || item.sourceUrl || item.translated)
   return (
@@ -333,7 +343,7 @@ const QuoteCard = memo(function QuoteCard({
       <div className="fire-card-top">
         <span className="theme-tag">{item.theme}</span>
         <FavoriteButton itemId={item.id} />
-        <DeleteButton item={item} onDelete={onDelete} />
+        <CardActions item={item} {...actions} />
       </div>
       {item.excerpt ? <h3 className="fire-card-title">{item.title}</h3> : null}
       <blockquote className="fire-quote">{item.body}</blockquote>
@@ -358,7 +368,11 @@ const QuoteCard = memo(function QuoteCard({
 
 const BUILTIN_IDS = new Set(FIRE_ITEMS.map((item) => item.id))
 
-export function FireView({ filterToolbar, item }: { filterToolbar: HTMLElement | null; item?: ItemLocation }) {
+export function FireView({ filterToolbar, item, onChat }: {
+  filterToolbar: HTMLElement | null
+  item?: ItemLocation
+  onChat: FireActions['onChat']
+}) {
   const { data, dispatch } = useApp()
   const { showToast } = useToast()
   const [filter, setFilter] = useState<FireFilter>('all')
@@ -488,7 +502,7 @@ export function FireView({ filterToolbar, item }: { filterToolbar: HTMLElement |
             onStep={methodCursor.step}
             announce={(item, at) => `第 ${at + 1} 条，共 ${methods.length} 条：${item.title}`}
           >
-            {(item, count) => <MethodHero item={item} count={count} onDelete={deleteItem} />}
+            {(item, count) => <MethodHero item={item} count={count} onDelete={deleteItem} onChat={onChat} />}
           </FireDeck>
         ) : null}
 
@@ -501,7 +515,7 @@ export function FireView({ filterToolbar, item }: { filterToolbar: HTMLElement |
             onStep={quoteCursor.step}
             announce={(item, at) => `第 ${at + 1} 条，共 ${quotes.length} 条：${item.body}`}
           >
-            {(item, count) => <QuoteHero item={item} count={count} onDelete={deleteItem} />}
+            {(item, count) => <QuoteHero item={item} count={count} onDelete={deleteItem} onChat={onChat} />}
           </FireDeck>
         ) : null}
       </div>}
@@ -570,7 +584,7 @@ export function FireView({ filterToolbar, item }: { filterToolbar: HTMLElement |
                 <h2 id="fire-methods-title">科学方法</h2>
               </div>
               <FireList key={filter} className="fire-grid" items={visibleMethodList} revealId={revealId}
-                render={(item) => <MethodCard key={item.id} item={item} onDelete={deleteItem} />}
+                render={(item) => <MethodCard key={item.id} item={item} onDelete={deleteItem} onChat={onChat} />}
               />
             </section>
           ) : null}
@@ -581,7 +595,7 @@ export function FireView({ filterToolbar, item }: { filterToolbar: HTMLElement |
                 <h2 id="fire-quotes-title">燃句</h2>
               </div>
               <FireList key={filter} className="quote-grid" items={visibleQuoteList} revealId={revealId}
-                render={(item) => <QuoteCard key={item.id} item={item} onDelete={deleteItem} />}
+                render={(item) => <QuoteCard key={item.id} item={item} onDelete={deleteItem} onChat={onChat} />}
               />
             </section>
           ) : null}

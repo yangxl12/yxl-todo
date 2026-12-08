@@ -143,6 +143,20 @@ export function reduceData(state: AppData, action: AppAction, now: number): AppD
     case 'idea/add':
       return state.ideas.some((idea) => idea.id === action.idea.id) ? state
         : { ...state, ideas: [action.idea, ...state.ideas] }
+    case 'chat/add':
+      return state.chats.some((chat) => chat.id === action.chat.id) ? state
+        : { ...state, chats: [action.chat, ...state.chats] }
+    case 'chat/append': {
+      const chat = state.chats.find((item) => item.id === action.id)
+      if (!chat || chat.messages.at(-1)?.id !== action.after ||
+        chat.messages.some((message) => message.id === action.message.id)) return state
+      const updated = { ...chat, messages: [...chat.messages, action.message] }
+      return { ...state, chats: [updated, ...state.chats.filter((item) => item !== chat)] }
+    }
+    case 'chat/remove': {
+      const chats = state.chats.filter((chat) => chat.id !== action.id)
+      return chats.length === state.chats.length ? state : { ...state, chats }
+    }
     case 'idea/update':
     case 'idea/togglePin': {
       const index = state.ideas.findIndex((idea) => idea.id === action.id)

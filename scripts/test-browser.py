@@ -732,6 +732,103 @@ class BrowserTest(unittest.TestCase):
         expect(original).to_have_value("待润色原文")
         self.assertEqual(self.page.evaluate("mockModels"), ["deepseek-flash"] * 5)
 
+    def test_chat_history_fire_analysis_and_save_as_idea(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        self.seed(library(idea("其他念头不应进入对话"), key="mock-key"))
+        markdown = "## 一步实践\n\n先做**最小动作**。\n\n| 场景 | 动作 |\n| --- | --- |\n| 早上 | 打开笔记 |"
+        self.context.add_init_script(script=r"""
+          window.chatRequests = [];
+          const realFetch = window.fetch;
+          window.fetch = async (url, options) => {
+            if (url !== 'https://api.deepseek.com/chat/completions') return realFetch(url, options);
+            chatRequests.push(JSON.parse(options.body));
+            const content = window.testMarkdown;
+            return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) +
+              '\n\ndata: {"choices":[{"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n');
+          };
+        """)
+        self.context.add_init_script(script=f"window.testMarkdown = {json.dumps(markdown)};")
+        self.open_app(tab="fire")
+        page.get_by_role("button", name="打开 AI 对话").click()
+        expect(page.get_by_role("heading", name="AI 对话", exact=True)).to_be_visible()
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
+        message = page.get_by_role("textbox", name="输入消息")
+        message.fill("第一段对话")
+        page.get_by_role("button", name="发送消息").click()
+        expect(page.get_by_role("heading", name="一步实践")).to_be_visible()
+        expect(page.get_by_role("cell", name="打开笔记")).to_be_visible()
+        expect(page.locator(".chat-markdown strong")).to_have_text("最小动作")
+        first_url = page.url
+
+        message.fill("展开说说")
+        message.press("Control+Enter")
+        expect(page.get_by_role("button", name="存为念头")).to_have_count(2)
+        followup = page.evaluate("chatRequests[1].messages.slice(1)")
+        self.assertEqual([item["role"] for item in followup], ["user", "assistant", "user"])
+        self.assertEqual([item["content"] for item in followup], ["第一段对话", markdown, "展开说说"])
+        page.get_by_role("button", name="新对话").click()
+        expect(message).to_have_value("")
+        expect(page.get_by_role("heading", name="一步实践")).to_have_count(0)
+        page.get_by_role("button", name="对话记录").click()
+        page.get_by_role("button", name="第一段对话").click()
+        expect(page).to_have_url(first_url)
+        expect(page.get_by_role("button", name="存为念头")).to_have_count(2)
+        page.get_by_role("button", name="返回", exact=True).click()
+        expect(page).to_have_url(self.base + "#/fire")
+
+        card = page.locator("#fire-method-if-then")
+        title = card.get_by_role("heading").inner_text()
+        actions = card.locator(".fire-card-top button")
+        expect(actions.nth(1)).to_have_accessible_name(f"删除「{title[:20]}」")
+        expect(actions.nth(2)).to_have_accessible_name(f"AI 解读「{title[:20]}」")
+        actions.nth(2).click()
+        expect(page.get_by_role("heading", name="一步实践")).to_be_visible()
+        request = page.evaluate("chatRequests[2]")
+        self.assertEqual(request["thinking"]["type"], "enabled")
+        source = request["messages"][1]["content"]
+        self.assertIn(title, source)
+        self.assertIn("选一个会自然遇到的触发条件。", source)
+        self.assertIn("Gollwitzer", source)
+        self.assertNotIn("其他念头", source)
+        self.assertNotIn("第一段对话", source)
+        page.locator(".chat-source summary").click()
+        expect(page.locator(".chat-source p")).to_be_visible()
+        page.get_by_role("button", name="存为念头").click()
+        expect(page.get_by_role("button", name="查看念头")).to_be_visible()
+        expect(page.get_by_text("已存为念头", exact=True)).to_be_visible()
+        fire_url = page.url
+        page.reload()
+        expect(page).to_have_url(fire_url)
+        expect(page.get_by_role("heading", name="一步实践")).to_be_visible()
+        page.get_by_role("button", name="查看念头").click()
+        expect(page.get_by_role("textbox", name="念头正文")).to_have_value(markdown)
+        self.assertEqual([entry["text"] for entry in page.evaluate(READ_DB, "data")["ideas"]], [markdown, "其他念头不应进入对话"])
+
+    def test_fire_chat_without_key_waits_for_setup_and_composer_fits_keyboard(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        self.open_app(tab="fire")
+        page.locator(".quote-hero").get_by_role("button", name="AI 解读", exact=False).first.click()
+        expect(page.get_by_text("请深度解读这张火种卡。")).to_be_visible()
+        expect(page.get_by_role("button", name="发送消息")).to_be_disabled()
+        page.get_by_role("button", name="配置 API Key").click()
+        settings = page.get_by_role("dialog", name="设置", exact=True)
+        expect(settings.get_by_role("heading", name="DeepSeek", exact=True)).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(settings).not_to_be_visible()
+        page.evaluate("""() => {
+          Object.defineProperty(visualViewport, 'height', { configurable: true, value: 500 });
+          visualViewport.dispatchEvent(new Event('resize'));
+        }""")
+        form = page.locator(".chat-form").bounding_box()
+        self.assertLessEqual(form["y"] + form["height"], 500)
+        page.get_by_role("button", name="删除当前对话").click()
+        page.get_by_role("button", name="删除对话", exact=True).click()
+        expect(page).to_have_url(self.base + "#/ai")
+        page.get_by_role("button", name="对话记录").click()
+        expect(page.get_by_text("暂无对话")).to_be_visible()
+
     def test_nested_settings_close_preserves_parent_and_focus(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.emulate_media(reduced_motion="reduce", color_scheme="dark")

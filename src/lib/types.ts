@@ -83,6 +83,23 @@ export interface FireQuoteCard {
 
 export type FireCard = FireMethodCard | FireQuoteCard
 
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface FireChatSource {
+  title: string
+  content: string
+}
+
+export interface ChatConversation {
+  id: string
+  source?: FireChatSource
+  messages: ChatMessage[]
+}
+
 export type TrashKind = 'idea' | 'goal' | 'task'
 export type TrashTarget =
   | { kind: 'idea'; id: string }
@@ -114,6 +131,7 @@ export interface AppData {
   fireCards: FireCard[]
   /** 被移走的内置火种卡 id，可按「全部放回」还原。 */
   fireHidden: string[]
+  chats: ChatConversation[]
   prefs: Preferences
 }
 
@@ -128,6 +146,9 @@ export type AppAction =
   | { type: 'idea/update'; id: string; patch: Partial<Pick<Idea, 'text' | 'tags'>> }
   | { type: 'idea/togglePin'; id: string }
   | { type: 'idea/undoAdd'; idea: Idea }
+  | { type: 'chat/add'; chat: ChatConversation }
+  | { type: 'chat/append'; id: string; after: string; message: ChatMessage }
+  | { type: 'chat/remove'; id: string }
   | { type: 'goal/add'; goal: Goal }
   | { type: 'goal/update'; id: string; patch: Partial<Pick<Goal, 'title' | 'why' | 'domain' | 'dueDate'>> }
   | { type: 'goal/reorder'; id: string; beforeId: string | null }

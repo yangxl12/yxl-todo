@@ -13,7 +13,7 @@ import { cx } from '../../lib/utils'
 
 const IMPORT_GROUPS = {
   ideas: '念头', goals: '目标', tasks: '步骤', favorites: '收藏', trash: '最近删除',
-  fireCards: '火种卡', fireHidden: '火种移走记录', preferences: '偏好设置',
+  fireCards: '火种卡', fireHidden: '火种移走记录', chats: 'AI 对话', preferences: '偏好设置',
 }
 
 type Notice = { tone: 'ok' | 'error'; text: string } | null
@@ -151,10 +151,11 @@ export function DataSettings({ open }: { open: boolean }) {
             <p className="import-counts">
               {pendingImport.data.ideas.length} 则念头 · {pendingImport.data.goals.length} 个目标 ·{' '}
               {goalTaskCounts(pendingImport.data.goals).total} 个步骤 · {pendingImport.data.favorites.length} 条收藏 ·{' '}
-              {pendingImport.data.fireCards.length} 张自添火种 · {pendingImport.data.trash.length} 条最近删除
+              {pendingImport.data.fireCards.length} 张自添火种 · {pendingImport.data.chats.length} 段 AI 对话 ·{' '}
+              {pendingImport.data.trash.length} 条最近删除
             </p>
             <p className="import-warning">
-              导入会替换当前的念头、目标、收藏、火种、最近删除和偏好设置。本机 API Key 会保留。
+              导入会替换当前的念头、目标、收藏、火种、AI 对话、最近删除和偏好设置。本机 API Key 会保留。
             </p>
             {Object.entries(pendingImport.changes).map(([group, counts]) => (
               <p className="import-warning" key={group}>
@@ -218,7 +219,7 @@ export function DataSettings({ open }: { open: boolean }) {
         confirmLabel="清空全部数据"
         description={
           <div className="delete-preview">
-            <p>所有念头、目标和任务都会从这台设备移除。</p>
+            <p>念头、目标、任务、火种和 AI 对话都会从这台设备移除。</p>
             <small>
               本机的 DeepSeek API Key 也会一并清除。这个操作无法撤回，建议先导出备份。
             </small>

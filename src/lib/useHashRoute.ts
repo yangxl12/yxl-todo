@@ -22,12 +22,13 @@ export interface ItemLocation {
 }
 
 interface Route {
-  tab: TabKey
+  tab: TabKey | 'ai'
   /** A thought has its own page under `#/ideas/<id>`. */
   ideaId: string | null
   /** A thought that does not exist yet is written there under `#/ideas/new`. */
   composing: boolean
   item?: ItemLocation
+  chatId?: string
 }
 
 function decodeSegment(segment: string) {
@@ -41,6 +42,7 @@ function decodeSegment(segment: string) {
 function readRoute(): Route {
   const path = window.location.hash.replace(/^#\/?/, '').split('?')[0]
   const [tab, second, third] = path.split('/')
+  if (tab === 'ai') return { tab, ideaId: null, composing: false, chatId: second ? decodeSegment(second) : undefined }
   if (tab === 'goals' || tab === 'fire') return {
     tab, ideaId: null, composing: false,
     item: second ? { id: decodeSegment(second), taskId: tab === 'goals' && third ? decodeSegment(third) : undefined } : undefined,
@@ -54,7 +56,7 @@ function readRoute(): Route {
 
 export function useHashRoute() {
   const [route, setRoute] = useState<Route>(readRoute)
-  const { tab, ideaId, composing, item } = route
+  const { tab, ideaId, composing, item, chatId } = route
 
   useEffect(() => {
     if (!window.location.hash) {
@@ -72,7 +74,7 @@ export function useHashRoute() {
 
   useEffect(() => {
     const definition = TABS.find((item) => item.key === tab)
-    document.title = composing ? '拾焰 · 新念头' : definition?.title ?? '拾焰'
+    document.title = tab === 'ai' ? '拾焰 · AI 对话' : composing ? '拾焰 · 新念头' : definition?.title ?? '拾焰'
   }, [tab, composing])
 
   // Swapping the current history entry keeps the stack free of pages the
@@ -126,5 +128,18 @@ export function useHashRoute() {
   // cold link still falls back to the list rather than leaving the app.
   const closeIdea = useCallback(() => replaceHash('/ideas'), [replaceHash])
 
-  return { tab, ideaId, composing, item, navigate, openIdea, openItem, openComposer, closeIdea }
+  const openChat = useCallback((id?: string) => {
+    const hash = id ? `#/ai/${encodeURIComponent(id)}` : '#/ai'
+    if (window.location.hash === hash) return
+    if (readRoute().tab === 'ai') window.history.replaceState(window.history.state, '', hash)
+    else window.history.pushState({ enteredChat: true }, '', hash)
+    setRoute(readRoute())
+  }, [])
+
+  const closeChat = useCallback(() => {
+    if (window.history.state?.enteredChat) window.history.back()
+    else replaceHash('/ideas')
+  }, [replaceHash])
+
+  return { tab, ideaId, composing, item, chatId, navigate, openIdea, openItem, openComposer, closeIdea, openChat, closeChat }
 }

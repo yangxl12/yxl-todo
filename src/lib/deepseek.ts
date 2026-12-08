@@ -1,5 +1,6 @@
 import { POLISH_MODEL } from './models'
 import { makePolishPrompt, type PolishMode, type PolishStyle } from './polishPrompts'
+import type { ChatMessage } from './types'
 
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com'
 const POLISH_TIMEOUT_MS = 150_000
@@ -23,10 +24,9 @@ interface ChatResult {
   finishReason: string | null
 }
 
-export interface ChatOptions {
+type ChatOptions = {
   apiKey: string
   system: string
-  user: string
   thinking: boolean
   temperature?: number
   maxTokens?: number
@@ -36,7 +36,10 @@ export interface ChatOptions {
   onContent?: (full: string) => void
   onReasoning?: (full: string) => void
   onUsage?: (usage: TokenUsage) => void
-}
+} & (
+  | { user: string; messages?: never }
+  | { user?: never; messages: Array<Pick<ChatMessage, 'role' | 'content'>> }
+)
 
 export interface PolishOptions {
   apiKey: string
@@ -127,7 +130,7 @@ function trackRequest(signal: AbortSignal | undefined, idleMs: number, timeout: 
 }
 
 export async function chatText(options: ChatOptions): Promise<ChatResult> {
-  const { apiKey, system, user, thinking, temperature = 0.35, json, signal, onContent, onReasoning, onUsage } = options
+  const { apiKey, system, user, messages, thinking, temperature = 0.35, json, signal, onContent, onReasoning, onUsage } = options
   const key = apiKey.trim()
   if (!key) throw new DeepSeekError('auth', '还没有填入 DeepSeek API Key。')
 
@@ -136,8 +139,9 @@ export async function chatText(options: ChatOptions): Promise<ChatResult> {
     thinking ? '等候 DeepSeek 超时。可以关闭深思再试。' : '等候 DeepSeek 超时，请再试一次。',
   )
   const request = trackRequest(signal, thinking ? THINKING_IDLE_TIMEOUT_MS : IDLE_TIMEOUT_MS, timeout)
+  const latestLength = (user ?? messages?.at(-1)?.content ?? '').length
   const maxTokens = options.maxTokens ??
-    Math.min(65_536, Math.max(1024, Math.ceil(user.length * 1.5)) + (thinking ? 4096 : 0))
+    Math.min(65_536, Math.max(1024, Math.ceil(latestLength * 1.5)) + (thinking ? 4096 : 0))
   let content = ''
   let reasoning = ''
   let usage: TokenUsage | null = null
@@ -208,7 +212,7 @@ export async function chatText(options: ChatOptions): Promise<ChatResult> {
         model: POLISH_MODEL.id,
         messages: [
           { role: 'system', content: system },
-          { role: 'user', content: user },
+          ...(messages ?? [{ role: 'user', content: user }]),
         ],
         thinking: { type: thinking ? 'enabled' : 'disabled' },
         ...(thinking ? { reasoning_effort: 'low' } : { temperature }),

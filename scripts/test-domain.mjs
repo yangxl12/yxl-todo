@@ -25,6 +25,28 @@ const goal = (id, tasks = [task('step')]) => ({
   id, title: '方向', why: '', domain: 'life', dueDate: '2026-11-28', createdAt: 1, updatedAt: 1, tasks,
 })
 
+test('聊天历史随备份往返，已删除或已更新的对话不会接收旧回复', () => {
+  const data = createEmptyData()
+  data.prefs.apiKey = 'local-only'
+  const chat = {
+    id: 'chat',
+    source: { title: '专注', content: '本次要解读的火种内容' },
+    messages: [{ id: 'question', role: 'user', content: '怎么实践？' }],
+  }
+  const next = reduceData(data, { type: 'chat/add', chat }, 1)
+  const append = {
+    type: 'chat/append', id: chat.id, after: 'question',
+    message: { id: 'reply', role: 'assistant', content: '## 第一步\n\n试一个小动作。' },
+  }
+  const answered = reduceData(next, append, 2)
+  assert.equal(reduceData(answered, append, 3), answered)
+  const restored = parseBackup(JSON.stringify(createBackup(answered))).data
+  assert.deepEqual(restored.chats, [{ ...chat, messages: [...chat.messages, append.message] }])
+  assert.equal(restored.prefs.apiKey, '')
+  const cleared = reduceData(answered, { type: 'chat/remove', id: chat.id }, 4)
+  assert.equal(reduceData(cleared, append, 5), cleared)
+})
+
 test('今日一焰轮遍火种，同时把方法分散在燃句之间', () => {
   const rotation = FIRE_ITEMS.map((_, day) => FIRE_ITEMS[getDailyFireIndex(day - 1)])
   assert.equal(new Set(rotation.map((item) => item.id)).size, FIRE_ITEMS.length)

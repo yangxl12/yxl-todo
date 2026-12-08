@@ -99,7 +99,7 @@ export function AiSettings({ open }: { open: boolean }) {
         <span className="settings-icon">
           <Icon name="spark" size={17} />
         </span>
-        <h3 id="settings-ai-title">AI 润色</h3>
+        <h3 id="settings-ai-title">DeepSeek</h3>
         <span className={hasKey ? 'settings-status is-connected' : 'settings-status'}>
           <span className="status-dot" />
           {hasKey ? '已接入' : '未接入'}
@@ -107,7 +107,7 @@ export function AiSettings({ open }: { open: boolean }) {
       </div>
 
       <p className="settings-description">
-        润色使用 {POLISH_MODEL.name}。只有你主动润色的那段文字会发送给 DeepSeek。
+        对话、润色和火种解读使用 {POLISH_MODEL.name}。发起请求时，相关内容会发送给 DeepSeek。
       </p>
 
       {editingKey ? (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Brand } from './components/Brand'
 import { IconButton } from './components/Button'
 import { Icon } from './components/Icon'
@@ -9,6 +9,7 @@ import { useApp } from './lib/store'
 import { takeUpdateReturn, UpdateProvider, useAppUpdate } from './lib/appUpdate'
 import { useHashRoute } from './lib/useHashRoute'
 import { useTheme } from './lib/useTheme'
+import type { FireChatSource } from './lib/types'
 import { CalendarDayProvider, useCalendarDay } from './lib/calendarDay'
 import { formatFullDate, toDateKey } from './lib/date'
 import { InstallProvider } from './lib/useInstallPrompt'
@@ -17,9 +18,12 @@ import { IdeaDetailView } from './features/ideas/IdeaDetailView'
 import { IdeasView } from './features/ideas/IdeasView'
 import { GoalsView } from './features/goals/GoalsView'
 import { FireView } from './features/fire/FireView'
+import { useChat } from './features/chat/useChat'
 import { SettingsSheet } from './features/settings/SettingsSheet'
 import { SearchDialog } from './features/search/SearchDialog'
 import type { SearchTarget } from './features/search/searchIndex'
+
+const ChatView = lazy(() => import('./features/chat/ChatView'))
 
 /**
  * A page swap lands on its line before the first frame. The stylesheet scrolls
@@ -45,7 +49,7 @@ function BootScreen() {
 function AppContent() {
   const { data, dispatch, ready, problem, flushSave } = useApp()
   const today = useCalendarDay()
-  const { tab, ideaId, composing, item, navigate, openIdea, openItem, openComposer, closeIdea } = useHashRoute()
+  const { tab, ideaId, composing, item, chatId, navigate, openIdea, openItem, openComposer, closeIdea, openChat, closeChat } = useHashRoute()
   const resolvedDark = useTheme(data.prefs.theme, ready)
   // 刚从「检查更新」换过来，就把设置接着摊开，让人看见版本确实动了。
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
@@ -99,7 +103,16 @@ function AppContent() {
   }, [onThoughtPage, ideaId, composing, tab])
 
   const [dataEpoch, setDataEpoch] = useState(0)
-  const { dismissToast } = useToast()
+  const { dismissToast, showToast } = useToast()
+  const chat = useChat()
+  const startChat = chat.start
+  const openFireChat = useCallback((source: FireChatSource) => {
+    const id = startChat('请深度解读这张火种卡。', source)
+    if (id) openChat(id)
+    else showToast('对话未能创建，请重试。', { tone: 'error' })
+  }, [openChat, showToast, startChat])
+  const showSettings = () => setSettingsOpen(true)
+  const onChatPage = tab === 'ai'
   useEffect(() => {
     const reset = () => {
       dismissToast()
@@ -163,11 +176,16 @@ function AppContent() {
       </a>
 
       <div className="app-frame">
-        <SideRail active={tab} onNavigate={navigate} />
-        <div className="app-column">
+        <SideRail active={onChatPage ? undefined : tab} onNavigate={navigate} />
+        <div className={cx('app-column', onChatPage && 'app-column-chat')}>
           <header className="topbar">
             <div className="topbar-left">
-              {onThoughtPage ? (
+              {onChatPage ? (
+                <button type="button" className="topbar-back" onClick={closeChat}>
+                  <Icon name="arrowLeft" size={16} />
+                  <span>返回</span>
+                </button>
+              ) : onThoughtPage ? (
                 <button type="button" className="topbar-back" onClick={backToIdeas}>
                   <Icon name="arrowLeft" size={16} />
                   <span>念头</span>
@@ -203,14 +221,24 @@ function AppContent() {
               <IconButton
                 label="打开设置"
                 icon="settings"
-                onClick={() => setSettingsOpen(true)}
+                onClick={showSettings}
+              />
+              <IconButton
+                label="打开 AI 对话"
+                icon="ai"
+                aria-current={onChatPage ? 'page' : undefined}
+                onClick={() => {
+                  if (onChatPage) return
+                  if (onThoughtPage) void flushSave()
+                  openChat()
+                }}
               />
             </div>
           </header>
 
           <StorageNotice />
 
-          <main className={cx('main-content', onThoughtPage && 'main-content-detail')} id="main-content" tabIndex={-1}>
+          <main className={cx('main-content', (onThoughtPage || onChatPage) && 'main-content-detail')} id="main-content" tabIndex={-1}>
             <div
               className={cx('page-container', `page-${tab}`, onThoughtPage && 'page-idea-detail')}
               key={ideaId ? `idea-${ideaId}` : composing ? 'idea-new' : `${tab}-${dataEpoch}`}
@@ -221,13 +249,18 @@ function AppContent() {
                   : <IdeasView filterToolbar={filterToolbar} onOpenIdea={openFromList} onCompose={composeFromList} />
               ) : null}
               {tab === 'goals' ? <GoalsView filterToolbar={filterToolbar} item={item} /> : null}
-              {tab === 'fire' ? <FireView filterToolbar={filterToolbar} item={item} /> : null}
+              {tab === 'fire' ? <FireView filterToolbar={filterToolbar} item={item} onChat={openFireChat} /> : null}
+              {onChatPage ? (
+                <Suspense fallback={null}>
+                  <ChatView id={chatId} session={chat} onSelect={openChat} onOpenIdea={openIdea} onSettings={showSettings} />
+                </Suspense>
+              ) : null}
             </div>
           </main>
         </div>
       </div>
 
-      {onThoughtPage ? null : <BottomNav active={tab} onNavigate={navigate} />}
+      {onThoughtPage || onChatPage ? null : <BottomNav active={tab} onNavigate={navigate} />}
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} onFinish={finishSearch} />
     </>
