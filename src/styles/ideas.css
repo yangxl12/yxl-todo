@@ -168,14 +168,13 @@
   margin-left: auto;
 }
 
-.idea-card-trash {
+.idea-card-action {
   position: relative;
   z-index: 2;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-right: -6px;
   border-radius: 50%;
   color: var(--ink-ghost);
   opacity: 0.55;
@@ -183,8 +182,8 @@
     opacity var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
 }
 
-.idea-card:hover .idea-card-trash,
-.idea-card-trash:focus-visible {
+.idea-card:hover .idea-card-action,
+.idea-card-action:focus-visible {
   opacity: 1;
 }
 
@@ -193,13 +192,18 @@
   background: var(--danger-soft);
 }
 
-.idea-card-trash:active {
+.idea-card-copy:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.idea-card-action:active {
   transform: scale(0.9);
 }
 
 /*
  * The whole card opens the thought: this button stretches its hit area over
- * the card. Only the trash sits above it, so both stay separate targets.
+ * the card. The delete and copy buttons sit above it as separate targets.
  */
 .idea-card-open {
   display: inline-flex;

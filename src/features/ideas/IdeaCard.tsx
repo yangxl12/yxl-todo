@@ -10,6 +10,7 @@ interface IdeaCardProps {
   isNew: boolean
   onOpen: (ideaId: string) => void
   onDelete: (idea: Idea) => void
+  onCopy: (text: string) => void
 }
 
 export const IdeaCard = memo(function IdeaCard({
@@ -17,6 +18,7 @@ export const IdeaCard = memo(function IdeaCard({
   isNew,
   onOpen,
   onDelete,
+  onCopy,
 }: IdeaCardProps) {
   const edited = idea.updatedAt - idea.createdAt > 60_000
 
@@ -48,12 +50,21 @@ export const IdeaCard = memo(function IdeaCard({
           </div>
           <button
             type="button"
-            className="idea-card-trash"
+            className="idea-card-action idea-card-trash"
             aria-label={`删除念头：${idea.text.slice(0, 30)}`}
             title="删除这则念头"
             onClick={() => onDelete(idea)}
           >
             <Icon name="trash" size={17} />
+          </button>
+          <button
+            type="button"
+            className="idea-card-action idea-card-copy"
+            aria-label={`复制念头：${idea.text.slice(0, 30)}`}
+            title="复制这则念头"
+            onClick={() => onCopy(idea.text)}
+          >
+            <Icon name="copy" size={17} />
           </button>
           <button
             type="button"

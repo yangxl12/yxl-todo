@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { PageFilter } from '../../components/PageFilter'
 import { useToast } from '../../components/Toast'
+import { writeClipboard } from '../../lib/clipboard'
 import { IDEA_SORTS } from '../../lib/domains'
 import { useApp } from '../../lib/store'
 import { collectTags } from '../../lib/tags'
@@ -77,6 +78,13 @@ export function IdeasView({ filterToolbar, onOpenIdea, onCompose }: IdeasViewPro
     const error = await moveToTrash({ kind: 'idea', id: idea.id })
     if (error) showToast(error, { tone: 'error' })
   }, [moveToTrash, showToast])
+  const copyCard = useCallback(async (text: string) => {
+    if (await writeClipboard(text)) {
+      showToast('已复制念头', { duration: 2000 })
+    } else {
+      showToast('复制没有成功，可以打开念头手动复制。', { tone: 'error' })
+    }
+  }, [showToast])
 
   return (
     <div className="ideas-view">
@@ -124,6 +132,7 @@ export function IdeasView({ filterToolbar, onOpenIdea, onCompose }: IdeasViewPro
                   isNew={idea.id === lastAddedId}
                   onOpen={onOpenIdea}
                   onDelete={deleteCard}
+                  onCopy={copyCard}
                 />
               ))}
             </div>

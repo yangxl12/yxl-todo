@@ -156,6 +156,26 @@ class BrowserTest(unittest.TestCase):
         self.page.locator('input[type="file"]').set_input_files(
             {"name": "backup.json", "mimeType": "application/json", "buffer": payload})
 
+    def test_idea_card_copies_full_text_without_opening(self):
+        self.page.set_viewport_size({"width": 320, "height": 680})
+        self.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        text = "\n".join(f"第 {line} 行念头" for line in range(1, 9))
+        note = idea(text)
+        note["tags"] = ["示例标签"]
+        self.seed(library(note, idea("另一则念头", "other")))
+        self.open_app()
+
+        card = self.page.locator(".idea-card").filter(has_text="第 1 行念头")
+        copy = card.locator(".idea-card-trash + .idea-card-copy")
+        expect(copy).to_have_accessible_name("复制念头：" + text[:30])
+        copy.click()
+
+        expect(self.page.get_by_role("status").get_by_text("已复制念头")).to_be_visible()
+        clipboard_text = self.page.evaluate("navigator.clipboard.readText()")
+        self.assertEqual(clipboard_text.replace("\r\n", "\n"), text)
+        expect(self.page.locator(".idea-card")).to_have_count(2)
+        expect(self.page.get_by_role("textbox", name="念头正文")).to_have_count(0)
+
     def test_boot_read_failure_leaves_legacy_data_untouched(self):
         text = "火" * 50001
         initial = library(idea(text))
