@@ -771,6 +771,9 @@ class BrowserTest(unittest.TestCase):
         expect(message).to_have_value("")
         expect(page.get_by_role("heading", name="一步实践")).to_have_count(0)
         page.get_by_role("button", name="对话记录").click()
+        expect(page.get_by_role("heading", name="对话记录", exact=True)).to_be_visible()
+        expect(message).not_to_be_visible()
+        expect(page.get_by_role("button", name="新对话")).not_to_be_visible()
         page.get_by_role("button", name="第一段对话").click()
         expect(page).to_have_url(first_url)
         expect(page.get_by_role("button", name="存为念头")).to_have_count(2)
@@ -805,6 +808,51 @@ class BrowserTest(unittest.TestCase):
         expect(page.get_by_role("textbox", name="念头正文")).to_have_value(markdown)
         self.assertEqual([entry["text"] for entry in page.evaluate(READ_DB, "data")["ideas"]], [markdown, "其他念头不应进入对话"])
 
+    def test_chat_scroll_keeps_composer_at_bottom_and_history_on_its_own_page(self):
+        page = self.page
+        data = library(key="mock-key")
+        data["chats"] = [
+            dict(id=f"chat-{index}", messages=[
+                dict(id=f"question-{index}", role="user", content=f"对话 {index}"),
+                dict(id=f"answer-{index}", role="assistant", content="\n\n".join(f"回复第 {line} 段" for line in range(70))),
+            ])
+            for index in range(30)
+        ]
+        self.seed(data)
+        for width, height in ((390, 844), (1280, 800)):
+            with self.subTest(width=width):
+                page.set_viewport_size({"width": width, "height": height})
+                self.open_app(tab="ai/chat-0")
+                scroll = page.locator(".chat-scroll")
+                form = page.locator(".chat-form")
+                message = page.get_by_role("textbox", name="输入消息")
+                expect(message).to_be_in_viewport()
+                box = form.bounding_box()
+                bottom = box["y"] + box["height"]
+                self.assertAlmostEqual(bottom, height - 10, delta=2)
+                expect(page.get_by_text("回复第 69 段", exact=True)).to_be_in_viewport()
+                scroll.hover()
+                page.mouse.wheel(0, -10_000)
+                expect(page.get_by_text("回复第 0 段", exact=True)).to_be_in_viewport()
+                page.mouse.wheel(0, 10_000)
+                expect(page.get_by_text("回复第 69 段", exact=True)).to_be_in_viewport()
+                box = form.bounding_box()
+                self.assertAlmostEqual(box["y"] + box["height"], bottom, delta=2)
+                self.assertEqual(page.evaluate("window.scrollY"), 0)
+
+                message.fill("保留未发送的输入")
+                page.get_by_role("button", name="对话记录").click()
+                expect(page.get_by_role("heading", name="对话记录", exact=True)).to_be_visible()
+                expect(page.get_by_role("region", name="当前对话")).to_have_count(0)
+                expect(message).not_to_be_visible()
+                expect(page.get_by_role("button", name="对话 29", exact=True)).not_to_be_in_viewport()
+                page.get_by_role("button", name="对话 0", exact=True).hover()
+                page.mouse.wheel(0, 10_000)
+                expect(page.get_by_role("button", name="对话 29", exact=True)).to_be_in_viewport()
+                page.go_back()
+                expect(page).to_have_url(self.base + "#/ai/chat-0")
+                expect(message).to_have_value("保留未发送的输入")
+
     def test_fire_chat_without_key_waits_for_setup_and_composer_fits_keyboard(self):
         page = self.page
         page.set_viewport_size({"width": 390, "height": 844})
@@ -822,12 +870,21 @@ class BrowserTest(unittest.TestCase):
           visualViewport.dispatchEvent(new Event('resize'));
         }""")
         form = page.locator(".chat-form").bounding_box()
-        self.assertLessEqual(form["y"] + form["height"], 500)
+        self.assertAlmostEqual(form["y"] + form["height"], 490, delta=2)
+        page.evaluate("""() => {
+          Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 42 });
+          visualViewport.dispatchEvent(new Event('scroll'));
+        }""")
+        form = page.locator(".chat-form").bounding_box()
+        self.assertAlmostEqual(form["y"] + form["height"], 532, delta=2)
         page.get_by_role("button", name="删除当前对话").click()
         page.get_by_role("button", name="删除对话", exact=True).click()
         expect(page).to_have_url(self.base + "#/ai")
         page.get_by_role("button", name="对话记录").click()
         expect(page.get_by_text("暂无对话")).to_be_visible()
+        page.get_by_role("button", name="返回", exact=True).click()
+        expect(page).to_have_url(self.base + "#/ai")
+        expect(page.get_by_role("textbox", name="输入消息")).to_be_visible()
 
     def test_nested_settings_close_preserves_parent_and_focus(self):
         self.page.set_viewport_size({"width": 390, "height": 844})

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { scrollToTop } from './utils'
 
 export type TabKey = 'ideas' | 'goals' | 'fire'
@@ -15,6 +15,7 @@ export const TABS: Array<{
 
 /** `#/ideas/new` writes a thought on the same page a saved one opens. */
 const COMPOSER_PATH = 'new'
+const CHAT_HISTORY_QUERY = '?view=history'
 
 export interface ItemLocation {
   id: string
@@ -29,6 +30,11 @@ interface Route {
   composing: boolean
   item?: ItemLocation
   chatId?: string
+  chatHistory?: boolean
+}
+
+function chatHash(id?: string) {
+  return id ? `#/ai/${encodeURIComponent(id)}` : '#/ai'
 }
 
 function decodeSegment(segment: string) {
@@ -40,9 +46,13 @@ function decodeSegment(segment: string) {
 }
 
 function readRoute(): Route {
-  const path = window.location.hash.replace(/^#\/?/, '').split('?')[0]
+  const [path, query] = window.location.hash.replace(/^#\/?/, '').split('?')
   const [tab, second, third] = path.split('/')
-  if (tab === 'ai') return { tab, ideaId: null, composing: false, chatId: second ? decodeSegment(second) : undefined }
+  if (tab === 'ai') return {
+    tab, ideaId: null, composing: false,
+    chatId: second ? decodeSegment(second) : undefined,
+    chatHistory: new URLSearchParams(query).get('view') === 'history',
+  }
   if (tab === 'goals' || tab === 'fire') return {
     tab, ideaId: null, composing: false,
     item: second ? { id: decodeSegment(second), taskId: tab === 'goals' && third ? decodeSegment(third) : undefined } : undefined,
@@ -56,7 +66,8 @@ function readRoute(): Route {
 
 export function useHashRoute() {
   const [route, setRoute] = useState<Route>(readRoute)
-  const { tab, ideaId, composing, item, chatId } = route
+  const { tab, ideaId, composing, item, chatId, chatHistory } = route
+  const selectedChatHash = useRef<string | null>(null)
 
   useEffect(() => {
     if (!window.location.hash) {
@@ -67,15 +78,23 @@ export function useHashRoute() {
     // The app restores the stream's own scroll position when a thought page
     // closes; the browser's late restore would land on top of it and win.
     if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
-    const onChange = () => setRoute(readRoute())
+    const onChange = () => {
+      if (selectedChatHash.current) {
+        window.history.replaceState(window.history.state, '', selectedChatHash.current)
+        selectedChatHash.current = null
+      }
+      setRoute(readRoute())
+    }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
 
   useEffect(() => {
     const definition = TABS.find((item) => item.key === tab)
-    document.title = tab === 'ai' ? '拾焰 · AI 对话' : composing ? '拾焰 · 新念头' : definition?.title ?? '拾焰'
-  }, [tab, composing])
+    document.title = tab === 'ai'
+      ? `拾焰 · ${chatHistory ? '对话记录' : 'AI 对话'}`
+      : composing ? '拾焰 · 新念头' : definition?.title ?? '拾焰'
+  }, [tab, composing, chatHistory])
 
   // Swapping the current history entry keeps the stack free of pages the
   // reader has already closed; a plain hash assignment would push a new one.
@@ -129,17 +148,42 @@ export function useHashRoute() {
   const closeIdea = useCallback(() => replaceHash('/ideas'), [replaceHash])
 
   const openChat = useCallback((id?: string) => {
-    const hash = id ? `#/ai/${encodeURIComponent(id)}` : '#/ai'
+    const hash = chatHash(id)
     if (window.location.hash === hash) return
-    if (readRoute().tab === 'ai') window.history.replaceState(window.history.state, '', hash)
+    const current = readRoute()
+    if (current.chatHistory && window.history.state?.enteredChatHistory) {
+      if (selectedChatHash.current) return
+      // Replace the original chat entry after leaving the list so 返回 still exits AI.
+      selectedChatHash.current = hash
+      window.history.back()
+      return
+    }
+    if (current.tab === 'ai') window.history.replaceState(window.history.state, '', hash)
     else window.history.pushState({ enteredChat: true }, '', hash)
     setRoute(readRoute())
   }, [])
 
-  const closeChat = useCallback(() => {
-    if (window.history.state?.enteredChat) window.history.back()
-    else replaceHash('/ideas')
-  }, [replaceHash])
+  const openChatHistory = useCallback(() => {
+    const current = readRoute()
+    if (current.chatHistory) return
+    window.history.pushState({ enteredChatHistory: true }, '', `${chatHash(current.chatId)}${CHAT_HISTORY_QUERY}`)
+    setRoute(readRoute())
+  }, [])
 
-  return { tab, ideaId, composing, item, chatId, navigate, openIdea, openItem, openComposer, closeIdea, openChat, closeChat }
+  const closeChat = useCallback(() => {
+    const current = readRoute()
+    if (current.chatHistory) {
+      if (window.history.state?.enteredChatHistory) {
+        if (!selectedChatHash.current) window.history.back()
+      } else {
+        openChat(current.chatId)
+      }
+    } else if (window.history.state?.enteredChat) window.history.back()
+    else replaceHash('/ideas')
+  }, [openChat, replaceHash])
+
+  return {
+    tab, ideaId, composing, item, chatId, chatHistory,
+    navigate, openIdea, openItem, openComposer, closeIdea, openChat, openChatHistory, closeChat,
+  }
 }

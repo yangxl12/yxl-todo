@@ -49,7 +49,10 @@ function BootScreen() {
 function AppContent() {
   const { data, dispatch, ready, problem, flushSave } = useApp()
   const today = useCalendarDay()
-  const { tab, ideaId, composing, item, chatId, navigate, openIdea, openItem, openComposer, closeIdea, openChat, closeChat } = useHashRoute()
+  const {
+    tab, ideaId, composing, item, chatId, chatHistory,
+    navigate, openIdea, openItem, openComposer, closeIdea, openChat, openChatHistory, closeChat,
+  } = useHashRoute()
   const resolvedDark = useTheme(data.prefs.theme, ready)
   // 刚从「检查更新」换过来，就把设置接着摊开，让人看见版本确实动了。
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
@@ -252,7 +255,15 @@ function AppContent() {
               {tab === 'fire' ? <FireView filterToolbar={filterToolbar} item={item} onChat={openFireChat} /> : null}
               {onChatPage ? (
                 <Suspense fallback={null}>
-                  <ChatView id={chatId} session={chat} onSelect={openChat} onOpenIdea={openIdea} onSettings={showSettings} />
+                  <ChatView
+                    id={chatId}
+                    historyOpen={Boolean(chatHistory)}
+                    session={chat}
+                    onSelect={openChat}
+                    onHistory={openChatHistory}
+                    onOpenIdea={openIdea}
+                    onSettings={showSettings}
+                  />
                 </Suspense>
               ) : null}
             </div>

@@ -1,56 +1,52 @@
-import { useEffect, useRef, useState } from 'react'
+import { Activity, useLayoutEffect, useRef, useState } from 'react'
 import { Button, IconButton } from '../../components/Button'
 import { ConfirmSheet } from '../../components/ConfirmSheet'
 import { useToast } from '../../components/Toast'
 import { useApp } from '../../lib/store'
-import type { ChatConversation } from '../../lib/types'
-import { cx } from '../../lib/utils'
+import { ChatHistory } from './ChatHistory'
 import { ChatThread } from './ChatThread'
 import type { ChatSession } from './useChat'
 
 interface ChatViewProps {
   id?: string
+  historyOpen: boolean
   session: ChatSession
   onSelect: (id?: string) => void
+  onHistory: () => void
   onOpenIdea: (id: string) => void
   onSettings: () => void
 }
 
-function chatTitle(chat: ChatConversation) {
-  return (chat.source?.title ?? chat.messages[0].content).replace(/\s+/g, ' ')
-}
-
 const ideaIdFor = (messageId: string) => `ai-${messageId}`
 
-export default function ChatView({ id, session, onSelect, onOpenIdea, onSettings }: ChatViewProps) {
+export default function ChatView({ id, historyOpen, session, onSelect, onHistory, onOpenIdea, onSettings }: ChatViewProps) {
   const { data, dispatch, getData, flushSave } = useApp()
   const { showToast } = useToast()
-  const [historyOpen, setHistoryOpen] = useState(false)
   const [removeId, setRemoveId] = useState<string>()
   const root = useRef<HTMLDivElement>(null)
   const current = data.chats.find((chat) => chat.id === id)
   const connected = Boolean(data.prefs.apiKey.trim())
   const savedIdeas = new Set(data.ideas.map((idea) => idea.id))
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const column = root.current?.closest<HTMLElement>('.app-column')
     const viewport = window.visualViewport
     if (!column || !viewport) return
     const fit = () => {
-      if (viewport.scale === 1) column.style.setProperty('--chat-viewport', `${Math.round(viewport.height)}px`)
+      if (viewport.scale !== 1) return
+      column.style.setProperty('--chat-viewport', `${viewport.height}px`)
+      column.style.setProperty('--chat-viewport-top', `${viewport.offsetTop}px`)
     }
     fit()
     viewport.addEventListener('resize', fit)
+    viewport.addEventListener('scroll', fit)
     return () => {
       viewport.removeEventListener('resize', fit)
+      viewport.removeEventListener('scroll', fit)
       column.style.removeProperty('--chat-viewport')
+      column.style.removeProperty('--chat-viewport-top')
     }
   }, [])
-
-  const choose = (next?: string) => {
-    setHistoryOpen(false)
-    onSelect(next)
-  }
 
   const send = (text: string) => {
     if (current) {
@@ -58,7 +54,7 @@ export default function ChatView({ id, session, onSelect, onOpenIdea, onSettings
     } else {
       const nextId = session.start(text)
       if (nextId) {
-        choose(nextId)
+        onSelect(nextId)
         return true
       }
     }
@@ -88,43 +84,24 @@ export default function ChatView({ id, session, onSelect, onOpenIdea, onSettings
       showToast('对话未能删除，请重试。', { tone: 'error' })
       return false
     }
-    if (id === removeId) choose()
+    if (id === removeId) onSelect()
     await flushSave()
   }
 
   return (
     <div className="chat-view" ref={root}>
       <header className="chat-header">
-        <h1>AI 对话</h1>
-        <div className="chat-actions">
-          <IconButton
-            className="chat-history-toggle"
-            icon="history"
-            label="对话记录"
-            aria-expanded={historyOpen}
-            aria-controls="chat-history"
-            onClick={() => setHistoryOpen(!historyOpen)}
-          />
-          {current ? <IconButton icon="trash" label="删除当前对话" onClick={() => setRemoveId(current.id)} /> : null}
-          <Button size="small" variant="secondary" icon="plus" onClick={() => choose()}>新对话</Button>
-        </div>
+        <h1>{historyOpen ? '对话记录' : 'AI 对话'}</h1>
+        {!historyOpen ? (
+          <div className="chat-actions">
+            <IconButton icon="history" label="对话记录" onClick={onHistory} />
+            {current ? <IconButton icon="trash" label="删除当前对话" onClick={() => setRemoveId(current.id)} /> : null}
+            <Button size="small" variant="secondary" icon="plus" onClick={() => onSelect()}>新对话</Button>
+          </div>
+        ) : null}
       </header>
-      <div className="chat-layout">
-        <aside id="chat-history" className={cx('chat-history', historyOpen && 'is-open')} aria-label="对话记录">
-          <h2>对话记录</h2>
-          {data.chats.length ? (
-            <ul>
-              {data.chats.map((chat) => (
-                <li key={chat.id}>
-                  <button type="button" aria-current={id === chat.id ? 'true' : undefined} onClick={() => choose(chat.id)}>
-                    {chat.source ? <span className="sr-only">火种解读：</span> : null}
-                    <span>{chatTitle(chat)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : <p>暂无对话</p>}
-        </aside>
+      {historyOpen ? <ChatHistory chats={data.chats} currentId={id} onSelect={onSelect} /> : null}
+      <Activity mode={historyOpen ? 'hidden' : 'visible'}>
         <ChatThread
           key={id ?? 'new'}
           chat={current}
@@ -138,7 +115,7 @@ export default function ChatView({ id, session, onSelect, onOpenIdea, onSettings
           onStop={() => { if (current) session.stop(current.id) }}
           onSettings={onSettings}
         />
-      </div>
+      </Activity>
       <ConfirmSheet
         open={Boolean(removeId)}
         title="删除这段对话？"
