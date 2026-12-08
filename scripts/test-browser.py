@@ -176,6 +176,33 @@ class BrowserTest(unittest.TestCase):
         expect(self.page.locator(".idea-card")).to_have_count(2)
         expect(self.page.get_by_role("textbox", name="念头正文")).to_have_count(0)
 
+    def test_idea_card_actions_and_detail_metadata_stay_compact(self):
+        page = self.page
+        page.emulate_media(reduced_motion="reduce")
+        updated = 1796719440000  # 2026-12-08 16:44 in the test context
+        note = dict(idea("一则已经置顶的念头"), pinned=True, pinnedAt=updated, updatedAt=updated)
+        self.seed(library(note))
+        for width in (320, 1280):
+            with self.subTest(width=width):
+                page.set_viewport_size({"width": width, "height": 680})
+                self.open_app()
+                actions = page.locator(".idea-card-actions")
+                self.assertLess(actions.bounding_box()["height"], 44)
+                actions.get_by_role("button", name="打开念头：", exact=False).click()
+                meta = page.locator(".idea-page-meta")
+                timestamp = meta.locator("time")
+                expect(timestamp).to_have_text("2026-12-08 16:44")
+                expect(meta.locator("time")).to_have_count(1)
+                expect(meta.get_by_role("img", name="已置顶")).to_be_visible()
+                self.assertTrue(meta.evaluate("row => row.scrollWidth <= row.clientWidth"))
+                self.assertTrue(meta.evaluate("""row => {
+                    const center = element => {
+                        const { top, height } = element.getBoundingClientRect();
+                        return top + height / 2;
+                    };
+                    return [...row.children].every(element => Math.abs(center(element) - center(row.firstElementChild)) < 1);
+                }"""))
+
     def test_idea_markdown_renders_while_typing_and_survives_reload(self):
         page = self.page
         self.open_app()
@@ -851,7 +878,13 @@ class BrowserTest(unittest.TestCase):
         self.context.add_init_script(script=f"window.testMarkdown = {json.dumps(markdown)};")
         self.open_app(tab="fire")
         page.get_by_role("button", name="打开 AI 对话").click()
-        expect(page.get_by_role("heading", name="AI 对话", exact=True)).to_be_visible()
+        expect(page.get_by_role("heading", name="AI 对话", exact=True)).to_have_class("sr-only")
+        toolbar = page.get_by_role("banner")
+        expect(toolbar).to_have_css("border-bottom-width", "0px")
+        expect(toolbar.get_by_role("button", name="打开 AI 对话")).to_have_count(0)
+        actions = toolbar.get_by_role("group", name="对话操作")
+        expect(actions.get_by_role("button", name="对话记录")).to_have_text("")
+        expect(actions.get_by_role("button", name="新对话")).to_have_text("")
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
         message = page.get_by_role("textbox", name="输入消息")
         message.fill("第一段对话")
@@ -871,7 +904,8 @@ class BrowserTest(unittest.TestCase):
         expect(message).to_have_value("")
         expect(page.get_by_role("heading", name="一步实践")).to_have_count(0)
         page.get_by_role("button", name="对话记录").click()
-        expect(page.get_by_role("heading", name="对话记录", exact=True)).to_be_visible()
+        expect(page.get_by_role("heading", name="对话记录", exact=True)).to_have_class("sr-only")
+        expect(toolbar.get_by_role("button", name="返回", exact=True)).to_have_text("")
         expect(message).not_to_be_visible()
         expect(page.get_by_role("button", name="新对话")).not_to_be_visible()
         page.get_by_role("button", name="第一段对话").click()
@@ -943,7 +977,7 @@ class BrowserTest(unittest.TestCase):
 
                 message.fill("保留未发送的输入")
                 page.get_by_role("button", name="对话记录").click()
-                expect(page.get_by_role("heading", name="对话记录", exact=True)).to_be_visible()
+                expect(page.get_by_role("region", name="对话记录")).to_be_visible()
                 expect(page.get_by_role("region", name="当前对话")).to_have_count(0)
                 expect(message).not_to_be_visible()
                 expect(page.get_by_role("button", name="对话 29", exact=True)).not_to_be_in_viewport()

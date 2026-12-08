@@ -38,11 +38,8 @@ export function formatNoteTime(ts: number, today = new Date()): string {
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
 }
 
-// The thought page is the one place that has to state the exact moment a
-// thought was last put down, so it keeps the full year, month, day and time.
 export function formatRecordTime(ts: number): string {
-  const date = new Date(ts)
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${formatTime(ts)}`
+  return `${toDateKey(new Date(ts))} ${formatTime(ts)}`
 }
 
 export function formatDueDate(key: string | null, today = new Date()): string {

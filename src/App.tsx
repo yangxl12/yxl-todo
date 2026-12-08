@@ -58,6 +58,7 @@ function AppContent() {
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
   const [searchOpen, setSearchOpen] = useState(false)
   const [filterToolbar, setFilterToolbar] = useState<HTMLDivElement | null>(null)
+  const [chatBackActions, setChatBackActions] = useState<HTMLDivElement | null>(null)
   const searchOrigin = useRef<HTMLElement | null>(null)
   const showSearch = useCallback((origin: Element | null) => {
     searchOrigin.current = origin instanceof HTMLElement && origin !== document.body
@@ -182,12 +183,9 @@ function AppContent() {
         <SideRail active={onChatPage ? undefined : tab} onNavigate={navigate} />
         <div className={cx('app-column', onChatPage && 'app-column-chat')}>
           <header className="topbar">
-            <div className="topbar-left">
+            <div className="topbar-left" ref={onChatPage ? setChatBackActions : undefined}>
               {onChatPage ? (
-                <button type="button" className="topbar-back" onClick={closeChat}>
-                  <Icon name="arrowLeft" size={16} />
-                  <span>返回</span>
-                </button>
+                <IconButton label="返回" icon="arrowLeft" onClick={closeChat} />
               ) : onThoughtPage ? (
                 <button type="button" className="topbar-back" onClick={backToIdeas}>
                   <Icon name="arrowLeft" size={16} />
@@ -226,16 +224,23 @@ function AppContent() {
                 icon="settings"
                 onClick={showSettings}
               />
-              <IconButton
-                label="打开 AI 对话"
-                icon="ai"
-                aria-current={onChatPage ? 'page' : undefined}
-                onClick={() => {
-                  if (onChatPage) return
-                  if (onThoughtPage) void flushSave()
-                  openChat()
-                }}
-              />
+              {onChatPage ? (
+                !chatHistory && (
+                  <div className="topbar-chat-actions" role="group" aria-label="对话操作">
+                    <IconButton label="对话记录" icon="history" onClick={openChatHistory} />
+                    <IconButton label="新对话" icon="plus" onClick={() => openChat()} />
+                  </div>
+                )
+              ) : (
+                <IconButton
+                  label="打开 AI 对话"
+                  icon="ai"
+                  onClick={() => {
+                    if (onThoughtPage) void flushSave()
+                    openChat()
+                  }}
+                />
+              )}
             </div>
           </header>
 
@@ -262,9 +267,9 @@ function AppContent() {
                   <ChatView
                     id={chatId}
                     historyOpen={Boolean(chatHistory)}
+                    backActions={chatBackActions}
                     session={chat}
                     onSelect={openChat}
-                    onHistory={openChatHistory}
                     onOpenIdea={openIdea}
                     onSettings={showSettings}
                   />

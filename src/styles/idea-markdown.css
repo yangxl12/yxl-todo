@@ -98,9 +98,8 @@
 .idea-mode-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: clamp(6px, 2vw, 10px);
   margin-inline-start: auto;
-  white-space: nowrap;
 }
 
 .idea-source-toggle {

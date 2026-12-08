@@ -293,17 +293,14 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
 
         <div className="idea-page-meta">
           {idea ? (
-            <span className="idea-detail-record">
-              <span className="idea-detail-record-label">最后记录</span>
-              <time dateTime={new Date(idea.updatedAt).toISOString()}>
-                {formatRecordTime(idea.updatedAt)}
-              </time>
-            </span>
+            <time className="idea-detail-record" dateTime={new Date(idea.updatedAt).toISOString()}>
+              {formatRecordTime(idea.updatedAt)}
+            </time>
           ) : null}
           {idea?.pinned ? (
-            <span className="idea-detail-pin">
+            <span className="idea-detail-pin" role="img" aria-label="已置顶">
               <Icon name="pin" size={12} filled />
-              已置顶
+              <span aria-hidden="true">已置顶</span>
             </span>
           ) : null}
           <div className="idea-mode-controls">

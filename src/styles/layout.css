@@ -41,15 +41,8 @@
   display: contents;
 }
 
-.topbar-actions .icon-btn {
-  width: 44px;
-  height: 44px;
+.topbar .icon-btn {
   border-radius: var(--radius-control);
-}
-
-.topbar-actions .icon-btn[aria-current='page'] {
-  background: var(--accent-soft);
-  color: var(--accent-text);
 }
 
 @media (max-width: 619px) {
@@ -58,13 +51,13 @@
     margin-inline-end: -8px;
   }
 
-  .topbar-actions .icon-btn {
+  .topbar .icon-btn {
     width: 40px;
   }
 }
 
 @media (max-width: 359px) {
-  .topbar-actions .icon-btn {
+  .topbar .icon-btn {
     width: 36px;
   }
 }

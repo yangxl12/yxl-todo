@@ -143,9 +143,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 4px 10px;
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: 6px;
   border-top: 1px solid var(--line-soft);
 }
 
@@ -172,7 +172,7 @@
   display: grid;
   place-items: center;
   width: 44px;
-  height: 44px;
+  height: 36px;
   border-radius: 50%;
   color: var(--ink-ghost);
   opacity: 0.55;
@@ -210,7 +210,7 @@
   flex: 0 0 auto;
   justify-content: center;
   min-width: 34px;
-  min-height: 44px;
+  min-height: 36px;
   color: var(--ink-ghost);
   letter-spacing: 0;
   transition: color var(--dur-fast) ease;
@@ -286,14 +286,13 @@
 .idea-page-meta {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  padding-bottom: 12px;
+  gap: clamp(6px, 2vw, 14px);
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--line-soft);
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--tracking-wide);
   line-height: var(--lh-ui);
+  white-space: nowrap;
 }
 
 .idea-page-foot {
@@ -368,20 +367,7 @@
 }
 
 .idea-detail-record {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.idea-detail-record-label {
-  color: var(--ink-ghost);
   font-size: var(--fs-micro);
-  letter-spacing: var(--tracking-caps);
-}
-
-.idea-detail-record time {
-  font-size: var(--fs-micro);
-  color: var(--ink-faint);
 }
 
 .idea-detail-pin {
@@ -997,6 +983,10 @@
 }
 
 @media (max-width: 380px) {
+  .idea-detail-pin > span {
+    display: none;
+  }
+
   /* Four tools plus 完成 share one row; icons keep the row within reach. */
   .idea-page-tools .detail-tool span {
     display: none;

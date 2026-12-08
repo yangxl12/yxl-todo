@@ -1,5 +1,6 @@
 import { Activity, useLayoutEffect, useRef, useState } from 'react'
-import { Button, IconButton } from '../../components/Button'
+import { createPortal } from 'react-dom'
+import { IconButton } from '../../components/Button'
 import { ConfirmSheet } from '../../components/ConfirmSheet'
 import { useToast } from '../../components/Toast'
 import { useApp } from '../../lib/store'
@@ -10,16 +11,16 @@ import type { ChatSession } from './useChat'
 interface ChatViewProps {
   id?: string
   historyOpen: boolean
+  backActions: HTMLDivElement | null
   session: ChatSession
   onSelect: (id?: string) => void
-  onHistory: () => void
   onOpenIdea: (id: string) => void
   onSettings: () => void
 }
 
 const ideaIdFor = (messageId: string) => `ai-${messageId}`
 
-export default function ChatView({ id, historyOpen, session, onSelect, onHistory, onOpenIdea, onSettings }: ChatViewProps) {
+export default function ChatView({ id, historyOpen, backActions, session, onSelect, onOpenIdea, onSettings }: ChatViewProps) {
   const { data, dispatch, getData, flushSave } = useApp()
   const { showToast } = useToast()
   const [removeId, setRemoveId] = useState<string>()
@@ -90,16 +91,11 @@ export default function ChatView({ id, historyOpen, session, onSelect, onHistory
 
   return (
     <div className="chat-view" ref={root}>
-      <header className="chat-header">
-        <h1>{historyOpen ? '对话记录' : 'AI 对话'}</h1>
-        {!historyOpen ? (
-          <div className="chat-actions">
-            <IconButton icon="history" label="对话记录" onClick={onHistory} />
-            {current ? <IconButton icon="trash" label="删除当前对话" onClick={() => setRemoveId(current.id)} /> : null}
-            <Button size="small" variant="secondary" icon="plus" onClick={() => onSelect()}>新对话</Button>
-          </div>
-        ) : null}
-      </header>
+      <h1 className="sr-only">{historyOpen ? '对话记录' : 'AI 对话'}</h1>
+      {!historyOpen && current && backActions ? createPortal(
+        <IconButton icon="trash" label="删除当前对话" aria-haspopup="dialog" onClick={() => setRemoveId(current.id)} />,
+        backActions,
+      ) : null}
       {historyOpen ? <ChatHistory chats={data.chats} currentId={id} onSelect={onSelect} /> : null}
       <Activity mode={historyOpen ? 'hidden' : 'visible'}>
         <ChatThread

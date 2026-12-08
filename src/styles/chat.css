@@ -10,6 +10,28 @@ html:has(.app-column-chat) {
   min-height: 0;
 }
 
+.app-column-chat .topbar {
+  border-bottom: 0;
+}
+
+.app-column-chat .topbar-left {
+  gap: 2px;
+  margin-inline-start: -6px;
+}
+
+.topbar-chat-actions {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.topbar-chat-actions::before {
+  content: '';
+  height: 20px;
+  margin-inline: 5px;
+  border-inline-start: 1px solid var(--line-strong);
+}
+
 .app-column-chat .main-content {
   min-height: 0;
 }
@@ -25,35 +47,6 @@ html:has(.app-column-chat) {
   flex: 1;
   min-height: 0;
   --chat-text-width: 660px;
-}
-
-.chat-header {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  max-width: var(--chat-text-width);
-  margin-inline: auto;
-  min-height: 59px;
-  border-bottom: 1px solid var(--line);
-}
-
-.chat-header h1 {
-  font-size: var(--fs-title-s);
-  line-height: var(--lh-tight);
-}
-
-.chat-actions {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.chat-actions .icon-btn {
-  width: 44px;
-  height: 44px;
 }
 
 .chat-history,
