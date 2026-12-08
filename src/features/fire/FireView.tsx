@@ -19,16 +19,18 @@ import {
 import { FireDeck, useDeckCursor } from './FireDeck'
 import { FireEditorSheet } from './FireEditorSheet'
 import { getFireLibrary } from './fireLibrary'
+import { REFERENCE_THEMES, type ReferenceTheme } from './fireReferences'
 import { useApp } from '../../lib/store'
 import { cx } from '../../lib/utils'
 
-type FireFilter = 'all' | 'method' | 'quote' | 'saved'
+type FireFilter = 'all' | 'method' | 'quote' | 'saved' | ReferenceTheme
 
 const FILTERS: Array<{ value: FireFilter; label: string }> = [
   { value: 'all', label: '全部' },
   { value: 'method', label: '科学方法' },
   { value: 'quote', label: '燃句' },
   { value: 'saved', label: '收藏' },
+  ...REFERENCE_THEMES.map((theme) => ({ value: theme, label: theme })),
 ]
 
 function FireList<T extends FireItem>({ items, className, revealId, render }: {
@@ -83,7 +85,13 @@ function emberText(item: FireItem): string {
   if (item.kind === 'quote') {
     return `${item.body}\n\n—— ${item.attribution}${item.source ? ` ${item.source}` : ''}`
   }
-  return [item.title, item.summary, item.practice ? `现在就做：${item.practice}` : '']
+  const steps = item.steps?.map((step, index) => `${index + 1}. ${step}`).join('\n')
+  return [
+    item.title,
+    item.summary,
+    steps ? `怎么做\n${steps}` : '',
+    item.practice ? `${steps ? '试一试\n' : '现在就做：'}${item.practice}` : '',
+  ]
     .filter((part) => part.trim())
     .join('\n\n')
 }
@@ -155,7 +163,7 @@ function ScienceEvidence({ item }: { item: FireMethod }) {
     <div className="science-evidence">
       <p className="science-evidence-label">
         <Icon name="flask" size={13} />
-        研究依据
+        {item.steps ? '解读' : '研究依据'}
       </p>
       {hasEvidence ? <p>{item.evidence}</p> : null}
       {hasCitation ? (
@@ -222,7 +230,7 @@ function MethodHero({ item, count, onDelete }: {
         <div className="method-hero-practice">
           <span className="practice-label">
             <Icon name="bulb" size={12} />
-            现在就做
+            {item.steps ? '试一试' : '现在就做'}
           </span>
           <p>{item.practice}</p>
         </div>
@@ -232,10 +240,10 @@ function MethodHero({ item, count, onDelete }: {
   )
 }
 
-function QuoteNote({ note }: { note: string }) {
+function QuoteNote({ note, label = '白话' }: { note: string; label?: string }) {
   return (
     <p className="quote-note">
-      <span className="quote-note-tag">白话</span>
+      <span className="quote-note-tag">{label}</span>
       <span className="quote-note-text">{note}</span>
     </p>
   )
@@ -266,7 +274,7 @@ function QuoteHero({
           {item.translated ? <span>中文译文</span> : null}
         </div>
       ) : null}
-      {item.note ? <QuoteNote note={item.note} /> : null}
+      {item.note ? <QuoteNote note={item.note} label={item.excerpt ? '解读' : undefined} /> : null}
     </HeroCard>
   )
 }
@@ -290,11 +298,19 @@ const MethodCard = memo(function MethodCard({
         <h3 className="fire-card-title">{item.title}</h3>
         {item.summary.trim() ? <p className="fire-card-summary">{item.summary}</p> : null}
       </div>
+      {item.steps?.length ? (
+        <div className="card-steps">
+          <span className="practice-label">怎么做</span>
+          <ol>
+            {item.steps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+        </div>
+      ) : null}
       {item.practice.trim() ? (
         <div className="practice-box">
           <span className="practice-label">
             <Icon name="bulb" size={14} />
-            现在就做
+            {item.steps ? '试一试' : '现在就做'}
           </span>
           <p>{item.practice}</p>
         </div>
@@ -319,8 +335,11 @@ const QuoteCard = memo(function QuoteCard({
         <FavoriteButton itemId={item.id} />
         <DeleteButton item={item} onDelete={onDelete} />
       </div>
+      {item.excerpt ? <h3 className="fire-card-title">{item.title}</h3> : null}
       <blockquote className="fire-quote">{item.body}</blockquote>
-      {item.note ? <QuoteNote note={item.note} /> : null}
+      {item.excerpt ? <QuoteNote note={item.excerpt} label="原文摘录" /> : null}
+      {item.note ? <QuoteNote note={item.note} label={item.excerpt ? '解读' : undefined} /> : null}
+      {item.practice ? <QuoteNote note={item.practice} label="试一试" /> : null}
       {hasFooter ? (
         <footer className="fire-quote-footer">
           {item.attribution.trim() ? <span className="quote-attribution">{item.attribution}</span> : null}
@@ -371,13 +390,17 @@ export function FireView({ filterToolbar, item }: { filterToolbar: HTMLElement |
     () => quotes.filter((item) => favoriteIds.has(item.id)),
     [favoriteIds, quotes],
   )
-  const showMethods = filter === 'all' || filter === 'method' || (filter === 'saved' && savedMethods.length > 0)
-  const showQuotes = filter === 'all' || filter === 'quote' || (filter === 'saved' && savedQuotes.length > 0)
+  const selectedTheme = REFERENCE_THEMES.find((theme) => theme === filter)
+  const showMethods = filter !== 'quote'
+  const showQuotes = filter !== 'method'
   const savedTotal = savedMethods.length + savedQuotes.length
-  const visibleMethodList = filter === 'saved' ? savedMethods : methods
-  const visibleQuoteList = filter === 'saved' ? savedQuotes : quotes
+  const visibleMethodList = filter === 'saved' ? savedMethods
+    : selectedTheme ? methods.filter((item) => item.theme === selectedTheme) : methods
+  const visibleQuoteList = filter === 'saved' ? savedQuotes
+    : selectedTheme ? quotes.filter((item) => item.theme === selectedTheme) : quotes
   const nothingSaved = filter === 'saved' && savedTotal === 0
   const nothingLeft = methods.length === 0 && quotes.length === 0
+  const emptyTheme = selectedTheme && visibleMethodList.length === 0 && visibleQuoteList.length === 0
   const hiddenBuiltin = useMemo(
     () => data.fireHidden.filter((id) => BUILTIN_IDS.has(id)).length,
     [data.fireHidden],
@@ -522,6 +545,17 @@ export function FireView({ filterToolbar, item }: { filterToolbar: HTMLElement |
           icon="bookmark"
           title="还没有收藏"
           body="使用卡片上的收藏按钮保存方法或燃句。"
+          compact
+        >
+          <Button variant="secondary" onClick={() => setFilter('all')}>
+            查看全部火种
+          </Button>
+        </EmptyState>
+      ) : emptyTheme ? (
+        <EmptyState
+          icon="spark"
+          title={`「${selectedTheme}」暂无火种`}
+          body="点击「全部放回」可以恢复移走的内置卡。"
           compact
         >
           <Button variant="secondary" onClick={() => setFilter('all')}>

@@ -542,7 +542,9 @@ class BrowserTest(unittest.TestCase):
         trigger = self.page.get_by_role("button", name="火种筛选")
         filters = self.page.get_by_role("dialog", name="火种筛选")
         trigger.click()
-        expect(filters.get_by_role("group").get_by_role("button")).to_have_text(["全部", "科学方法", "燃句", "收藏"])
+        expect(filters.get_by_role("group").get_by_role("button")).to_have_text([
+            "全部", "科学方法", "燃句", "收藏", "批判性思维", "实验精神", "理性决策", "学习与记忆", "行动与复盘",
+        ])
         expect(filters.get_by_role("button", name="全部", exact=True)).to_have_attribute("aria-pressed", "true")
         filters.get_by_role("button", name="科学方法", exact=True).click()
         expect(grid).to_be_visible()
@@ -578,6 +580,31 @@ class BrowserTest(unittest.TestCase):
         expect(card).to_be_focused()
         expect(card.locator("details")).to_have_count(0)
         expect(card.locator(".science-evidence .citation")).to_be_visible()
+
+    def test_fire_reference_topics_show_steps_excerpts_and_sources(self):
+        self.open_app(tab="fire")
+        trigger = self.page.get_by_role("button", name="火种筛选")
+        filters = self.page.get_by_role("dialog", name="火种筛选")
+        trigger.click()
+        filters.get_by_role("button", name="批判性思维", exact=True).click()
+        expect(self.page.locator(".fire-grid .theme-tag")).to_have_text(["批判性思维"] * 2)
+        expect(self.page.locator(".quote-grid .theme-tag")).to_have_text(["批判性思维"] * 7)
+
+        method = self.page.locator("#fire-method-lateral-reading")
+        expect(method.locator("ol li")).to_have_count(3)
+        expect(method.get_by_role("link", name="来源")).to_have_attribute(
+            "href", "https://doi.org/10.1177/016146811912101102"
+        )
+
+        quote = self.page.locator("#fire-quote-nullius-in-verba")
+        expect(quote.get_by_text("Nullius in verba.", exact=True)).to_be_visible()
+        expect(quote.get_by_text("试一试", exact=True)).to_be_visible()
+        expect(quote.get_by_role("link", name="查看出处")).to_be_visible()
+
+        dialog = self.search_dialog()
+        dialog.get_by_role("searchbox").fill("What good have I done to-day?")
+        dialog.get_by_role("button", name="今天我做了什么好事", exact=False).click()
+        expect(self.page.locator("#fire-quote-franklin-evening-question")).to_be_focused()
 
     def test_keyboard_history_and_midnight_refresh(self):
         task = dict(id="today-step", title="跨日后到期", done=False, createdAt=1, updatedAt=1,

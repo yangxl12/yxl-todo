@@ -1,20 +1,22 @@
 import { FIRE_METHODS } from './fireMethods'
 import { FIRE_QUOTES } from './fireQuotes'
+import { REFERENCE_METHODS, REFERENCE_QUOTES, type ReferenceTheme } from './fireReferences'
 
 export type FireKind = 'method' | 'quote'
 
 export type FireTheme = '启动' | '专注' | '坚持' | '恢复' | '回望'
 
-/** 内置卡与用户新卡共用的主题，顺序就是标签出现的顺序。 */
+/** 自定义卡片编辑器里的主题和显示顺序。 */
 export const FIRE_THEMES: FireTheme[] = ['启动', '专注', '坚持', '恢复', '回望']
 
 export interface FireMethod {
   id: string
   kind: 'method'
-  theme: FireTheme
+  theme: FireTheme | ReferenceTheme
   title: string
   summary: string
   evidence: string
+  steps?: string[]
   practice: string
   citation: string
   sourceUrl?: string
@@ -24,13 +26,15 @@ export interface FireMethod {
 export interface FireQuote {
   id: string
   kind: 'quote'
-  theme: FireTheme
+  theme: FireTheme | ReferenceTheme
   title: string
   body: string
   attribution: string
   source: string
-  /* 白话一句：文言和译文看不懂时，卡片上直接给解释。 */
+  /* 白话解释或引文解读。 */
   note?: string
+  excerpt?: string
+  practice?: string
   translated?: boolean
   sourceUrl?: string
 }
@@ -425,8 +429,13 @@ const ORIGINAL_QUOTES: FireQuote[] = [
   },
 ]
 
-const methods = [...ORIGINAL_METHODS, ...FIRE_METHODS]
-const quotes = [...ORIGINAL_QUOTES, ...FIRE_QUOTES]
+function mergeBuiltInCards<T extends FireItem>(cards: T[], references: T[]): T[] {
+  // 更新沿用原卡 ID 和顺序，旧的收藏、删除记录和翻阅进度仍然有效。
+  return [...new Map([...cards, ...references].map((item) => [item.id, item])).values()]
+}
+
+const methods = mergeBuiltInCards([...ORIGINAL_METHODS, ...FIRE_METHODS], REFERENCE_METHODS)
+const quotes = mergeBuiltInCards([...ORIGINAL_QUOTES, ...FIRE_QUOTES], REFERENCE_QUOTES)
 
 // Spread methods through the daily rotation while keeping the order within each category.
 export const FIRE_ITEMS: FireItem[] = methods.flatMap((method, index) => [

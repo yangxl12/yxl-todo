@@ -71,8 +71,8 @@ export function buildSearchIndex(data: AppData, draft: ComposerDraft | null): In
       title: item.kind === 'method' ? item.title : item.body,
       context: item.kind === 'method' ? item.theme : item.attribution,
       detail: item.kind === 'method'
-        ? [item.summary, item.practice, item.evidence, item.citation, item.sourceLabel ?? '', item.sourceUrl ?? '']
-        : [item.theme, item.source, item.note ?? '', item.sourceUrl ?? ''],
+        ? [item.summary, ...(item.steps ?? []), item.practice, item.evidence, item.citation, item.sourceLabel ?? '', item.sourceUrl ?? '']
+        : [item.theme, item.title, item.excerpt ?? '', item.note ?? '', item.practice ?? '', item.source, item.sourceUrl ?? ''],
     })
   }
   return entries.map((entry) => ({

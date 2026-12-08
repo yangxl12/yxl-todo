@@ -483,6 +483,23 @@
   text-wrap: pretty;
 }
 
+.card-steps {
+  margin-top: 14px;
+  color: var(--ink-soft);
+  font-size: var(--fs-label);
+  line-height: var(--lh-body);
+}
+
+.card-steps ol {
+  margin: 4px 0 0;
+  padding-inline-start: 1.5em;
+  list-style: decimal;
+}
+
+.card-steps li + li {
+  margin-top: 4px;
+}
+
 .practice-box {
   margin-top: 16px;
   padding: 12px 14px;
