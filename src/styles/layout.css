@@ -37,7 +37,11 @@
   margin-inline-end: -6px;
 }
 
-.topbar-actions > .icon-btn {
+.topbar-filter {
+  display: contents;
+}
+
+.topbar-actions .icon-btn {
   width: 44px;
   height: 44px;
   border-radius: var(--radius-control);
@@ -120,28 +124,6 @@
 
 .page-idea-detail {
   padding-top: clamp(14px, 2.6vw, 32px);
-}
-
-.section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  margin-bottom: clamp(15px, 2.4vw, 25px);
-}
-
-.section-heading h1 {
-  font-size: var(--fs-display);
-  font-weight: 700;
-  line-height: var(--lh-tight);
-  letter-spacing: var(--tracking-tight);
-}
-
-.section-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .side-rail {
@@ -325,22 +307,15 @@
   }
 
   .floating-add {
-    position: static;
     width: auto;
-    height: 44px;
     gap: 7px;
     padding-inline: 13px 16px;
-    box-shadow: none;
     font-size: var(--fs-body-s);
     font-weight: 650;
   }
 
   .floating-add span {
     display: inline;
-  }
-
-  .back-to-top {
-    bottom: var(--floating-bottom);
   }
 }
 

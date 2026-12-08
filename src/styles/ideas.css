@@ -1,5 +1,5 @@
 /* ==========================================================================
-   念头：筛选、卡片流、详情页、AI 润色
+   念头：卡片流、详情页、AI 润色
    ========================================================================== */
 
 /* A draft found again on the page where a new thought is written */
@@ -22,79 +22,6 @@
   font-weight: 600;
   border-bottom: 1px solid var(--accent-line);
   padding-bottom: 1px;
-}
-
-/* —— 筛选条 —— */
-.filter-strip {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 3px 3px 15px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.filter-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  min-height: 44px;
-  padding: 4px 15px;
-  border: 1px solid transparent;
-  background: transparent;
-  border-radius: var(--radius-inner);
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
-  letter-spacing: var(--tracking-wide);
-  line-height: var(--lh-ui);
-  white-space: nowrap;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-base) ease;
-}
-
-.filter-chip .domain-dot {
-  width: 6px;
-  height: 6px;
-}
-
-.filter-chip:hover {
-  border-color: var(--line-strong);
-  color: var(--ink);
-}
-
-.filter-chip:active {
-  transform: scale(0.96);
-}
-
-.filter-chip.is-active {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.filter-chip:focus-visible {
-  outline-color: var(--focus-ring);
-  outline-offset: -3px;
-}
-
-.filter-chip.is-active:focus-visible {
-  outline-color: currentColor;
-}
-
-.domain-dot {
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--domain-color, var(--ink-faint));
 }
 
 /* —— 卡片流 —— */

@@ -329,7 +329,7 @@ class BrowserTest(unittest.TestCase):
         errors = []
         portable.on("pageerror", lambda error: errors.append(str(error)))
         portable.goto((ROOT / "shiyan.html").as_uri() + "#/goals")
-        expect(portable.get_by_role("heading", name="全部目标", exact=True)).to_be_visible()
+        expect(portable.locator(".topbar").get_by_role("button", name="目标筛选")).to_be_visible()
         portable.locator(".skip-link").focus()
         portable.keyboard.press("Enter")
         expect(portable.get_by_role("main")).to_be_focused()
@@ -378,7 +378,8 @@ class BrowserTest(unittest.TestCase):
         note["tags"] = ["复盘"]
         goal = dict(id="g", title="阅读计划", why="", domain="study", dueDate=None,
                     createdAt=1, updatedAt=1, tasks=[])
-        self.seed(library(note, goals=[goal]))
+        other_goal = {**goal, "id": "work", "title": "整理项目", "domain": "work"}
+        self.seed(library(note, idea("记录新灵感", "other"), goals=[goal, other_goal]))
         self.open_app()
         expect(self.page.get_by_role("searchbox")).to_have_count(0)
         dialog = self.search_dialog()
@@ -390,8 +391,25 @@ class BrowserTest(unittest.TestCase):
         expect(search).to_be_focused()
         dialog.get_by_role("button", name="关闭", exact=True).click()
 
+        idea_filter = self.page.get_by_role("button", name="念头筛选")
+        idea_filter.click()
+        filters = self.page.get_by_role("dialog", name="念头筛选")
+        expect(filters.get_by_role("button", name="全部", exact=True)).to_have_attribute("aria-pressed", "true")
+        filters.get_by_role("button", name="复盘", exact=True).click()
+        expect(self.page.locator(".idea-card-text")).to_have_text(["周末整理读书笔记"])
+        expect(idea_filter).to_be_focused()
+        idea_filter.click()
+        expect(filters.get_by_role("button", name="复盘", exact=True)).to_have_attribute("aria-pressed", "true")
+        filters.get_by_role("button", name="最早落笔", exact=False).click()
+        expect(self.page.locator(".idea-card-text")).to_have_text(["周末整理读书笔记"])
+
         self.page.get_by_role("navigation", name="主导航").get_by_role("button", name="目标").click()
-        expect(self.page.get_by_role("heading", name="全部目标", exact=True)).to_be_visible()
+        expect(self.page.locator(".goal-title")).to_have_count(2)
+        self.page.get_by_role("button", name="目标筛选").click()
+        filters = self.page.get_by_role("dialog", name="目标筛选")
+        filters.get_by_role("button", name="学习", exact=True).click()
+        expect(filters).not_to_be_visible()
+        expect(self.page.locator(".goal-title")).to_have_text(["阅读计划"])
         expect(self.page.get_by_role("region", name="任务日程")).to_have_count(0)
         entry = self.page.get_by_role("textbox", name="为「阅读计划」添加一步")
         entry.fill("读一章")
@@ -491,6 +509,9 @@ class BrowserTest(unittest.TestCase):
                 expect(card).to_have_css("background-image", "none")
                 expect(deck.get_by_role("button", name="上一条", exact=True)).to_have_count(0)
                 expect(deck.get_by_role("button", name="下一条", exact=True)).to_have_count(0)
+                if name == "翻阅科学方法":
+                    expect(card.locator("details")).to_have_count(0)
+                    expect(card.locator(".science-evidence .citation")).to_be_visible()
                 count = card.locator(".deck-count b")
                 expect(count).to_have_text("1")
 
@@ -502,6 +523,10 @@ class BrowserTest(unittest.TestCase):
                 touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - 140, "y": y}]})
                 touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
                 expect(count).to_have_text("2")
+                if name == "翻阅科学方法":
+                    evidence = card.locator(".science-evidence .citation")
+                    expect(evidence).to_be_visible()
+                    expect(evidence).to_be_in_viewport()
                 deck.press("ArrowLeft")
                 expect(count).to_have_text("1")
 
@@ -513,12 +538,28 @@ class BrowserTest(unittest.TestCase):
     def test_fire_library_filters_search_and_pagination(self):
         self.open_app(tab="fire")
         grid = self.page.locator(".fire-grid")
+        quotes = self.page.locator(".quote-grid")
+        trigger = self.page.get_by_role("button", name="火种筛选")
+        filters = self.page.get_by_role("dialog", name="火种筛选")
+        trigger.click()
+        expect(filters.get_by_role("group").get_by_role("button")).to_have_text(["全部", "科学方法", "燃句", "收藏"])
+        expect(filters.get_by_role("button", name="全部", exact=True)).to_have_attribute("aria-pressed", "true")
+        filters.get_by_role("button", name="科学方法", exact=True).click()
+        expect(grid).to_be_visible()
+        expect(quotes).to_have_count(0)
+        trigger.click()
+        filters.get_by_role("button", name="燃句", exact=True).click()
+        expect(grid).to_have_count(0)
+        expect(quotes).to_be_visible()
+        trigger.click()
+        filters.get_by_role("button", name="全部", exact=True).click()
         expect(grid.locator(":scope > *")).to_have_count(12)
         self.page.locator(".fire-section").first.get_by_role("button", name="再看", exact=False).click()
         expect(grid.locator(":scope > *")).to_have_count(24)
         expect(self.page.get_by_role("searchbox")).to_have_count(0)
         grid.locator(".save-button").first.click()
-        self.page.get_by_role("button", name="我的收藏").click()
+        trigger.click()
+        filters.get_by_role("button", name="收藏", exact=True).click()
         expect(grid.locator(":scope > *")).to_have_count(1)
         dialog = self.search_dialog()
         search = dialog.get_by_role("searchbox")
@@ -535,7 +576,8 @@ class BrowserTest(unittest.TestCase):
         result.click()
         card = self.page.locator("#fire-method-if-then")
         expect(card).to_be_focused()
-        expect(card.locator("details")).to_have_attribute("open", "")
+        expect(card.locator("details")).to_have_count(0)
+        expect(card.locator(".science-evidence .citation")).to_be_visible()
 
     def test_keyboard_history_and_midnight_refresh(self):
         task = dict(id="today-step", title="跨日后到期", done=False, createdAt=1, updatedAt=1,
@@ -680,6 +722,11 @@ class BrowserTest(unittest.TestCase):
             self.assertGreaterEqual(item.bounding_box()["height"], 44)
             self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
             expect(page.locator(".topbar")).to_be_visible()
+            expect(page.locator("main h1.sr-only")).to_have_count(1)
+            expect(page.locator(".filter-strip, .fire-tabs")).to_have_count(0)
+            actions = page.locator(".topbar-actions")
+            expect(actions.get_by_role("button").nth(0)).to_have_accessible_name(name + "筛选")
+            expect(actions.get_by_role("button").nth(1)).to_have_accessible_name("全局搜索")
             add = page.get_by_role("button", name="新增" + name, exact=True)
             expect(add).to_be_visible()
             expect(add).to_have_css("position", "fixed")
@@ -726,10 +773,8 @@ class BrowserTest(unittest.TestCase):
         expect(rail.get_by_role("button", name="念头", exact=True)).to_have_attribute("aria-current", "page")
         expect(dock).not_to_be_visible()
         desktop_add = page.get_by_role("button", name="新增念头", exact=True)
-        heading = page.get_by_role("heading", name="念头", exact=True)
         expect(desktop_add).to_have_text("新增念头")
-        self.assertGreater(desktop_add.bounding_box()["x"], heading.bounding_box()["x"])
-        self.assertAlmostEqual(desktop_add.bounding_box()["y"], heading.bounding_box()["y"], delta=5)
+        expect(desktop_add).to_have_css("position", "fixed")
 
     def test_editor_toolbar_tracks_the_visual_viewport(self):
         page = self.page

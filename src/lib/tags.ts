@@ -1,6 +1,6 @@
 /**
  * Every tag already in use, most used first. Suggestions in the tag editor
- * and the filter strip both read the same order.
+ * and the filter panel both read the same order.
  */
 export function collectTags(ideas: ReadonlyArray<{ tags: string[] }>): string[] {
   const counts = new Map<string, number>()

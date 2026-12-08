@@ -1,27 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AddButton } from '../../components/AddButton'
 import { Button } from '../../components/Button'
-import { ChoiceSheet } from '../../components/ChoiceSheet'
 import { EmptyState } from '../../components/EmptyState'
-import { Icon } from '../../components/Icon'
+import { PageFilter } from '../../components/PageFilter'
 import { useToast } from '../../components/Toast'
 import { IDEA_SORTS } from '../../lib/domains'
 import { useApp } from '../../lib/store'
 import { collectTags } from '../../lib/tags'
 import { useTrashAction } from '../../lib/useTrashAction'
-import type { Idea, IdeaSort } from '../../lib/types'
+import type { Idea } from '../../lib/types'
 import { IdeaCard } from './IdeaCard'
 import { PAGE_SIZE, streamMemory } from './stream'
 
 interface IdeasViewProps {
+  filterToolbar: HTMLElement | null
   onOpenIdea: (id: string) => void
   onCompose: () => void
 }
 
-export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
+export function IdeasView({ filterToolbar, onOpenIdea, onCompose }: IdeasViewProps) {
   const { data, dispatch } = useApp()
   const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
-  const [sortOpen, setSortOpen] = useState(false)
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
   const [lastAddedId, setLastAddedId] = useState<string | null>(() => streamMemory.justAddedId)
 
@@ -70,7 +69,6 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
     return () => window.clearTimeout(timer)
   }, [lastAddedId])
 
-  const currentSort = IDEA_SORTS.find((item) => item.value === data.prefs.ideaSort) ?? IDEA_SORTS[0]
   const shown = sortedIdeas.slice(0, visibleCount)
 
   const { showToast } = useToast()
@@ -82,43 +80,23 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
 
   return (
     <div className="ideas-view">
-      <div className="section-heading">
-        <h1>念头</h1>
-        <div className="section-actions">
-          {data.ideas.length > 0 ? (
-            <button type="button" className="sort-trigger" onClick={() => setSortOpen(true)}
-              aria-haspopup="dialog" aria-label={`排序方式：${currentSort.label}`} title={`排序方式：${currentSort.label}`}>
-              <Icon name="sort" size={18} />
-            </button>
-          ) : null}
-          <AddButton label="新增念头" onClick={onCompose} />
-        </div>
-      </div>
+      <h1 className="sr-only">念头</h1>
+      <PageFilter
+        toolbar={filterToolbar}
+        title="念头筛选"
+        filter={{
+          label: '按标签筛选',
+          options: [{ value: null, label: '全部' }, ...allTags.map((tag) => ({ value: tag, label: tag }))],
+          value: activeTag,
+          onChange: setActiveTag,
+        }}
+        sort={data.ideas.length ? {
+          options: IDEA_SORTS,
+          value: data.prefs.ideaSort,
+          onChange: (value) => dispatch({ type: 'prefs/update', patch: { ideaSort: value } }),
+        } : undefined}
+      />
       <section className="ideas-stream" aria-label="念头列表">
-        {allTags.length ? (
-          <div className="filter-strip" aria-label="按标签筛选">
-            <button
-              type="button"
-              className={activeTag === null ? 'filter-chip is-active' : 'filter-chip'}
-              onClick={() => setActiveTag(null)}
-              aria-pressed={activeTag === null}
-            >
-              全部
-            </button>
-            {allTags.map((tag) => (
-              <button
-                type="button"
-                key={tag}
-                className={activeTag === tag ? 'filter-chip is-active' : 'filter-chip'}
-                onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-                aria-pressed={activeTag === tag}
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
         {!data.ideas.length ? (
           <EmptyState
             icon="notes"
@@ -165,15 +143,7 @@ export function IdeasView({ onOpenIdea, onCompose }: IdeasViewProps) {
         )}
       </section>
 
-      <ChoiceSheet<IdeaSort>
-        open={sortOpen}
-        onClose={() => setSortOpen(false)}
-        title="念头排序"
-        titleId="idea-sort-title"
-        options={IDEA_SORTS}
-        value={data.prefs.ideaSort}
-        onChange={(value) => dispatch({ type: 'prefs/update', patch: { ideaSort: value } })}
-      />
+      <AddButton label="新增念头" onClick={onCompose} />
     </div>
   )
 }

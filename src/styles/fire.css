@@ -1,5 +1,5 @@
 /* ==========================================================================
-   火种：轮播卡、分类、卡片墙
+   火种：轮播卡、卡片墙
    ========================================================================== */
 
 .fire-decks {
@@ -384,61 +384,7 @@
   letter-spacing: var(--tracking-caps);
 }
 
-.hero-content .science-details {
-  margin: 3px 0 -5px;
-  padding: 0;
-}
-
-/* —— 分类：分段控件 —— */
-.fire-tabs {
-  display: inline-flex;
-  gap: 2px;
-  margin: 4px 0 14px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--paper-wash);
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.fire-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.fire-tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  min-height: 40px;
-  padding: 0 clamp(10px, 3vw, 16px);
-  border-radius: var(--radius-tight);
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
-  font-weight: 600;
-  letter-spacing: var(--tracking-wide);
-  white-space: nowrap;
-  transition: color var(--dur-fast) ease, background-color var(--dur-base) ease,
-    box-shadow var(--dur-base) ease, transform var(--dur-fast) var(--ease-out);
-}
-
-.fire-tab:hover {
-  color: var(--ink-soft);
-}
-
-.fire-tab:active {
-  transform: scale(0.97);
-}
-
-.fire-tab.is-active {
-  color: var(--accent-text);
-  background: var(--card-solid);
-  box-shadow: var(--shadow-xs);
-}
-
-.fire-section {
+.fire-section + .fire-section {
   margin-top: 34px;
 }
 
@@ -552,77 +498,30 @@
   line-height: var(--lh-body);
 }
 
-.science-details {
-  margin-top: auto;
-  padding-top: 14px;
-}
-
-.science-details summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  cursor: pointer;
-  list-style: none;
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
-  letter-spacing: var(--tracking-wide);
-  transition: color var(--dur-fast) ease;
-}
-
-.science-details summary::-webkit-details-marker {
-  display: none;
-}
-
-.science-details summary > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.science-details summary > span:first-child svg {
-  color: var(--moss);
-}
-
-.science-details summary:hover {
-  color: var(--ink);
-}
-
-.details-action {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  color: var(--ink-ghost);
-  transition: color var(--dur-fast) ease;
-}
-
-.science-details summary:hover .details-action {
-  color: var(--ink);
-}
-
-.science-details summary .chevron {
-  transition: transform var(--dur-base) var(--ease-out);
-}
-
-.science-details[open] .details-action .chevron {
-  transform: rotate(180deg);
-}
-
-.science-details-body {
-  margin-top: 9px;
-  padding-top: 9px;
+.science-evidence {
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid var(--line-soft);
+  overflow-wrap: anywhere;
 }
 
-.science-details-body p {
+.science-evidence p {
   color: var(--ink-faint);
   font-size: var(--fs-micro);
   line-height: var(--lh-body);
 }
 
-.science-details-body .citation {
+.science-evidence .science-evidence-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  color: var(--moss);
+  font-size: var(--fs-label);
+  font-weight: 650;
+}
+
+.science-evidence .citation {
   margin-top: 8px;
   padding-left: 9px;
   border-left: 1px solid var(--line-strong);
@@ -632,7 +531,7 @@
   letter-spacing: 0.01em;
 }
 
-.science-details-body .citation a {
+.science-evidence .citation a {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -722,10 +621,6 @@
 @media (max-width: 440px) {
   .fire-section-head {
     align-items: flex-start;
-  }
-
-  .fire-tab {
-    padding-inline: 13px;
   }
 }
 

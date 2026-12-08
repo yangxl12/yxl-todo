@@ -168,6 +168,17 @@
 }
 
 /* —— 选择列表 —— */
+.choice-group + .choice-group {
+  margin-top: 18px;
+}
+
+.choice-group-label {
+  margin-bottom: 8px;
+  color: var(--ink-faint);
+  font-size: var(--fs-label);
+  font-weight: 650;
+}
+
 .choice-list {
   display: flex;
   flex-direction: column;

@@ -5,6 +5,7 @@ export type IconName =
   | 'notes'
   | 'target'
   | 'plus'
+  | 'filter'
   | 'search'
   | 'close'
   | 'settings'
@@ -35,7 +36,6 @@ export type IconName =
   | 'eye'
   | 'eyeOff'
   | 'edit'
-  | 'sort'
   | 'tag'
   | 'external'
   | 'alert'
@@ -56,6 +56,7 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  filter: <path d="M4 5h16l-6 7v5l-4 2v-7Z" />,
   search: (
     <>
       <circle cx="10.8" cy="10.8" r="6.3" />
@@ -168,7 +169,6 @@ const paths: Record<IconName, ReactNode> = {
       <path d="m13.8 6.8 3.4 3.4" />
     </>
   ),
-  sort: <path d="M4 7h10M4 12h7M4 17h4M17 6v12m0 0 3.2-3.2M17 18l-3.2-3.2" />,
   tag: (
     <>
       <path d="M3.8 4.8h7.4l9 9-6.4 6.4-9-9V4.8Z" />

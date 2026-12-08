@@ -4,6 +4,7 @@ import { BackToTop } from '../../components/BackToTop'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
+import { PageFilter } from '../../components/PageFilter'
 import { useToast } from '../../components/Toast'
 import { writeClipboard } from '../../lib/clipboard'
 import { focusItem } from '../../lib/itemFocus'
@@ -27,7 +28,7 @@ const FILTERS: Array<{ value: FireFilter; label: string }> = [
   { value: 'all', label: '全部' },
   { value: 'method', label: '科学方法' },
   { value: 'quote', label: '燃句' },
-  { value: 'saved', label: '我的收藏' },
+  { value: 'saved', label: '收藏' },
 ]
 
 function FireList<T extends FireItem>({ items, className, revealId, render }: {
@@ -145,20 +146,19 @@ function CopyButton({ text, label = '复制这一焰' }: { text: string; label?:
   )
 }
 
-function ScienceDetails({ item, defaultOpen = false }: { item: FireMethod; defaultOpen?: boolean }) {
+function ScienceEvidence({ item }: { item: FireMethod }) {
+  const hasEvidence = item.evidence.trim()
+  const hasCitation = item.citation.trim() || item.sourceUrl
+  if (!hasEvidence && !hasCitation) return null
+
   return (
-    <details className="science-details" open={defaultOpen}>
-      <summary>
-        <span>
-          <Icon name="flask" size={13} />
-          研究依据
-        </span>
-        <span className="details-action">
-          <Icon name="chevronDown" size={14} className="chevron" />
-        </span>
-      </summary>
-      <div className="science-details-body">
-        {item.evidence.trim() ? <p>{item.evidence}</p> : null}
+    <div className="science-evidence">
+      <p className="science-evidence-label">
+        <Icon name="flask" size={13} />
+        研究依据
+      </p>
+      {hasEvidence ? <p>{item.evidence}</p> : null}
+      {hasCitation ? (
         <p className="citation">
           {item.citation}
           {item.sourceUrl ? (
@@ -168,8 +168,8 @@ function ScienceDetails({ item, defaultOpen = false }: { item: FireMethod; defau
             </a>
           ) : null}
         </p>
-      </div>
-    </details>
+      ) : null}
+    </div>
   )
 }
 
@@ -214,7 +214,6 @@ function MethodHero({ item, count, onDelete }: {
   count: ReactNode
   onDelete: (item: FireItem) => void
 }) {
-  const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim() || item.sourceUrl)
   return (
     <HeroCard item={item} count={count} onDelete={onDelete}>
       <h2 className="method-hero-title">{item.title}</h2>
@@ -228,7 +227,7 @@ function MethodHero({ item, count, onDelete }: {
           <p>{item.practice}</p>
         </div>
       ) : null}
-      {hasEvidence ? <ScienceDetails key={item.id} item={item} /> : null}
+      <ScienceEvidence item={item} />
     </HeroCard>
   )
 }
@@ -275,13 +274,10 @@ function QuoteHero({
 const MethodCard = memo(function MethodCard({
   item,
   onDelete,
-  revealed,
 }: {
   item: FireMethod
   onDelete: (item: FireItem) => void
-  revealed: boolean
 }) {
-  const hasEvidence = Boolean(item.evidence.trim() || item.citation.trim() || item.sourceUrl)
   return (
     <article className="fire-card method-card" id={`fire-${item.id}`} tabIndex={-1}>
       <div className="fire-card-top">
@@ -303,7 +299,7 @@ const MethodCard = memo(function MethodCard({
           <p>{item.practice}</p>
         </div>
       ) : null}
-      {hasEvidence ? <ScienceDetails item={item} defaultOpen={revealed} /> : null}
+      <ScienceEvidence item={item} />
     </article>
   )
 })
@@ -343,7 +339,7 @@ const QuoteCard = memo(function QuoteCard({
 
 const BUILTIN_IDS = new Set(FIRE_ITEMS.map((item) => item.id))
 
-export function FireView({ item }: { item?: ItemLocation }) {
+export function FireView({ filterToolbar, item }: { filterToolbar: HTMLElement | null; item?: ItemLocation }) {
   const { data, dispatch } = useApp()
   const { showToast } = useToast()
   const [filter, setFilter] = useState<FireFilter>('all')
@@ -452,24 +448,12 @@ export function FireView({ item }: { item?: ItemLocation }) {
 
   return (
     <div className="fire-view">
-      <div className="section-heading">
-        <h1>火种</h1>
-        <AddButton label="新增火种" onClick={openEditor} />
-      </div>
-
-      <div className="fire-tabs" role="group" aria-label="火种分类">
-        {FILTERS.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            aria-pressed={filter === item.value}
-            className={cx('fire-tab', filter === item.value && 'is-active')}
-            onClick={() => setFilter(item.value)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <h1 className="sr-only">火种</h1>
+      <PageFilter
+        toolbar={filterToolbar}
+        title="火种筛选"
+        filter={{ options: FILTERS, value: filter, onChange: setFilter }}
+      />
 
       {filter === 'all' && !nothingLeft && <div className="fire-decks">
         {method ? (
@@ -552,7 +536,7 @@ export function FireView({ item }: { item?: ItemLocation }) {
                 <h2 id="fire-methods-title">科学方法</h2>
               </div>
               <FireList key={filter} className="fire-grid" items={visibleMethodList} revealId={revealId}
-                render={(item) => <MethodCard key={item.id} item={item} onDelete={deleteItem} revealed={item.id === revealId} />}
+                render={(item) => <MethodCard key={item.id} item={item} onDelete={deleteItem} />}
               />
             </section>
           ) : null}
@@ -578,6 +562,7 @@ export function FireView({ item }: { item?: ItemLocation }) {
         onSave={saveCard}
       />
 
+      <AddButton label="新增火种" onClick={openEditor} />
       <BackToTop />
     </div>
   )

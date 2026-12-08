@@ -50,6 +50,7 @@ function AppContent() {
   // 刚从「检查更新」换过来，就把设置接着摊开，让人看见版本确实动了。
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
   const [searchOpen, setSearchOpen] = useState(false)
+  const [filterToolbar, setFilterToolbar] = useState<HTMLDivElement | null>(null)
   const searchOrigin = useRef<HTMLElement | null>(null)
   const showSearch = useCallback((origin: Element | null) => {
     searchOrigin.current = origin instanceof HTMLElement && origin !== document.body
@@ -183,6 +184,7 @@ function AppContent() {
               )}
             </div>
             <div className="topbar-actions">
+              <div className="topbar-filter" ref={setFilterToolbar} />
               <IconButton
                 id="global-search-trigger"
                 label="全局搜索"
@@ -216,10 +218,10 @@ function AppContent() {
               {tab === 'ideas' ? (
                 ideaId || composing
                   ? <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
-                  : <IdeasView onOpenIdea={openFromList} onCompose={composeFromList} />
+                  : <IdeasView filterToolbar={filterToolbar} onOpenIdea={openFromList} onCompose={composeFromList} />
               ) : null}
-              {tab === 'goals' ? <GoalsView item={item} /> : null}
-              {tab === 'fire' ? <FireView item={item} /> : null}
+              {tab === 'goals' ? <GoalsView filterToolbar={filterToolbar} item={item} /> : null}
+              {tab === 'fire' ? <FireView filterToolbar={filterToolbar} item={item} /> : null}
             </div>
           </main>
         </div>

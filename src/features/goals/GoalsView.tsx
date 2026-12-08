@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { AddButton } from '../../components/AddButton'
 import { Button } from '../../components/Button'
-import { ChoiceSheet } from '../../components/ChoiceSheet'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
+import { PageFilter } from '../../components/PageFilter'
 import { useToast } from '../../components/Toast'
 import { DOMAINS, GOAL_SORTS } from '../../lib/domains'
 import { focusItem, taskElementId } from '../../lib/itemFocus'
 import { useApp } from '../../lib/store'
 import { useTrashAction } from '../../lib/useTrashAction'
 import { newId } from '../../lib/utils'
-import type { DomainKey, Goal, GoalSort, Task } from '../../lib/types'
+import type { DomainKey, Goal, Task } from '../../lib/types'
 import type { ItemLocation } from '../../lib/useHashRoute'
 import { GoalCard } from './GoalCard'
 import { GoalEditorSheet } from './GoalEditorSheet'
@@ -26,12 +26,11 @@ type TaskEditorState = { goal: Goal; task: Task } | null
 // Same rhythm as the thoughts list: render a first screenful, let the rest
 // arrive on request instead of mounting every goal card up front.
 const PAGE_SIZE = 30
-export function GoalsView({ item }: { item?: ItemLocation }) {
+export function GoalsView({ filterToolbar, item }: { filterToolbar: HTMLElement | null; item?: ItemLocation }) {
   const { data, dispatch, getData } = useApp()
   const { showToast } = useToast()
   const viewRef = useTaskInputViewport()
   const [completedOpen, setCompletedOpen] = useState(false)
-  const [sortOpen, setSortOpen] = useState(false)
   const [domainFilter, setDomainFilter] = useState<DomainKey | null>(null)
   const [goalEditor, setGoalEditor] = useState<GoalEditorState>(null)
   const [goalEditorOpen, setGoalEditorOpen] = useState(false)
@@ -69,8 +68,6 @@ export function GoalsView({ item }: { item?: ItemLocation }) {
     const used = new Set(data.goals.map((goal) => goal.domain))
     return DOMAINS.filter((domain) => used.has(domain.key))
   }, [data.goals])
-
-  const currentSort = GOAL_SORTS.find((item) => item.value === data.prefs.goalSort) ?? GOAL_SORTS[0]
 
   useLayoutEffect(() => {
     if (!item) return
@@ -120,6 +117,7 @@ export function GoalsView({ item }: { item?: ItemLocation }) {
   }
 
   const chooseDomain = (next: DomainKey | null) => {
+    if (next === domainFilter) return
     setDomainFilter(next)
     setVisibleCount(PAGE_SIZE)
   }
@@ -267,47 +265,28 @@ export function GoalsView({ item }: { item?: ItemLocation }) {
 
   return (
     <div className="goals-view" ref={viewRef}>
-      <div className="section-heading">
-        <h1>全部目标</h1>
-        <div className="section-actions">
-          {data.goals.length > 0 && (
-            <button type="button" className="sort-trigger" onClick={() => setSortOpen(true)}
-              aria-label={`排序方式：${currentSort.label}`} aria-haspopup="dialog" title={`排序方式：${currentSort.label}`}>
-              <Icon name="sort" size={18} />
-            </button>
-          )}
-          <AddButton label="新增目标" onClick={openNewGoal} />
-        </div>
-      </div>
-
-      {availableDomains.length > 1 ? (
-        <div className="filter-strip" aria-label="按类别筛选目标">
-          <button
-            type="button"
-            className={domainFilter === null ? 'filter-chip is-active' : 'filter-chip'}
-            onClick={() => chooseDomain(null)}
-            aria-pressed={domainFilter === null}
-          >
-            全部
-          </button>
-          {availableDomains.map((domain) => (
-            <button
-              type="button"
-              key={domain.key}
-              className={cx(
-                'filter-chip',
-                `domain-${domain.key}`,
-                domainFilter === domain.key && 'is-active',
-              )}
-              onClick={() => chooseDomain(domainFilter === domain.key ? null : domain.key)}
-              aria-pressed={domainFilter === domain.key}
-            >
-              <span className="domain-dot" />
-              {domain.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <h1 className="sr-only">全部目标</h1>
+      <PageFilter
+        toolbar={filterToolbar}
+        title="目标筛选"
+        filter={{
+          label: '按类别筛选',
+          options: [
+            { value: null, label: '全部' },
+            ...availableDomains.map((domain) => ({ value: domain.key, label: domain.label })),
+          ],
+          value: domainFilter,
+          onChange: chooseDomain,
+        }}
+        sort={data.goals.length ? {
+          options: GOAL_SORTS,
+          value: data.prefs.goalSort,
+          onChange: (value) => {
+            dispatch({ type: 'prefs/update', patch: { goalSort: value } })
+            if (value === 'manual') showToast('长按或拖动卡片调整顺序', { duration: 3600 })
+          },
+        } : undefined}
+      />
 
       {!data.goals.length ? (
         <EmptyState
@@ -421,21 +400,7 @@ export function GoalsView({ item }: { item?: ItemLocation }) {
         onRequestDelete={deleteTask}
       />
 
-      <ChoiceSheet<GoalSort>
-        open={sortOpen}
-        onClose={() => setSortOpen(false)}
-        title="目标排序"
-        titleId="goal-sort-title"
-        options={GOAL_SORTS}
-        value={data.prefs.goalSort}
-        onChange={(value) => {
-          dispatch({ type: 'prefs/update', patch: { goalSort: value } })
-          /* Choosing to arrange the list by hand is the only place the gesture
-             gets announced; every other road into it is the gesture itself. */
-          if (value === 'manual') showToast('长按或拖动卡片调整顺序', { duration: 3600 })
-        }}
-      />
-
+      <AddButton label="新增目标" onClick={openNewGoal} />
     </div>
   )
 }

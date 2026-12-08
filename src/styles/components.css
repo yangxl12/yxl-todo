@@ -195,37 +195,6 @@ input:focus-visible + .switch {
   height: 32px;
 }
 
-/* —— 排序触发器 —— */
-.sort-trigger {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--card-solid);
-  color: var(--ink-soft);
-  font-size: var(--fs-label);
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: var(--shadow-xs);
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease,
-    border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
-}
-
-.sort-trigger:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
-  color: var(--accent-text);
-}
-
-.sort-trigger:active {
-  transform: scale(0.97);
-}
-
 /* —— 文字动作 —— */
 .text-link {
   display: inline-flex;
