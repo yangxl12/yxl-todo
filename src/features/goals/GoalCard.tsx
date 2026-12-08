@@ -1,5 +1,5 @@
 import { useCalendarDay } from '../../lib/calendarDay'
-import { memo, useCallback, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { memo, useCallback, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
@@ -91,7 +91,7 @@ export const GoalCard = memo(function GoalCard({
   const [schedule, setSchedule] = useState('')
   const [adding, setAdding] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { total, done, complete, progress } = goalStats(goal)
+  const { total, done, complete, progress } = useMemo(() => goalStats(goal), [goal])
 
   // A goal with no steps keeps the input open: the card is the place to start,
   // so it should not need a tap before there is somewhere to type.
@@ -99,7 +99,7 @@ export const GoalCard = memo(function GoalCard({
 
   // Done steps stay in place so ticking one never moves the row under the
   // finger; ordering ignores `done` for the same reason.
-  const orderedTasks = orderTasks(goal.tasks)
+  const orderedTasks = useMemo(() => orderTasks(goal.tasks), [goal.tasks])
 
   const today = useCalendarDay()
   const tone = getDueTone(goal.dueDate, complete, today)

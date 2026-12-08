@@ -17,18 +17,20 @@
 
 .goal-item {
   position: relative;
-  transform: translate3d(0, var(--shift, 0px), 0);
   transition: transform var(--dur-base) var(--ease-out);
 }
 
-.goal-list > .goal-item {
-  animation: riseIn var(--dur-slow) var(--ease-out) both;
+.goal-list.is-reordering > .goal-item:not(.is-dragging) {
+  transform: translateY(var(--shift, 0px));
+}
+
+.goal-list > .goal-item:nth-child(-n + 4) {
+  animation: fadeIn var(--dur-slow) var(--ease-out) backwards;
 }
 .goal-list > .goal-item:nth-child(1) { animation-delay: 0ms; }
 .goal-list > .goal-item:nth-child(2) { animation-delay: 50ms; }
 .goal-list > .goal-item:nth-child(3) { animation-delay: 100ms; }
 .goal-list > .goal-item:nth-child(4) { animation-delay: 150ms; }
-.goal-list > .goal-item:nth-child(n + 5) { animation-delay: 190ms; }
 
 /* A press has to answer before the hold matures, otherwise the card looks
    dead for the first third of a second. It settles onto the page instead of

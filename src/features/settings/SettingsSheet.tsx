@@ -9,7 +9,7 @@ interface SettingsSheetProps {
   onClose: () => void
 }
 
-export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
+export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
   return (
     <Sheet
       open={open}

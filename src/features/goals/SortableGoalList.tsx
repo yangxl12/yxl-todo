@@ -27,6 +27,7 @@ const EDGE_ZONE = 88
 const MAX_SCROLL_STEP = 16
 
 interface Session {
+  card: HTMLElement
   id: string
   from: number
   to: number
@@ -93,6 +94,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
     itemsRef.current = items
   })
   const blockClick = useRef(0)
+  const commitTimer = useRef<number | undefined>(undefined)
   const [dragId, setDragId] = useState<string | null>(null)
   const [pressedId, setPressedId] = useState<string | null>(null)
   const [over, setOver] = useState(0)
@@ -103,9 +105,8 @@ export function SortableGoalList<T extends { id: string; title: string }>({
      re-render: a list of cards should not reconcile itself on every pixel. */
   const paint = useCallback(() => {
     const session = sessionRef.current
-    const container = containerRef.current
-    if (!session || !container) return
-    container.style.setProperty('--drag-y', `${session.offset}px`)
+    if (!session) return
+    session.card.style.setProperty('--drag-y', `${session.offset}px`)
     const count = session.heights.length
     const center = session.tops[session.from] + session.offset + session.heights[session.from] / 2
     let to = 0
@@ -126,6 +127,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
     if (!session || !container || session.active) return
     /* A quick second drag may begin while the previous drop is still inside
        its quiet window; the new one wants its transitions back. */
+    window.clearTimeout(commitTimer.current)
     container.removeAttribute('data-committing')
     const cards = Array.from(container.children) as HTMLElement[]
     if (!cards.length) return
@@ -142,7 +144,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
       window.clearTimeout(session.hold)
       session.hold = null
     }
-    container.style.setProperty('--drag-y', '0px')
+    session.card.style.setProperty('--drag-y', '0px')
     document.body.classList.add('is-reordering')
     setSettling(false)
     setPressedId(null)
@@ -162,15 +164,12 @@ export function SortableGoalList<T extends { id: string; title: string }>({
       } else if (current.clientY > viewport - EDGE_ZONE) {
         delta = Math.ceil(((current.clientY - (viewport - EDGE_ZONE)) / EDGE_ZONE) * MAX_SCROLL_STEP)
       }
-      if (delta !== 0) {
-        const before = window.scrollY
-        /* The page smooth-scrolls by default; a drag needs the step now. */
-        window.scrollBy({ top: delta, left: 0, behavior: 'instant' })
-        const moved = window.scrollY - before
-        if (moved !== 0) {
-          current.offset += moved
-          paint()
-        }
+      /* The page smooth-scrolls by default; a drag needs the step now. */
+      if (delta !== 0) window.scrollBy({ top: delta, left: 0, behavior: 'instant' })
+      const offset = current.clientY - current.startY + (window.scrollY - current.scrollStart)
+      if (offset !== current.offset) {
+        current.offset = offset
+        paint()
       }
       current.frame = window.requestAnimationFrame(step)
     }
@@ -197,6 +196,12 @@ export function SortableGoalList<T extends { id: string; title: string }>({
       window.cancelAnimationFrame(session.frame)
       session.frame = null
     }
+    // Pointer release can arrive before the animation frame for the last move.
+    const offset = session.clientY - session.startY + (window.scrollY - session.scrollStart)
+    if (session.offset !== offset) {
+      session.offset = offset
+      paint()
+    }
     const count = session.heights.length
     const positions = layoutPositions(
       orderAfter(session.from, session.to, count),
@@ -215,7 +220,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
     /* The transition has to be in place before the target offset lands,
        otherwise the card teleports to its slot and only then smooths out. */
     session.frame = window.requestAnimationFrame(() => {
-      container.style.setProperty('--drag-y', `${target}px`)
+      session.card.style.setProperty('--drag-y', `${target}px`)
       session.frame = null
     })
     if (moved && navigator.vibrate) navigator.vibrate(6)
@@ -230,19 +235,18 @@ export function SortableGoalList<T extends { id: string; title: string }>({
          data attribute because React owns `className` here and would wipe a
          hand-added class on the very render that follows. */
       list?.setAttribute('data-committing', '')
+      session.card.style.removeProperty('--drag-y')
       sessionRef.current = null
       document.body.classList.remove('is-reordering')
       setDragId(null)
       setPressedId(null)
       setSettling(false)
       if (moved) onReorder(id, to)
-      window.setTimeout(() => {
-        const settled = containerRef.current
-        settled?.style.removeProperty('--drag-y')
-        settled?.removeAttribute('data-committing')
+      commitTimer.current = window.setTimeout(() => {
+        list?.removeAttribute('data-committing')
       }, COMMIT_QUIET_MS)
     }, SETTLE_MS)
-  }, [onReorder])
+  }, [onReorder, paint])
 
   useEffect(() => {
     const onMove = (event: PointerEvent) => {
@@ -261,10 +265,6 @@ export function SortableGoalList<T extends { id: string; title: string }>({
         }
         lift()
       }
-      const current = sessionRef.current
-      if (!current || !current.active) return
-      current.offset = event.clientY - current.startY + (window.scrollY - current.scrollStart)
-      paint()
     }
     const onUp = (event: PointerEvent) => {
       const session = sessionRef.current
@@ -273,6 +273,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
         cancel()
         return
       }
+      if (event.type === 'pointerup') session.clientY = event.clientY
       drop()
     }
     window.addEventListener('pointermove', onMove)
@@ -283,7 +284,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
     }
-  }, [cancel, drop, lift, paint])
+  }, [cancel, drop, lift])
 
   /* Bound once and non-passive: while a card is lifted the page must not
      scroll under it, but the moment before the hold matures it still should. */
@@ -300,6 +301,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
   /* Leaving the page mid-drag must not leave the body unable to select text
      or the list stuck in its grabbing cursor. */
   useEffect(() => () => {
+    window.clearTimeout(commitTimer.current)
     const session = sessionRef.current
     if (session) {
       if (session.hold !== null) window.clearTimeout(session.hold)
@@ -322,6 +324,7 @@ export function SortableGoalList<T extends { id: string; title: string }>({
     const goal = itemsRef.current[from]
     if (!goal) return
     const session: Session = {
+      card,
       id: goal.id,
       from,
       to: from,
@@ -384,7 +387,8 @@ export function SortableGoalList<T extends { id: string; title: string }>({
     >
       {items.map((item, index) => {
         const dragging = dragId === item.id
-        const shift = positions && session && !dragging ? positions[index] - session.tops[index] : 0
+        const position = positions?.[index]
+        const shift = position !== undefined && session && !dragging ? position - session.tops[index] : 0
         return (
           <div
             key={item.id}

@@ -368,7 +368,7 @@ const QuoteCard = memo(function QuoteCard({
 
 const BUILTIN_IDS = new Set(FIRE_ITEMS.map((item) => item.id))
 
-export function FireView({ filterToolbar, item, onChat }: {
+export default function FireView({ filterToolbar, item, onChat }: {
   filterToolbar: HTMLElement | null
   item?: ItemLocation
   onChat: FireActions['onChat']

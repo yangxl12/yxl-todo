@@ -1,10 +1,24 @@
 import type { Parent } from 'mdast'
-import { useId } from 'react'
+import { memo, useId } from 'react'
 import Markdown, { defaultUrlTransform } from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 
 const imageDataUrl = /^data:image\/(?:png|jpeg|gif|webp|avif|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon);base64,/i
+const plainParagraph = /^[\p{L}\p{N}][\p{L}\p{N} \u3000-\u303f\uff01-\uff60]*$/u
+
+function previewSource(text: string) {
+  if (text.length <= 900) return text
+  const boundary = /\r?\n[ \t]*\r?\n/g
+  boundary.lastIndex = 480
+  const end = boundary.exec(text)?.index ?? Infinity
+  if (end > 900) return text
+  const excerpt = text.slice(0, end)
+  // Fenced code can contain blank lines. Reference links and footnotes can
+  // depend on definitions later in the document.
+  if (/(?:```|~~~)/.test(excerpt) || /(?:^|\n)[ \t>]*\[[^\n]*\]:/.test(text)) return text
+  return excerpt
+}
 
 function renderMarkdownBreaks() {
   // The editor uses a standalone <br /> to preserve an empty paragraph.
@@ -20,8 +34,12 @@ function renderMarkdownBreaks() {
   return renderBreaks
 }
 
-export function IdeaMarkdown({ text }: { text: string }) {
+export const IdeaMarkdown = memo(function IdeaMarkdown({ text }: { text: string }) {
   const id = useId()
+
+  if (plainParagraph.test(text)) {
+    return <div className="idea-card-text idea-markdown"><p>{text.trimEnd()}</p></div>
+  }
 
   return (
     <div className="idea-card-text idea-markdown">
@@ -47,8 +65,8 @@ export function IdeaMarkdown({ text }: { text: string }) {
           table: ({ children }) => <div className="idea-markdown-table"><table>{children}</table></div>,
         }}
       >
-        {text}
+        {previewSource(text)}
       </Markdown>
     </div>
   )
-}
+})

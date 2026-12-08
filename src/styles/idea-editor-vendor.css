@@ -1,0 +1,10 @@
+@import '@milkdown/crepe/theme/common/prosemirror.css' layer(milkdown);
+@import '@milkdown/crepe/theme/common/reset.css' layer(milkdown);
+@import '@milkdown/crepe/theme/common/code-mirror.css' layer(milkdown);
+@import '@milkdown/crepe/theme/common/cursor.css' layer(milkdown);
+@import '@milkdown/crepe/theme/common/image-block.css' layer(milkdown);
+@import '@milkdown/crepe/theme/common/link-tooltip.css' layer(milkdown);
+@import '@milkdown/crepe/theme/common/list-item.css' layer(milkdown);
+@import '@milkdown/crepe/theme/common/placeholder.css' layer(milkdown);
+@import '@milkdown/crepe/theme/common/toolbar.css' layer(milkdown);
+@import '@milkdown/crepe/theme/common/table.css' layer(milkdown);

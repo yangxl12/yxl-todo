@@ -8,6 +8,7 @@ import { useToast } from '../../components/Toast'
 import { DOMAINS, GOAL_SORTS } from '../../lib/domains'
 import { focusItem, taskElementId } from '../../lib/itemFocus'
 import { useApp } from '../../lib/store'
+import { useProgressiveCount } from '../../lib/useProgressiveCount'
 import { useTrashAction } from '../../lib/useTrashAction'
 import { newId } from '../../lib/utils'
 import type { DomainKey, Goal, Task } from '../../lib/types'
@@ -26,7 +27,7 @@ type TaskEditorState = { goal: Goal; task: Task } | null
 // Same rhythm as the thoughts list: render a first screenful, let the rest
 // arrive on request instead of mounting every goal card up front.
 const PAGE_SIZE = 30
-export function GoalsView({ filterToolbar, item }: { filterToolbar: HTMLElement | null; item?: ItemLocation }) {
+export default function GoalsView({ filterToolbar, item }: { filterToolbar: HTMLElement | null; item?: ItemLocation }) {
   const { data, dispatch, getData } = useApp()
   const { showToast } = useToast()
   const viewRef = useTaskInputViewport()
@@ -55,13 +56,16 @@ export function GoalsView({ filterToolbar, item }: { filterToolbar: HTMLElement 
       domainFilter ? sortedCompleted.filter((goal) => goal.domain === domainFilter) : sortedCompleted,
     [domainFilter, sortedCompleted],
   )
+  // A deep link or newly added goal needs its row in the layout before focus.
+  const renderedCount = useProgressiveCount(Math.min(visibleCount, visibleActive.length), 4, Boolean(item || newGoalId))
+  const completedCount = useProgressiveCount(completedOpen ? Math.min(visibleCount, visibleCompleted.length) : 0, 4, Boolean(item))
   const shownActive = useMemo(
-    () => visibleActive.slice(0, visibleCount),
-    [visibleActive, visibleCount],
+    () => visibleActive.slice(0, renderedCount),
+    [visibleActive, renderedCount],
   )
   const shownCompleted = useMemo(
-    () => visibleCompleted.slice(0, visibleCount),
-    [visibleCompleted, visibleCount],
+    () => visibleCompleted.slice(0, completedCount),
+    [visibleCompleted, completedCount],
   )
 
   const availableDomains = useMemo(() => {
@@ -312,7 +316,7 @@ export function GoalsView({ filterToolbar, item }: { filterToolbar: HTMLElement 
               <SortableGoalList manual={data.prefs.goalSort === 'manual'} items={shownActive} onReorder={reorderGoals}>
                 {renderGoal}
               </SortableGoalList>
-              {visibleActive.length > shownActive.length ? (
+              {renderedCount >= PAGE_SIZE && visibleActive.length > shownActive.length ? (
                 <div className="load-more">
                   <Button
                     variant="ghost"
@@ -352,7 +356,7 @@ export function GoalsView({ filterToolbar, item }: { filterToolbar: HTMLElement 
                   <div className="goal-list goal-list-completed">
                     {shownCompleted.map(renderGoal)}
                   </div>
-                  {visibleCompleted.length > shownCompleted.length ? (
+                  {completedCount >= PAGE_SIZE && visibleCompleted.length > shownCompleted.length ? (
                     <div className="load-more">
                       <Button
                         variant="ghost"

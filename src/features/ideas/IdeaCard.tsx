@@ -10,6 +10,7 @@ interface IdeaCardProps {
   idea: Idea
   isNew: boolean
   onOpen: (ideaId: string) => void
+  onOpenIntent: () => void
   onDelete: (idea: Idea) => void
   onCopy: (text: string) => void
 }
@@ -18,6 +19,7 @@ export const IdeaCard = memo(function IdeaCard({
   idea,
   isNew,
   onOpen,
+  onOpenIntent,
   onDelete,
   onCopy,
 }: IdeaCardProps) {
@@ -72,6 +74,8 @@ export const IdeaCard = memo(function IdeaCard({
             className="idea-card-open"
             aria-label={`打开念头：${idea.text.slice(0, 40)}`}
             onClick={() => onOpen(idea.id)}
+            onPointerEnter={onOpenIntent}
+            onFocus={onOpenIntent}
           >
             <Icon name="chevronRight" size={18} />
           </button>

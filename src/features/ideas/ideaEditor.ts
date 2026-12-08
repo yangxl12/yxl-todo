@@ -1,7 +1,3 @@
-import { css } from '@codemirror/lang-css'
-import { javascript } from '@codemirror/lang-javascript'
-import { json } from '@codemirror/lang-json'
-import { python } from '@codemirror/lang-python'
 import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
 import { CrepeBuilder } from '@milkdown/crepe/builder'
@@ -21,13 +17,14 @@ import { Selection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import type { Parser, Serializer } from '@milkdown/kit/transformer'
 import { $inputRule } from '@milkdown/kit/utils'
+import '../../styles/idea-editor-vendor.css'
 
 const languages = [
-  LanguageDescription.of({ name: 'JavaScript', alias: ['js', 'jsx', 'mjs'], load: async () => javascript({ jsx: true }) }),
-  LanguageDescription.of({ name: 'TypeScript', alias: ['ts', 'tsx'], load: async () => javascript({ typescript: true, jsx: true }) }),
-  LanguageDescription.of({ name: 'JSON', support: json() }),
-  LanguageDescription.of({ name: 'CSS', support: css() }),
-  LanguageDescription.of({ name: 'Python', alias: ['py'], support: python() }),
+  LanguageDescription.of({ name: 'JavaScript', alias: ['js', 'jsx', 'mjs'], load: async () => (await import('@codemirror/lang-javascript')).javascript({ jsx: true }) }),
+  LanguageDescription.of({ name: 'TypeScript', alias: ['ts', 'tsx'], load: async () => (await import('@codemirror/lang-javascript')).javascript({ typescript: true, jsx: true }) }),
+  LanguageDescription.of({ name: 'JSON', load: async () => (await import('@codemirror/lang-json')).json() }),
+  LanguageDescription.of({ name: 'CSS', load: async () => (await import('@codemirror/lang-css')).css() }),
+  LanguageDescription.of({ name: 'Python', alias: ['py'], load: async () => (await import('@codemirror/lang-python')).python() }),
 ]
 
 const codeColors = syntaxHighlighting(HighlightStyle.define([

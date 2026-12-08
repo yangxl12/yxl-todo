@@ -1,15 +1,15 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { Button, IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
-import type { ChatConversation } from '../../lib/types'
+import type { ChatConversation, ChatMessage } from '../../lib/types'
 import { ChatMarkdown } from './ChatMarkdown'
-import type { ChatReply } from './useChat'
+import type { ChatSession } from './useChat'
 
 interface ChatThreadProps {
   chat?: ChatConversation
   missing: boolean
   connected: boolean
-  reply?: ChatReply
+  replies: ChatSession['replies']
   ideaExists: (messageId: string) => boolean
   onIdea: (messageId: string, text: string) => void
   onSend: (text: string) => boolean
@@ -18,12 +18,45 @@ interface ChatThreadProps {
   onSettings: () => void
 }
 
+const ChatMessages = memo(function ChatMessages({ messages, ideaExists, onIdea }: {
+  messages: ChatMessage[]
+  ideaExists: ChatThreadProps['ideaExists']
+  onIdea: ChatThreadProps['onIdea']
+}) {
+  return (
+    <ol className="chat-messages" aria-label="消息" aria-live="polite">
+      {messages.map((message) => {
+        const saved = message.role === 'assistant' && ideaExists(message.id)
+        return (
+          <li className={`chat-message chat-message-${message.role}`} key={message.id}>
+            {message.role === 'user' ? (
+              <p className="chat-user-text">
+                <span className="sr-only">你：</span>{message.content}
+              </p>
+            ) : (
+              <>
+                <span className="sr-only">AI：</span>
+                <ChatMarkdown text={message.content} />
+                <Button className="chat-save-idea" size="small" variant="ghost"
+                  icon={saved ? 'arrowUpRight' : 'notes'} onClick={() => onIdea(message.id, message.content)}>
+                  {saved ? '查看念头' : '存为念头'}
+                </Button>
+              </>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+})
+
 export function ChatThread({
-  chat, missing, connected, reply, ideaExists, onIdea, onSend, onRetry, onStop, onSettings,
+  chat, missing, connected, replies, ideaExists, onIdea, onSend, onRetry, onStop, onSettings,
 }: ChatThreadProps) {
   const [draft, setDraft] = useState('')
   const scrollArea = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const reply = useSyncExternalStore(replies.subscribe, () => chat && replies.get(chat.id))
   const running = Boolean(reply?.running)
   const waiting = chat?.messages.at(-1)?.role === 'user'
   const canSend = connected && !running && Boolean(draft.trim())
@@ -63,31 +96,7 @@ export function ChatThread({
                 <p>{chat.source.content}</p>
               </details>
             ) : null}
-            <ol className="chat-messages" aria-label="消息" aria-live="polite">
-              {chat.messages.map((message) => (
-                <li className={`chat-message chat-message-${message.role}`} key={message.id}>
-                  {message.role === 'user' ? (
-                    <p className="chat-user-text">
-                      <span className="sr-only">你：</span>{message.content}
-                    </p>
-                  ) : (
-                    <>
-                      <span className="sr-only">AI：</span>
-                      <ChatMarkdown text={message.content} />
-                      <Button
-                        className="chat-save-idea"
-                        size="small"
-                        variant="ghost"
-                        icon={ideaExists(message.id) ? 'arrowUpRight' : 'notes'}
-                        onClick={() => onIdea(message.id, message.content)}
-                      >
-                        {ideaExists(message.id) ? '查看念头' : '存为念头'}
-                      </Button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ol>
+            <ChatMessages messages={chat.messages} ideaExists={ideaExists} onIdea={onIdea} />
             {waiting ? (
               <div className="chat-pending">
                 {reply?.text ? <ChatMarkdown text={reply.text} /> : null}

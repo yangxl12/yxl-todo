@@ -1,6 +1,6 @@
 import { DOMAIN_MAP, PRIORITY_LABEL } from '../../lib/domains'
 import type { AppData, ComposerDraft } from '../../lib/types'
-import { getFireLibrary } from '../fire/fireLibrary'
+import type { FireItem } from '../fire/fireContent'
 
 export type SearchTarget =
   | { kind: 'idea'; id: string }
@@ -9,7 +9,13 @@ export type SearchTarget =
   | { kind: 'task'; id: string; goalId: string }
   | { kind: 'fire'; id: string }
 
-type SearchCategory = 'ideas' | 'goals' | 'fire'
+export type SearchCategory = 'ideas' | 'goals' | 'fire'
+export type SearchLimits = Record<SearchCategory, number>
+
+export interface SearchSource extends Pick<AppData, 'ideas' | 'goals'> {
+  fire: FireItem[]
+  draft: ComposerDraft | null
+}
 
 interface Entry {
   target: SearchTarget
@@ -22,7 +28,7 @@ interface Entry {
 interface IndexedEntry extends Entry {
   normalizedTitle: string
   normalizedDetail: string[]
-  searchableText: string
+  normalizedContext: string
 }
 
 export interface SearchResult {
@@ -32,15 +38,25 @@ export interface SearchResult {
   excerpt?: string
 }
 
+export type SearchPage = Record<SearchCategory, { total: number; results: SearchResult[] }>
+export type SearchRequest =
+  | { source: SearchSource }
+  | { id: number; query: string; limits: SearchLimits }
+
+export interface SearchResponse {
+  id: number
+  page: SearchPage
+}
+
 const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase('zh-CN')
 
 function ideaTitle(text: string) {
-  return text.split('\n').find((line) => line.trim())?.trim() ?? '无标题念头'
+  return /[^\s][^\n]*/.exec(text)?.[0].trimEnd() ?? '无标题念头'
 }
 
-export function buildSearchIndex(data: AppData, draft: ComposerDraft | null): IndexedEntry[] {
+function buildSearchIndex({ ideas, draft, goals, fire }: SearchSource): IndexedEntry[] {
   const entries: Entry[] = []
-  for (const idea of data.ideas) {
+  for (const idea of ideas) {
     entries.push({
       target: { kind: 'idea', id: idea.id }, category: 'ideas', title: ideaTitle(idea.text),
       detail: [idea.text, ...idea.tags],
@@ -52,7 +68,7 @@ export function buildSearchIndex(data: AppData, draft: ComposerDraft | null): In
       context: '草稿', detail: [draft.text, ...draft.tags],
     })
   }
-  for (const goal of data.goals) {
+  for (const goal of goals) {
     const domain = DOMAIN_MAP[goal.domain].label
     entries.push({
       target: { kind: 'goal', id: goal.id }, category: 'goals', title: goal.title,
@@ -65,7 +81,7 @@ export function buildSearchIndex(data: AppData, draft: ComposerDraft | null): In
       })
     }
   }
-  for (const item of getFireLibrary(data.fireCards, data.fireHidden)) {
+  for (const item of fire) {
     entries.push({
       target: { kind: 'fire', id: item.id }, category: 'fire',
       title: item.kind === 'method' ? item.title : item.body,
@@ -75,12 +91,15 @@ export function buildSearchIndex(data: AppData, draft: ComposerDraft | null): In
         : [item.theme, item.title, item.excerpt ?? '', item.note ?? '', item.practice ?? '', item.source, item.sourceUrl ?? ''],
     })
   }
-  return entries.map((entry) => ({
-    ...entry,
-    normalizedTitle: normalize(entry.title),
-    normalizedDetail: entry.detail.map(normalize),
-    searchableText: normalize([entry.title, entry.context, ...entry.detail].join('\n')),
-  }))
+  return entries.map((entry) => {
+    const normalizedDetail = entry.detail.map(normalize)
+    return {
+      ...entry,
+      normalizedDetail,
+      normalizedTitle: entry.title === entry.detail[0] ? normalizedDetail[0] : normalize(entry.title),
+      normalizedContext: normalize(entry.context ?? ''),
+    }
+  })
 }
 
 function excerptFor(entry: IndexedEntry, terms: string[]) {
@@ -99,26 +118,39 @@ function excerptFor(entry: IndexedEntry, terms: string[]) {
   return `${start ? '…' : ''}${value.slice(start, end)}${value.length > end ? '…' : ''}`
 }
 
-export function searchLibrary(index: IndexedEntry[], query: string) {
-  const groups: Record<SearchCategory, SearchResult[]> = { ideas: [], goals: [], fire: [] }
-  const phrase = normalize(query).trim()
-  if (!phrase) return groups
-
-  const terms = phrase.split(/\s+/)
-  const matches = index
-    .filter((entry) => terms.every((term) => entry.searchableText.includes(term)))
-    .map((entry) => ({
-      entry,
-      score: entry.normalizedTitle.startsWith(phrase)
-        ? terms.length + 1
-        : terms.filter((term) => entry.normalizedTitle.includes(term)).length,
-    }))
-    .sort((a, b) => b.score - a.score)
-
-  for (const { entry } of matches) {
-    groups[entry.category].push({
-      target: entry.target, title: entry.title, context: entry.context, excerpt: excerptFor(entry, terms),
-    })
+export function createSearchIndex(source: SearchSource) {
+  const index = buildSearchIndex(source)
+  let previousQuery: string | undefined
+  let terms: string[] = []
+  let matches: { entry: IndexedEntry; score: number }[] = []
+  return (query: string, limits: SearchLimits): SearchPage => {
+    if (query !== previousQuery) {
+      previousQuery = query
+      const phrase = normalize(query).trim()
+      terms = phrase.split(/\s+/)
+      matches = index.flatMap((entry) => {
+        const titleMatches = terms.filter((term) => entry.normalizedTitle.includes(term)).length
+        const matchesAll = titleMatches === terms.length || terms.every((term) =>
+          entry.normalizedTitle.includes(term) || entry.normalizedContext.includes(term)
+          || entry.normalizedDetail.some((field) => field.includes(term)),
+        )
+        if (!matchesAll) return []
+        return [{ entry, score: entry.normalizedTitle.startsWith(phrase) ? terms.length + 1 : titleMatches }]
+      }).sort((a, b) => b.score - a.score)
+    }
+    const page: SearchPage = {
+      ideas: { total: 0, results: [] },
+      goals: { total: 0, results: [] },
+      fire: { total: 0, results: [] },
+    }
+    for (const { entry } of matches) {
+      const group = page[entry.category]
+      group.total += 1
+      if (group.results.length >= limits[entry.category]) continue
+      group.results.push({
+        target: entry.target, title: entry.title, context: entry.context, excerpt: excerptFor(entry, terms),
+      })
+    }
+    return page
   }
-  return groups
 }

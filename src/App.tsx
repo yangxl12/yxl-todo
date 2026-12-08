@@ -15,15 +15,20 @@ import { formatFullDate, toDateKey } from './lib/date'
 import { InstallProvider } from './lib/useInstallPrompt'
 import { cx } from './lib/utils'
 import { IdeasView } from './features/ideas/IdeasView'
-import { GoalsView } from './features/goals/GoalsView'
-import { FireView } from './features/fire/FireView'
 import { useChat } from './features/chat/useChat'
-import { SettingsSheet } from './features/settings/SettingsSheet'
 import { SearchDialog } from './features/search/SearchDialog'
 import type { SearchTarget } from './features/search/searchIndex'
 
+const GoalsView = lazy(() => import('./features/goals/GoalsView'))
+const FireView = lazy(() => import('./features/fire/FireView'))
 const ChatView = lazy(() => import('./features/chat/ChatView'))
-const IdeaDetailView = lazy(() => import('./features/ideas/IdeaDetailView'))
+const loadIdeaDetail = () => import('./features/ideas/IdeaDetailView')
+const IdeaDetailView = lazy(loadIdeaDetail)
+const SettingsSheet = lazy(() => import('./features/settings/SettingsSheet'))
+
+function preloadIdeaDetail() {
+  void loadIdeaDetail().catch(() => {})
+}
 
 /**
  * A page swap lands on its line before the first frame. The stylesheet scrolls
@@ -56,6 +61,7 @@ function AppContent() {
   const resolvedDark = useTheme(data.prefs.theme, ready)
   // 刚从「检查更新」换过来，就把设置接着摊开，让人看见版本确实动了。
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
+  const [settingsMounted, setSettingsMounted] = useState(settingsOpen)
   const [searchOpen, setSearchOpen] = useState(false)
   const [filterToolbar, setFilterToolbar] = useState<HTMLDivElement | null>(null)
   const [chatBackActions, setChatBackActions] = useState<HTMLDivElement | null>(null)
@@ -115,7 +121,10 @@ function AppContent() {
     if (id) openChat(id)
     else showToast('对话未能创建，请重试。', { tone: 'error' })
   }, [openChat, showToast, startChat])
-  const showSettings = () => setSettingsOpen(true)
+  const showSettings = useCallback(() => {
+    setSettingsMounted(true)
+    setSettingsOpen(true)
+  }, [])
   const onChatPage = tab === 'ai'
   useEffect(() => {
     const reset = () => {
@@ -258,10 +267,24 @@ function AppContent() {
                       <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
                     </Suspense>
                   )
-                  : <IdeasView filterToolbar={filterToolbar} onOpenIdea={openFromList} onCompose={composeFromList} />
+                  : <IdeasView
+                      filterToolbar={filterToolbar}
+                      restoringScroll={wasOnThoughtPage.current && listScroll.current > 0}
+                      onOpenIdea={openFromList}
+                      onCompose={composeFromList}
+                      onEditorIntent={preloadIdeaDetail}
+                    />
               ) : null}
-              {tab === 'goals' ? <GoalsView filterToolbar={filterToolbar} item={item} /> : null}
-              {tab === 'fire' ? <FireView filterToolbar={filterToolbar} item={item} onChat={openFireChat} /> : null}
+              {tab === 'goals' ? (
+                <Suspense fallback={null}>
+                  <GoalsView filterToolbar={filterToolbar} item={item} />
+                </Suspense>
+              ) : null}
+              {tab === 'fire' ? (
+                <Suspense fallback={null}>
+                  <FireView filterToolbar={filterToolbar} item={item} onChat={openFireChat} />
+                </Suspense>
+              ) : null}
               {onChatPage ? (
                 <Suspense fallback={null}>
                   <ChatView
@@ -281,7 +304,11 @@ function AppContent() {
       </div>
 
       {onThoughtPage || onChatPage ? null : <BottomNav active={tab} onNavigate={navigate} />}
-      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      {settingsMounted ? (
+        <Suspense fallback={null}>
+          <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+        </Suspense>
+      ) : null}
       <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} onFinish={finishSearch} />
     </>
   )

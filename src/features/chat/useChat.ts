@@ -15,23 +15,39 @@ export interface ChatReply {
   notice?: string
 }
 
+const REPLY_INTERVAL_MS = 80
+
+function createReplyStore() {
+  const replies = new Map<string, ChatReply>()
+  const listeners = new Set<() => void>()
+  const notify = () => listeners.forEach((listener) => listener())
+  return {
+    get: (id: string) => replies.get(id),
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+    show(id: string, reply?: ChatReply) {
+      if (reply) replies.set(id, reply)
+      else if (!replies.delete(id)) return
+      notify()
+    },
+    clear() {
+      if (!replies.size) return
+      replies.clear()
+      notify()
+    },
+  }
+}
+
 function userMessage(content: string): ChatMessage {
   return { id: newId(), role: 'user', content }
 }
 
 export function useChat() {
   const { dispatch, getData } = useApp()
-  const [replies, setReplies] = useState<ReadonlyMap<string, ChatReply>>(() => new Map())
+  const [replies] = useState(createReplyStore)
   const requests = useRef(new Map<string, AbortController>())
-
-  const showReply = useCallback((id: string, reply?: ChatReply) => {
-    setReplies((previous) => {
-      const next = new Map(previous)
-      if (reply) next.set(id, reply)
-      else next.delete(id)
-      return next
-    })
-  }, [])
 
   useEffect(() => {
     const reset = () => {
@@ -40,14 +56,14 @@ export function useChat() {
     }
     const onDataChanged = () => {
       reset()
-      setReplies(new Map())
+      replies.clear()
     }
     window.addEventListener('shiyan:data-changed', onDataChanged)
     return () => {
       reset()
       window.removeEventListener('shiyan:data-changed', onDataChanged)
     }
-  }, [])
+  }, [replies])
 
   const generate = useCallback(async (chat: ChatConversation) => {
     const { id, source } = chat
@@ -58,7 +74,9 @@ export function useChat() {
     const request = new AbortController()
     requests.current.set(id, request)
     const isCurrent = () => requests.current.get(id) === request
-    showReply(id, { running: true, text: '' })
+    let pendingText = ''
+    let replyTimer: number | undefined
+    replies.show(id, { running: true, text: '' })
     try {
       const result = await chatText({
         apiKey,
@@ -71,12 +89,18 @@ export function useChat() {
         maxTokens: 8192,
         signal: request.signal,
         onContent: (text) => {
-          if (isCurrent()) showReply(id, { running: true, text })
+          if (!isCurrent()) return
+          pendingText = text
+          if (replyTimer !== undefined) return
+          replyTimer = window.setTimeout(() => {
+            replyTimer = undefined
+            if (isCurrent()) replies.show(id, { running: true, text: pendingText })
+          }, REPLY_INTERVAL_MS)
         },
       })
       if (!isCurrent()) return
       if (result.status !== 'complete') {
-        showReply(id, {
+        replies.show(id, {
           running: false,
           text: result.text,
           notice: result.status === 'stopped' ? '已停止生成。' : '回复未完整送达，可以重试。',
@@ -87,18 +111,19 @@ export function useChat() {
         type: 'chat/append', id, after: last.id,
         message: { id: newId(), role: 'assistant', content: result.text },
       })
-      if (saved) showReply(id)
-      else showReply(id, { running: false, text: result.text, notice: '回复未能保存，可以重试。' })
+      if (saved) replies.show(id)
+      else replies.show(id, { running: false, text: result.text, notice: '回复未能保存，可以重试。' })
     } catch (error) {
       if (!isCurrent()) return
       const notice = error instanceof DeepSeekError && error.kind !== 'timeout'
         ? error.message
         : '这次没能收到回复，请稍后重试。'
-      showReply(id, { running: false, text: '', notice })
+      replies.show(id, { running: false, text: '', notice })
     } finally {
+      window.clearTimeout(replyTimer)
       if (isCurrent()) requests.current.delete(id)
     }
-  }, [dispatch, getData, showReply])
+  }, [dispatch, getData, replies])
 
   const start = useCallback((text: string, source?: FireChatSource) => {
     const chat: ChatConversation = { id: newId(), source, messages: [userMessage(text)] }
@@ -129,7 +154,7 @@ export function useChat() {
     if (!dispatch({ type: 'chat/remove', id })) return false
     stop(id)
     requests.current.delete(id)
-    showReply(id)
+    replies.show(id)
     return true
   }
 

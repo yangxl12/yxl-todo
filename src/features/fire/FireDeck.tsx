@@ -103,6 +103,8 @@ export function FireDeck<T extends { id: string }>({
     x: number
     y: number
     base: number
+    width: number
+    offset: number
     axis: null | 'x' | 'y'
     pulled: boolean
     lastX: number
@@ -112,12 +114,14 @@ export function FireDeck<T extends { id: string }>({
   const turning = useRef<1 | -1 | null>(null)
   const queued = useRef<1 | -1 | null>(null)
   const timer = useRef<number | null>(null)
+  const dragFrame = useRef<number | null>(null)
   const muteClick = useRef(false)
   const shown = useRef(index)
 
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current)
+      if (dragFrame.current !== null) window.cancelAnimationFrame(dragFrame.current)
     },
     [],
   )
@@ -223,6 +227,8 @@ export function FireDeck<T extends { id: string }>({
       x: event.clientX,
       y: event.clientY,
       base,
+      width: event.currentTarget.clientWidth,
+      offset: base,
       axis: null,
       pulled: false,
       lastX: event.clientX,
@@ -253,15 +259,25 @@ export function FireDeck<T extends { id: string }>({
       active.lastX = event.clientX
       active.lastT = now
     }
-    const width = viewport.current?.clientWidth ?? 0
     const pulled = active.base + dx
-    const held = width ? Math.max(-width, Math.min(width, pulled)) : pulled
-    place(held, false)
+    active.offset = active.width ? Math.max(-active.width, Math.min(active.width, pulled)) : pulled
+    if (dragFrame.current === null) {
+      dragFrame.current = window.requestAnimationFrame(() => {
+        dragFrame.current = null
+        if (gesture.current === active && track.current) {
+          track.current.style.transform = `translate3d(${active.offset}px, 0, 0)`
+        }
+      })
+    }
   }
 
   const release = (cancelled: boolean) => {
     const active = gesture.current
     gesture.current = null
+    if (dragFrame.current !== null) {
+      window.cancelAnimationFrame(dragFrame.current)
+      dragFrame.current = null
+    }
     setDragging(false)
     if (!active) return
     if (active.pulled) muteClick.current = true
@@ -269,7 +285,7 @@ export function FireDeck<T extends { id: string }>({
       place(0, true)
       return
     }
-    const x = position()
+    const x = active.offset
     // 手指停下来再松开，不该被最后一段速度带走。
     const speed = performance.now() - active.lastT > 120 ? 0 : active.vx
     const thrown = Math.abs(speed) > FLICK && Math.abs(x) > FLICKED

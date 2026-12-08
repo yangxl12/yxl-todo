@@ -496,6 +496,9 @@ class BrowserTest(unittest.TestCase):
         self.create_idea("便携版离线念头", portable)
         portable.reload()
         expect(portable.get_by_text("便携版离线念头")).to_be_visible()
+        portable.get_by_role("button", name="全局搜索", exact=True).click()
+        portable.get_by_role("searchbox").fill("离线念头")
+        expect(portable.get_by_role("dialog").get_by_role("button", name="便携版离线念头")).to_be_visible()
         self.assertEqual(errors, [])
 
 
@@ -1200,6 +1203,25 @@ class BrowserTest(unittest.TestCase):
         expect(self.page.locator("#fire-q0")).to_be_focused()
         self.page.go_back()
         expect(row).to_be_focused()
+
+    def test_search_finds_full_notes_and_keeps_counts_when_showing_more(self):
+        prefix = "## 测试长笔记\n\n" + "**正文**与[链接](https://example.com)。\n\n" * 70
+        notes = [idea(f"长篇 {i}\n\n{prefix}独有的末尾标记", f"long-{i}") for i in range(11)]
+        self.seed(library(*notes))
+        self.open_app()
+        expect(self.page.locator(".idea-card-text").first).not_to_contain_text("独有的末尾标记")
+
+        dialog = self.search_dialog()
+        search = dialog.get_by_role("searchbox")
+        search.fill("长篇")
+        search.fill("独有的末尾标记")
+        expect(dialog.get_by_role("status")).to_have_text("找到 11 条结果")
+        expect(dialog.locator(".search-result")).to_have_count(8)
+        dialog.get_by_role("button", name="显示更多念头").click()
+        expect(dialog.locator(".search-result")).to_have_count(11)
+        expect(dialog.get_by_role("status")).to_have_text("找到 11 条结果")
+        dialog.locator(".search-result").last.click()
+        expect(self.page.get_by_role("textbox", name="念头正文")).to_contain_text("独有的末尾标记")
 
 
 if __name__ == "__main__":

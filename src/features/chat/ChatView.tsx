@@ -1,4 +1,4 @@
-import { Activity, useLayoutEffect, useRef, useState } from 'react'
+import { Activity, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { IconButton } from '../../components/Button'
 import { ConfirmSheet } from '../../components/ConfirmSheet'
@@ -18,8 +18,6 @@ interface ChatViewProps {
   onSettings: () => void
 }
 
-const ideaIdFor = (messageId: string) => `ai-${messageId}`
-
 export default function ChatView({ id, historyOpen, backActions, session, onSelect, onOpenIdea, onSettings }: ChatViewProps) {
   const { data, dispatch, getData, flushSave } = useApp()
   const { showToast } = useToast()
@@ -27,7 +25,8 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
   const root = useRef<HTMLDivElement>(null)
   const current = data.chats.find((chat) => chat.id === id)
   const connected = Boolean(data.prefs.apiKey.trim())
-  const savedIdeas = new Set(data.ideas.map((idea) => idea.id))
+  const savedIdeas = useMemo(() => new Set(data.ideas.map((idea) => idea.id)), [data.ideas])
+  const ideaExists = useCallback((messageId: string) => savedIdeas.has(`ai-${messageId}`), [savedIdeas])
 
   useLayoutEffect(() => {
     const column = root.current?.closest<HTMLElement>('.app-column')
@@ -63,8 +62,8 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
     return false
   }
 
-  const saveIdea = async (messageId: string, text: string) => {
-    const ideaId = ideaIdFor(messageId)
+  const saveIdea = useCallback(async (messageId: string, text: string) => {
+    const ideaId = `ai-${messageId}`
     if (getData().ideas.some((idea) => idea.id === ideaId)) {
       onOpenIdea(ideaId)
       return
@@ -78,7 +77,7 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
     } else {
       showToast('念头未能保存，请重试。', { tone: 'error' })
     }
-  }
+  }, [dispatch, flushSave, getData, onOpenIdea, showToast])
 
   const remove = async () => {
     if (!removeId || !session.remove(removeId)) {
@@ -103,9 +102,9 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
           chat={current}
           missing={Boolean(id && !current)}
           connected={connected}
-          reply={current && session.replies.get(current.id)}
-          ideaExists={(messageId) => savedIdeas.has(ideaIdFor(messageId))}
-          onIdea={(messageId, text) => void saveIdea(messageId, text)}
+          replies={session.replies}
+          ideaExists={ideaExists}
+          onIdea={saveIdea}
           onSend={send}
           onRetry={() => { if (current) session.retry(current.id) }}
           onStop={() => { if (current) session.stop(current.id) }}

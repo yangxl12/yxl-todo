@@ -8,6 +8,7 @@ import { writeClipboard } from '../../lib/clipboard'
 import { IDEA_SORTS } from '../../lib/domains'
 import { useApp } from '../../lib/store'
 import { collectTags } from '../../lib/tags'
+import { useProgressiveCount } from '../../lib/useProgressiveCount'
 import { useTrashAction } from '../../lib/useTrashAction'
 import type { Idea } from '../../lib/types'
 import { IdeaCard } from './IdeaCard'
@@ -15,11 +16,13 @@ import { PAGE_SIZE, streamMemory } from './stream'
 
 interface IdeasViewProps {
   filterToolbar: HTMLElement | null
+  restoringScroll: boolean
   onOpenIdea: (id: string) => void
   onCompose: () => void
+  onEditorIntent: () => void
 }
 
-export function IdeasView({ filterToolbar, onOpenIdea, onCompose }: IdeasViewProps) {
+export function IdeasView({ filterToolbar, restoringScroll, onOpenIdea, onCompose, onEditorIntent }: IdeasViewProps) {
   const { data, dispatch } = useApp()
   const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
@@ -70,7 +73,12 @@ export function IdeasView({ filterToolbar, onOpenIdea, onCompose }: IdeasViewPro
     return () => window.clearTimeout(timer)
   }, [lastAddedId])
 
-  const shown = sortedIdeas.slice(0, visibleCount)
+  // Paint the first screenful before parsing the rest of the page. A scroll
+  // restore needs its original list height in the first layout.
+  const targetCount = Math.min(visibleCount, sortedIdeas.length)
+  const renderedCount = useProgressiveCount(targetCount, 8, restoringScroll)
+  const shown = sortedIdeas.slice(0, renderedCount)
+  const remaining = sortedIdeas.length - shown.length
 
   const { showToast } = useToast()
   const moveToTrash = useTrashAction()
@@ -131,19 +139,20 @@ export function IdeasView({ filterToolbar, onOpenIdea, onCompose }: IdeasViewPro
                   idea={idea}
                   isNew={idea.id === lastAddedId}
                   onOpen={onOpenIdea}
+                  onOpenIntent={onEditorIntent}
                   onDelete={deleteCard}
                   onCopy={copyCard}
                 />
               ))}
             </div>
-            {sortedIdeas.length > shown.length ? (
+            {remaining > 0 && renderedCount >= PAGE_SIZE ? (
               <div className="load-more">
                 <Button
                   variant="ghost"
                   iconAfter="chevronDown"
                   onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
                 >
-                  再看 {Math.min(PAGE_SIZE, sortedIdeas.length - shown.length)} 则念头
+                  再看 {Math.min(PAGE_SIZE, remaining)} 则念头
                 </Button>
               </div>
             ) : null}
@@ -152,7 +161,7 @@ export function IdeasView({ filterToolbar, onOpenIdea, onCompose }: IdeasViewPro
         )}
       </section>
 
-      <AddButton label="新增念头" onClick={onCompose} />
+      <AddButton label="新增念头" onClick={onCompose} onIntent={onEditorIntent} />
     </div>
   )
 }
