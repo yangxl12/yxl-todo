@@ -4,6 +4,7 @@ import { Icon } from '../../components/Icon'
 import type { Idea } from '../../lib/types'
 import { formatNoteTime } from '../../lib/date'
 import { cx } from '../../lib/utils'
+import { IdeaMarkdown } from './IdeaMarkdown'
 
 interface IdeaCardProps {
   idea: Idea
@@ -26,7 +27,7 @@ export const IdeaCard = memo(function IdeaCard({
   const today = useCalendarDay()
   return (
     <article className={cx('idea-card', idea.pinned && 'is-pinned', isNew && 'is-new')}>
-      <p className="idea-card-text">{idea.text}</p>
+      <IdeaMarkdown text={idea.text} />
       <div className="idea-card-foot">
         <div className="idea-card-tags">
           {idea.pinned ? (

@@ -1,0 +1,247 @@
+.idea-markdown > * + *,
+.idea-markdown-surface .milkdown .ProseMirror > :not(.prosemirror-virtual-cursor) + * {
+  margin-top: 0.7em;
+}
+
+.idea-markdown :is(h1, h2, h3, h4, h5, h6),
+.idea-markdown-surface .milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+  margin-bottom: 0;
+  color: var(--ink);
+  font: 700 var(--idea-heading-size, 1.14em) / 1.32 var(--font-sans);
+  letter-spacing: var(--tracking-snug);
+  text-wrap: wrap;
+}
+
+.idea-markdown h1 { --idea-heading-size: 1.38em; }
+.idea-markdown h2 { --idea-heading-size: 1.25em; }
+.idea-markdown-surface h1 { --idea-heading-size: 1.9em; }
+.idea-markdown-surface h2 { --idea-heading-size: 1.55em; }
+.idea-markdown-surface h3 { --idea-heading-size: 1.28em; }
+
+.idea-markdown :is(ul, ol) { padding-inline-start: 1.4em; }
+.idea-markdown ul { list-style: disc; }
+.idea-markdown ol { list-style: decimal; }
+.idea-markdown .task-list-item { list-style: none; }
+.idea-markdown :is(ul, ol) input { accent-color: var(--accent-text); }
+
+.idea-markdown a,
+.idea-markdown-surface .milkdown .ProseMirror a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.idea-markdown :is(a, pre, .idea-markdown-table) {
+  position: relative;
+  z-index: 1;
+}
+
+.idea-markdown blockquote,
+.idea-markdown-surface .milkdown .ProseMirror blockquote {
+  border-inline-start: 3px solid var(--accent-line);
+  padding: 0.1em 0.8em;
+  color: var(--ink-soft);
+  font-size: inherit;
+}
+
+.idea-markdown :is(pre, code),
+.idea-markdown-surface .milkdown .ProseMirror :is(pre, code) {
+  font-family: var(--font-mono);
+}
+
+.idea-markdown :not(pre) > code,
+.idea-markdown-surface .milkdown .ProseMirror :not(pre) > code {
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.87em;
+}
+
+.idea-markdown pre {
+  margin-bottom: 0;
+  padding: 0.65em 0.8em;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--card-deep);
+  font-size: 0.84em;
+  line-height: 1.5;
+}
+
+.idea-markdown :is(pre, .idea-markdown-table) {
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.idea-markdown img {
+  width: auto;
+  max-block-size: 8rem;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.idea-markdown table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.87em;
+}
+
+.idea-markdown :is(th, td) {
+  padding: 0.25em 0.65em;
+  border: 1px solid var(--line);
+}
+
+.idea-markdown th { background: var(--accent-soft); }
+.idea-markdown hr { border: 0; border-top: 1px solid var(--line); }
+
+.idea-mode-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.idea-source-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  color: var(--ink-faint);
+  font-size: var(--fs-micro);
+}
+
+.idea-source-toggle:is(:hover, [aria-pressed="true"]) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.idea-page-editor {
+  --idea-editor-height: clamp(230px, 44dvh, 480px);
+  --idea-editor-size: var(--fs-body);
+  flex: 1;
+  min-width: 0;
+  margin: 18px 0 8px;
+}
+
+.idea-markdown-surface {
+  --crepe-color-background: transparent;
+  --crepe-color-on-background: var(--ink);
+  --crepe-color-surface: var(--card-solid);
+  --crepe-color-surface-low: var(--card-deep);
+  --crepe-color-on-surface: var(--ink);
+  --crepe-color-on-surface-variant: var(--ink-faint);
+  --crepe-color-outline: var(--line);
+  --crepe-color-primary: var(--accent-text);
+  --crepe-color-secondary: var(--accent-soft);
+  --crepe-color-on-secondary: var(--accent-text);
+  --crepe-color-inverse: var(--toast-bg);
+  --crepe-color-on-inverse: var(--toast-text);
+  --crepe-color-inline-code: var(--accent-text);
+  --crepe-color-error: var(--danger);
+  --crepe-color-hover: var(--accent-soft);
+  --crepe-color-selected: var(--accent-soft);
+  --crepe-color-inline-area: var(--paper-wash);
+  --crepe-font-default: var(--font-sans);
+  --crepe-font-title: var(--font-sans);
+  --crepe-font-code: var(--font-mono);
+  --crepe-base-font-size: var(--idea-editor-size);
+  --crepe-shadow-1: var(--shadow-sm);
+  --crepe-shadow-2: var(--shadow-md);
+}
+
+.idea-page-source,
+.idea-markdown-surface .milkdown .ProseMirror {
+  min-height: var(--idea-editor-height);
+  padding: 2px 1px;
+  caret-color: var(--accent-text);
+  font-size: var(--idea-editor-size);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.idea-markdown-surface .milkdown .ProseMirror p {
+  line-height: inherit;
+}
+
+.idea-markdown-surface .milkdown .ProseMirror :is(ul, ol) {
+  padding: 0;
+}
+
+.idea-markdown-surface .milkdown .ProseMirror > :first-child {
+  margin-top: 0;
+}
+
+.idea-markdown-surface .milkdown .ProseMirror > .prosemirror-virtual-cursor + * {
+  margin-top: 0;
+}
+
+.idea-markdown-surface .milkdown .ProseMirror blockquote::before {
+  display: none;
+}
+
+.idea-markdown-surface .milkdown .ProseMirror :is(pre, .milkdown-code-block, .milkdown-table-block) {
+  max-width: 100%;
+}
+
+.idea-markdown-surface .milkdown .ProseMirror .milkdown-code-block {
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card-deep);
+}
+
+.idea-markdown-surface .milkdown .milkdown-code-block .language-button,
+.idea-markdown-surface .milkdown .milkdown-code-block:focus-within .tools-button-group button {
+  opacity: 1;
+}
+
+.idea-markdown-surface .milkdown .milkdown-code-block :is(.cm-editor, .cm-gutters) {
+  background: transparent;
+  color: var(--ink);
+}
+
+.idea-markdown-surface .milkdown .milkdown-code-block :is(.cm-activeLine, .cm-activeLineGutter) {
+  background: var(--accent-soft);
+}
+
+.idea-markdown-surface .milkdown .milkdown-code-block .cm-cursor {
+  border-left-color: var(--accent-text);
+}
+
+@media (hover: none) {
+  .idea-markdown-surface .milkdown .milkdown-code-block .tools-button-group button {
+    opacity: 1;
+  }
+}
+
+.idea-markdown-surface .milkdown .ProseMirror .crepe-placeholder::before,
+.idea-page-source::placeholder {
+  color: var(--ink-ghost);
+}
+
+.idea-markdown-surface .milkdown :is(button, input, a):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.idea-page-source {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  font-family: var(--font-mono);
+}
+
+@media (min-width: 620px) {
+  .idea-page-editor {
+    --idea-editor-height: clamp(260px, 46dvh, 520px);
+    --idea-editor-size: var(--fs-lead);
+  }
+}

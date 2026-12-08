@@ -1,11 +1,9 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
 } from 'react'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
@@ -13,7 +11,6 @@ import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Modal'
 import { TagEditor } from '../../components/TagEditor'
 import { useToast } from '../../components/Toast'
-import { caretLineBottom } from '../../lib/caretLine'
 import { formatRecordTime } from '../../lib/date'
 import { clearDraft, loadDraft, saveDraft } from '../../lib/draft'
 import { useApp } from '../../lib/store'
@@ -22,6 +19,7 @@ import type { Idea } from '../../lib/types'
 import { useTrashAction } from '../../lib/useTrashAction'
 import { cx, newId } from '../../lib/utils'
 import { AiPolishSheet } from './AiPolishSheet'
+import { IdeaMarkdownEditor, type IdeaEditorHandle } from './IdeaMarkdownEditor'
 import { rememberNewIdea } from './stream'
 
 interface IdeaDetailViewProps {
@@ -42,7 +40,7 @@ const CARET_AIR = 16
  * A new thought starts with the draft last left behind, and exists from its
  * first word, so leaving the page never strands what was typed.
  */
-export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
+export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   const { data, dispatch, flushSave, saveStatus } = useApp()
   const { showToast } = useToast()
   const moveToTrash = useTrashAction()
@@ -57,33 +55,18 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
   const [aiOpen, setAiOpen] = useState(false)
   const [tagOpen, setTagOpen] = useState(false)
   const [aiUndo, setAiUndo] = useState<string | null>(null)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [source, setSource] = useState(false)
+  const editorRef = useRef<IdeaEditorHandle>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
   const tagInputRef = useRef<HTMLInputElement>(null)
   const latestText = useRef(text)
   const snapshot = useRef<Idea | null>(idea)
-  const resizeFrame = useRef<number | null>(null)
   const caretFrame = useRef<number | null>(null)
   const catchUpTimer = useRef<number | null>(null)
   // A page opened on a saved thought always has one; the composer gets its
   // idea the moment the first word is written.
   const created = useRef(ideaId !== null)
-
-  const applyHeight = useCallback(() => {
-    const element = textareaRef.current
-    if (!element || CSS.supports('field-sizing', 'content')) return
-    element.style.height = 'auto'
-    element.style.height = `${element.scrollHeight}px`
-  }, [])
-
-  const queueResize = useCallback(() => {
-    if (resizeFrame.current !== null || CSS.supports('field-sizing', 'content')) return
-    resizeFrame.current = window.requestAnimationFrame(() => {
-      resizeFrame.current = null
-      applyHeight()
-    })
-  }, [applyHeight])
 
   /**
    * The page grows as the thought does, so the browser scrolls just far enough
@@ -93,24 +76,16 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
    * A tap that raises the keyboard lands the same way, without a keystroke.
    */
   const catchUpCaret = useCallback(() => {
-    const element = textareaRef.current
     const bar = barRef.current
-    if (!element || !bar || document.activeElement !== element) return
+    if (!bar) return
     const view = window.visualViewport
     // The keyboard covers the bar rather than pushing it up, so take whichever
     // of the two stands higher, and skip everything when even the end of the
     // field sits above both.
     const covered = Math.min(bar.getBoundingClientRect().top, view ? view.offsetTop + view.height : window.innerHeight)
     const limit = covered - CARET_AIR
-    const box = element.getBoundingClientRect()
-    if (box.bottom <= limit) return
-    // Writing at the end — the common case, every keystroke — needs no
-    // measurement: a growing field ends on the caret's line. Any other caret
-    // has to be laid out again to be found.
-    const caretBottom = element.selectionStart === element.value.length
-      ? box.bottom - (Number.parseFloat(window.getComputedStyle(element).paddingBottom) || 0)
-      : caretLineBottom(element)
-    if (caretBottom === null) return
+    const caretBottom = editorRef.current?.caretBottom()
+    if (caretBottom == null) return
     const overlap = caretBottom - limit
     if (overlap <= 0) return
     // Instant: the page scrolls smoothly, and a smooth chase would trail the caret.
@@ -163,15 +138,11 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
       scheduleCatchUp()
     }
     const onSelectionChange = () => scheduleCatchUp()
-    const onFocus = () => scheduleCatchUp()
-    const element = textareaRef.current
-    element?.addEventListener('focus', onFocus)
     document.addEventListener('selectionchange', onSelectionChange)
     view?.addEventListener('resize', onResize)
     view?.addEventListener('scroll', scheduleBar)
     moveBar()
     return () => {
-      element?.removeEventListener('focus', onFocus)
       document.removeEventListener('selectionchange', onSelectionChange)
       view?.removeEventListener('resize', onResize)
       view?.removeEventListener('scroll', scheduleBar)
@@ -180,13 +151,8 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     }
   }, [scheduleCatchUp])
 
-  useLayoutEffect(() => {
-    applyHeight()
-  }, [applyHeight])
-
   useEffect(
     () => () => {
-      if (resizeFrame.current !== null) window.cancelAnimationFrame(resizeFrame.current)
       if (caretFrame.current !== null) window.cancelAnimationFrame(caretFrame.current)
       if (catchUpTimer.current !== null) window.clearTimeout(catchUpTimer.current)
       // Leaving the page must never strand a keystroke in memory only.
@@ -205,27 +171,9 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
       latestText.current = idea.text
       setText(idea.text)
       setAiUndo(null)
-      queueResize()
     }
     if (!sameTags(idea.tags, tags)) setTags(idea.tags)
-  }, [idea, tags, queueResize])
-
-  // Walking into the composer means "write now": the caret lands in the text
-  // and the phone raises its keyboard with it. A saved thought only takes the
-  // caret on a mouse — opening it must not cover the page with a keyboard.
-  // Focusing in the layout pass keeps it inside the tap that opened the page,
-  // which is what mobile browsers ask for before showing the keyboard.
-  useLayoutEffect(() => {
-    const element = textareaRef.current
-    if (!element) return
-    if (!composing && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
-    element.focus({ preventScroll: true })
-    if (composing) {
-      // A restored draft is meant to be continued, so the caret goes after it.
-      const end = element.value.length
-      element.setSelectionRange(end, end)
-    }
-  }, [composing])
+  }, [idea, tags])
 
   const persistDraft = (nextText: string, nextTags: string[]) => {
     if (nextText.trim() || nextTags.length) {
@@ -269,7 +217,6 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     latestText.current = next
     setRestored(false)
     setAiUndo(null)
-    queueResize()
     scheduleCatchUp()
     if (!ensureIdea(next)) return
     if (next.trim()) {
@@ -321,13 +268,6 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
     onBack()
   }
 
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-      event.preventDefault()
-      finish()
-    }
-  }
-
   if (!composing && !idea) {
     return (
       <div className="idea-page">
@@ -366,19 +306,29 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
               已置顶
             </span>
           ) : null}
-          <span className="idea-detail-count">{count} 字</span>
+          <div className="idea-mode-controls">
+            <span className="idea-detail-count">{count} 字</span>
+            <button
+              type="button"
+              className="idea-source-toggle"
+              aria-pressed={source}
+              onClick={() => setSource((current) => !current)}
+            >
+              <Icon name="code" size={16} />
+              源码
+            </button>
+          </div>
         </div>
 
-        <textarea
-          ref={textareaRef}
-          id="idea-page-text"
-          className="idea-page-text"
-          value={text}
-          onChange={(event) => updateText(event.target.value)}
-          onKeyDown={onKeyDown}
+        <IdeaMarkdownEditor
+          ref={editorRef}
+          text={text}
+          composing={composing}
+          source={source}
+          onChange={updateText}
+          onCaretChange={scheduleCatchUp}
+          onFinish={finish}
           placeholder={composing ? '此刻在想什么？先写下来，不求完整。' : '把这一念写完整…'}
-          aria-label="念头正文"
-          spellCheck={false}
         />
 
         {restored && text.trim() ? (
@@ -519,7 +469,7 @@ export function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
         open={aiOpen}
         onClose={() => setAiOpen(false)}
         onAfterClose={() => {
-          textareaRef.current?.focus({ preventScroll: true })
+          editorRef.current?.focus()
         }}
         sourceText={text}
         contextLabel={composing ? '润色正在写的这则念头' : '润色这则已经收下的念头'}

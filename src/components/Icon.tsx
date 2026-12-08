@@ -47,8 +47,10 @@ export type IconName =
   | 'clock'
   | 'undo'
   | 'checkCircle'
+  | 'code'
 
 const paths: Record<IconName, ReactNode> = {
+  code: <path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-13-4 16" />,
   spark: <path d="M11 2.5c0 5-3 8-8 8 5 0 8 3 8 8 0-5 3-8 8-8-5 0-8-3-8-8ZM19 15v6m-3-3h6" />,
   ai: <path d="M12 3c.8 5.1 3.9 8.2 9 9-5.1.8-8.2 3.9-9 9-.8-5.1-3.9-8.2-9-9 5.1-.8 8.2-3.9 9-9Z" />,
   history: <path d="M4 5h16M4 12h16M4 19h10" />,

@@ -176,6 +176,106 @@ class BrowserTest(unittest.TestCase):
         expect(self.page.locator(".idea-card")).to_have_count(2)
         expect(self.page.get_by_role("textbox", name="念头正文")).to_have_count(0)
 
+    def test_idea_markdown_renders_while_typing_and_survives_reload(self):
+        page = self.page
+        self.open_app()
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        editor = page.get_by_role("textbox", name="念头正文")
+        expect(editor).to_be_focused()
+        editor.press_sequentially("# ")
+        page.keyboard.insert_text("写作提纲")
+        expect(editor.get_by_role("heading", name="写作提纲", level=1)).to_be_visible()
+        editor.press("Enter")
+        editor.press_sequentially("**")
+        page.keyboard.insert_text("第一步")
+        editor.press_sequentially("**")
+        expect(editor.locator("strong")).to_have_text("第一步")
+        editor.press("ControlOrMeta+z")
+        expect(editor.locator("strong")).to_have_count(0)
+        editor.press("ControlOrMeta+Shift+z")
+        expect(editor.locator("strong")).to_have_text("第一步")
+        # Exercise the browser's composition event path without a system IME.
+        editor.press("Enter")
+        cdp = self.context.new_cdp_session(page)
+        cdp.send("Input.imeSetComposition", {"text": "ri", "selectionStart": 2, "selectionEnd": 2})
+        cdp.send("Input.insertText", {"text": "日志"})
+        expect(editor).to_contain_text("日志")
+        editor.press("ControlOrMeta+Enter")
+
+        card = page.locator(".idea-card")
+        expect(card.get_by_role("heading", name="写作提纲", level=1)).to_be_visible()
+        expect(card.locator("strong")).to_have_text("第一步")
+        page.reload()
+        card.get_by_role("button", name="打开念头：", exact=False).click()
+        expect(editor.get_by_role("heading", name="写作提纲")).to_be_visible()
+        expect(editor).to_contain_text("日志")
+        page.get_by_role("button", name="源码").click()
+        expect(editor).to_have_value("# 写作提纲\n\n**第一步**\n\n日志")
+
+    def test_idea_markdown_source_roundtrip_and_rich_blocks(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        markdown = (
+            "记录\n\n> 原样保留\n\n"
+            "- [ ] 未完成\n\n"
+            "| 项目 | 日期 |\n| --- | ---: |\n| 写作 | 周一 |\n\n"
+            "```js\nconst question = 1;\n```\n\n"
+            "末行\n另起一行"
+        )
+        self.seed(library(idea(markdown), idea("[参考](https://example.com) 和 ~~删除线~~\n\n<br />\n\n末尾", "link")))
+        self.open_app()
+        card = page.locator(".idea-card").filter(has_text="参考")
+        expect(card.locator("del")).to_have_text("删除线")
+        expect(card.locator(".idea-markdown br")).to_have_count(1)
+        expect(card.get_by_role("link", name="参考")).to_have_attribute("href", "https://example.com")
+        page.get_by_role("button", name="打开念头：记录", exact=False).click()
+        editor = page.get_by_role("textbox", name="念头正文")
+        expect(editor.locator("blockquote")).to_have_text("原样保留")
+        expect(editor.get_by_role("cell", name="周一")).to_be_visible()
+        expect(editor.locator(".cm-content")).to_have_text("const question = 1;")
+        expect(editor.locator('br[data-is-inline="true"]')).to_have_count(1)
+        source = page.get_by_role("button", name="源码")
+        source.click()
+        expect(editor).to_have_value(markdown)
+        editor.fill(markdown.replace("周一", "周二"))
+        source.click()
+        expect(editor.get_by_role("cell", name="周二")).to_be_visible()
+        expect(editor.locator(".milkdown-table-block")).to_be_visible()
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        editor.locator("li .label.unchecked").click()
+        source.click()
+        expect(editor).to_have_value(markdown.replace("周一", "周二").replace("- [ ]", "- [x]"))
+
+    def test_idea_markdown_paste_and_table_input(self):
+        self.open_app()
+        page = self.page
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        editor = page.get_by_role("textbox", name="念头正文")
+        editor.press_sequentially("| **A** | B |")
+        editor.press("Enter")
+        editor.press_sequentially("| --- | --- |")
+        editor.press("Enter")
+        expect(editor.get_by_role("columnheader", name="A", exact=True).locator("strong")).to_be_visible()
+        page.keyboard.insert_text("第一格")
+        editor.press("Tab")
+        page.keyboard.insert_text("第二格")
+        expect(editor.get_by_role("cell", name="第二格")).to_be_visible()
+
+        editor.locator(":scope > p").last.click()
+        editor.evaluate("""element => {
+          const clipboardData = new DataTransfer();
+          clipboardData.setData('text/plain', '> 粘贴 **Markdown**');
+          element.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles: true, cancelable: true}));
+        }""")
+        expect(editor.locator("blockquote strong")).to_have_text("Markdown")
+        editor.locator(":scope > p").last.click()
+        editor.press_sequentially("[Link](https://example.com)")
+        expect(editor.get_by_role("link", name="Link")).to_have_attribute("href", "https://example.com")
+        editor.press("Enter")
+        editor.press_sequentially("```js")
+        editor.press("Enter")
+        expect(editor.locator(".milkdown-code-block")).to_be_visible()
+
     def test_boot_read_failure_leaves_legacy_data_untouched(self):
         text = "火" * 50001
         initial = library(idea(text))
@@ -258,7 +358,7 @@ class BrowserTest(unittest.TestCase):
         editor.fill("最后输入立刻刷新")
         self.page.reload()
         # 刷新后仍停在详情页，上一步写的字跟着回来。
-        expect(editor).to_have_value("最后输入立刻刷新")
+        expect(editor).to_have_text("最后输入立刻刷新")
         editor.fill("点击完成后切页")
         self.page.get_by_role("button", name="完成", exact=True).click()
         expect(editor).not_to_be_visible()
@@ -715,7 +815,7 @@ class BrowserTest(unittest.TestCase):
         self.page.keyboard.press("Escape")
         expect(ai).not_to_be_visible()
         expect(original).to_be_focused()
-        expect(original).to_have_value("待润色原文")
+        expect(original).to_have_text("待润色原文")
         self.page.get_by_role("button", name="AI 润色", exact=True).click()
         expect(ai.get_by_role("button", name="替换原文")).to_have_count(0)
         ai.get_by_role("button", name="开始润色").click()
@@ -727,9 +827,9 @@ class BrowserTest(unittest.TestCase):
         self.page.wait_for_function("mockStreams.length === 5")
         answer(4, "已完成版本", True)
         ai.get_by_role("button", name="替换原文").click()
-        expect(original).to_have_value("已完成版本")
+        expect(original).to_have_text("已完成版本")
         self.page.get_by_role("button", name="撤回", exact=True).click()
-        expect(original).to_have_value("待润色原文")
+        expect(original).to_have_text("待润色原文")
         self.assertEqual(self.page.evaluate("mockModels"), ["deepseek-flash"] * 5)
 
     def test_chat_history_fire_analysis_and_save_as_idea(self):
@@ -805,6 +905,7 @@ class BrowserTest(unittest.TestCase):
         expect(page).to_have_url(fire_url)
         expect(page.get_by_role("heading", name="一步实践")).to_be_visible()
         page.get_by_role("button", name="查看念头").click()
+        page.get_by_role("button", name="源码").click()
         expect(page.get_by_role("textbox", name="念头正文")).to_have_value(markdown)
         self.assertEqual([entry["text"] for entry in page.evaluate(READ_DB, "data")["ideas"]], [markdown, "其他念头不应进入对话"])
 
@@ -1011,14 +1112,14 @@ class BrowserTest(unittest.TestCase):
         result = dialog.get_by_role("button", name="搜索后继续写", exact=True)
         expect(result).to_be_focused()
         result.press("Enter")
-        expect(page.get_by_role("textbox", name="念头正文")).to_have_value("搜索后继续写")
+        expect(page.get_by_role("textbox", name="念头正文")).to_have_text("搜索后继续写")
         expect(page.get_by_role("searchbox")).to_have_count(0)
         page.evaluate("""() => localStorage.setItem('shiyan:composer-draft',
           JSON.stringify({text: '待完善的提纲', tags: ['草稿检索'], updatedAt: 1}))""")
         dialog = self.search_dialog()
         dialog.get_by_role("searchbox").fill("草稿检索")
         dialog.get_by_role("button", name="待完善的提纲", exact=False).click()
-        expect(page.get_by_role("textbox", name="念头正文")).to_have_value("待完善的提纲")
+        expect(page.get_by_role("textbox", name="念头正文")).to_have_text("待完善的提纲")
 
     def test_global_search_reveals_paginated_tasks_and_fire_across_pages(self):
         goals = []

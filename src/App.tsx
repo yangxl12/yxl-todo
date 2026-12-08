@@ -14,7 +14,6 @@ import { CalendarDayProvider, useCalendarDay } from './lib/calendarDay'
 import { formatFullDate, toDateKey } from './lib/date'
 import { InstallProvider } from './lib/useInstallPrompt'
 import { cx } from './lib/utils'
-import { IdeaDetailView } from './features/ideas/IdeaDetailView'
 import { IdeasView } from './features/ideas/IdeasView'
 import { GoalsView } from './features/goals/GoalsView'
 import { FireView } from './features/fire/FireView'
@@ -24,6 +23,7 @@ import { SearchDialog } from './features/search/SearchDialog'
 import type { SearchTarget } from './features/search/searchIndex'
 
 const ChatView = lazy(() => import('./features/chat/ChatView'))
+const IdeaDetailView = lazy(() => import('./features/ideas/IdeaDetailView'))
 
 /**
  * A page swap lands on its line before the first frame. The stylesheet scrolls
@@ -248,7 +248,11 @@ function AppContent() {
             >
               {tab === 'ideas' ? (
                 ideaId || composing
-                  ? <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
+                  ? (
+                    <Suspense fallback={null}>
+                      <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
+                    </Suspense>
+                  )
                   : <IdeasView filterToolbar={filterToolbar} onOpenIdea={openFromList} onCompose={composeFromList} />
               ) : null}
               {tab === 'goals' ? <GoalsView filterToolbar={filterToolbar} item={item} /> : null}
