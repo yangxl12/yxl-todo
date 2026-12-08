@@ -254,40 +254,29 @@
 }
 
 /* ==========================================================================
-   详情页 —— 一张摊开的纸
+   详情页
    ========================================================================== */
 .idea-page {
   display: flex;
   flex: 1;
   flex-direction: column;
   width: 100%;
-  max-width: 760px;
+  max-width: 840px;
   margin-inline: auto;
   padding-bottom: var(--editor-keyboard-inset, 0px);
 }
 
-.idea-page-paper {
-  position: relative;
+.idea-page-content {
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: clamp(22px, 4vw, 38px) clamp(20px, 4vw, 38px) 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--card-solid);
-  box-shadow: var(--shadow-sm), var(--inset-edge);
-  animation: riseIn var(--dur-slow) var(--ease-out) both;
-}
-
-.idea-page-paper.is-pinned {
-  border-color: var(--accent-line);
 }
 
 .idea-page-meta {
   display: flex;
   align-items: center;
   gap: clamp(6px, 2vw, 14px);
-  padding-bottom: 8px;
+  padding-bottom: 4px;
   border-bottom: 1px solid var(--line-soft);
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
@@ -332,7 +321,7 @@
 
 /*
  * The action bar is the page's one fixed-in-place affordance: it stays at the
- * bottom edge while the paper scrolls, and bleeds into the page gutters so it
+ * bottom edge while the content scrolls, and bleeds into the page gutters so it
  * reads as part of the page rather than a floating card.
  */
 .idea-page-bar {
@@ -343,7 +332,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin: 16px calc(var(--page-gutter) * -1) 0;
+  margin: 12px calc(var(--page-gutter) * -1) 0;
   padding-block: var(--editor-bar-padding) calc(var(--editor-bar-padding) + env(safe-area-inset-bottom));
   padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
     max(var(--page-gutter), env(safe-area-inset-right));

@@ -138,7 +138,7 @@
 }
 
 .page-idea-detail {
-  padding-top: clamp(14px, 2.6vw, 32px);
+  padding-top: clamp(6px, 1.2vw, 14px);
 }
 
 .side-rail {

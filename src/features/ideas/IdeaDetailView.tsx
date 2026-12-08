@@ -288,7 +288,7 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
 
   return (
     <div className="idea-page" ref={pageRef}>
-      <article className={cx('idea-page-paper', idea?.pinned && 'is-pinned')}>
+      <article className="idea-page-content">
         <h1 className="sr-only">{composing ? '新念头' : '念头详情'}</h1>
 
         <div className="idea-page-meta">

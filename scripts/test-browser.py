@@ -176,7 +176,7 @@ class BrowserTest(unittest.TestCase):
         expect(self.page.locator(".idea-card")).to_have_count(2)
         expect(self.page.get_by_role("textbox", name="念头正文")).to_have_count(0)
 
-    def test_idea_card_actions_and_detail_metadata_stay_compact(self):
+    def test_idea_card_actions_and_detail_layout_stay_compact(self):
         page = self.page
         page.emulate_media(reduced_motion="reduce")
         updated = 1796719440000  # 2026-12-08 16:44 in the test context
@@ -189,7 +189,18 @@ class BrowserTest(unittest.TestCase):
                 actions = page.locator(".idea-card-actions")
                 self.assertLess(actions.bounding_box()["height"], 44)
                 actions.get_by_role("button", name="打开念头：", exact=False).click()
+                content = page.locator(".idea-page-content")
+                editor = page.get_by_role("textbox", name="念头正文")
+                expect(content).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+                expect(content).to_have_css("border-top-width", "0px")
+                expect(content).to_have_css("box-shadow", "none")
+                editor_box = editor.bounding_box()
+                self.assertAlmostEqual(
+                    editor_box["width"], page.locator(".idea-page").bounding_box()["width"], delta=2)
+
                 meta = page.locator(".idea-page-meta")
+                meta_box = meta.bounding_box()
+                self.assertLessEqual(editor_box["y"] - meta_box["y"] - meta_box["height"], 12)
                 timestamp = meta.locator("time")
                 expect(timestamp).to_have_text("2026-12-08 16:44")
                 expect(meta.locator("time")).to_have_count(1)
