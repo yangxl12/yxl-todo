@@ -499,7 +499,7 @@ class BrowserTest(unittest.TestCase):
 
         page.get_by_role("button", name="切换到深色主题").click()
         for card in page.locator('.deck [data-slot="0"] .hero-card').all():
-            expect(card).to_have_css("background-color", "rgb(26, 34, 54)")
+            expect(card).to_have_css("background-color", "rgb(30, 25, 24)")
             expect(card).to_have_css("background-image", "none")
 
     def test_fire_library_filters_search_and_pagination(self):

@@ -41,6 +41,7 @@ html:has(.main-content-detail) {
 }
 
 body {
+  position: relative;
   margin: 0;
   min-width: 300px;
   min-height: 100dvh;
@@ -50,8 +51,26 @@ body {
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   line-height: var(--lh-snug);
+  font-feature-settings: 'tnum' 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/*
+ * 氛围光：一层固定在视口背后的柔光，给纸面一点空气感。
+ * 靛蓝在左上（行动），余烬在右上（念），两者都极淡，只在留白处被看见。
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 620px at 8% -12%, var(--glow-a), transparent 62%),
+    radial-gradient(880px 520px at 96% -6%, var(--glow-b), transparent 58%),
+    radial-gradient(760px 620px at 50% 108%, var(--glow-c), transparent 60%);
 }
 
 #root {
@@ -75,6 +94,8 @@ h2,
 h3,
 h4 {
   font-weight: 650;
+  letter-spacing: var(--tracking-snug);
+  text-wrap: balance;
 }
 
 ul,
@@ -199,9 +220,44 @@ html.modal-open body {
   border-radius: 99px;
   background-clip: content-box;
 }
+::-webkit-scrollbar-thumb:hover {
+  background: var(--line-control);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
+}
+
+/* —— 入场：卡片与分节一次只落一层，节奏由 --stagger 决定 —— */
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheen {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

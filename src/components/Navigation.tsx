@@ -20,7 +20,7 @@ function Navigation({ active, onNavigate, className }: NavigationProps & { class
         <button
           key={tab.key}
           type="button"
-          className="nav-item"
+          className={`nav-item nav-item-${tab.key}`}
           onClick={() => onNavigate(tab.key)}
           aria-current={active === tab.key ? 'page' : undefined}
         >

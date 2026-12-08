@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- 底：朱红三段渐变 -->
+    <linearGradient id="bg" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ff8f58"/>
+      <stop offset="0.48" stop-color="#ee5330"/>
+      <stop offset="1" stop-color="#be2c16"/>
+    </linearGradient>
+    <!-- 顶部柔光 -->
+    <radialGradient id="topLight" cx="0.28" cy="0.08" r="0.85">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 底部暗角，给图标体积感 -->
+    <radialGradient id="vignette" cx="0.5" cy="1.05" r="0.75">
+      <stop offset="0" stop-color="#7a1206" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#7a1206" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 外焰：自上而下由纯白过渡到暖奶白 -->
+    <linearGradient id="outer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffe6d6"/>
+    </linearGradient>
+    <!-- 内焰：琥珀金 -->
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3b8"/>
+      <stop offset="0.5" stop-color="#ffb83e"/>
+      <stop offset="1" stop-color="#ff8a2a"/>
+    </linearGradient>
+
+    <filter id="flameShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#8f1d08" flood-opacity="0.38"/>
+    </filter>
+    <filter id="coreShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#c2480f" flood-opacity="0.4"/>
+    </filter>
+    <filter id="halo" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+
+    <clipPath id="plate">
+      <rect width="512" height="512" rx="116"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#plate)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <rect width="512" height="512" fill="url(#topLight)"/>
+    <rect width="512" height="512" fill="url(#vignette)"/>
+
+    <!-- 焰周光晕 -->
+    <path fill="#fff0d8" opacity="0.3" filter="url(#halo)"
+          d="M264 82C264 82 322 152 348 228C370 294 366 362 328 402C302 432 210 432 184 402C146 360 152 292 188 246C190 270 202 288 218 298C202 232 220 150 264 82Z"/>
+
+    <!-- 外焰 -->
+    <path fill="url(#outer)" filter="url(#flameShadow)"
+          d="M264 82C264 82 322 152 348 228C370 294 366 362 328 402C302 432 210 432 184 402C146 360 152 292 188 246C190 270 202 288 218 298C202 232 220 150 264 82Z"/>
+
+    <!-- 内焰 -->
+    <path fill="url(#core)" filter="url(#coreShadow)"
+          d="M258 246C258 246 300 290 304 334C307 370 285 396 256 396C227 396 205 370 208 334C212 298 238 274 258 246Z"/>
+
+    <!-- 念 · 四角星 -->
+    <path fill="#ffffff" d="M256 296Q263 327 294 334Q263 341 256 372Q249 341 218 334Q249 327 256 296Z"/>
+
+    <!-- 顶缘一线高光 -->
+    <rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="3"/>
+  </g>
+</svg>
