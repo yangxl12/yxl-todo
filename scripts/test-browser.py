@@ -191,6 +191,18 @@ class BrowserTest(unittest.TestCase):
                 actions.get_by_role("button", name="打开念头：", exact=False).click()
                 content = page.locator(".idea-page-content")
                 editor = page.get_by_role("textbox", name="念头正文")
+                bar = page.locator(".idea-page-bar")
+                expect(bar).to_be_visible()
+                toolbar = bar.locator(".idea-page-tools")
+                for index, label in enumerate(("撤销", "重做", "复制念头")):
+                    button = toolbar.get_by_role("button").nth(index)
+                    expect(button).to_have_accessible_name(label)
+                    expect(button).to_have_text("")
+                self.assertTrue(bar.evaluate("""bar => {
+                    const [tools, done] = bar.children;
+                    return tools.lastElementChild.getBoundingClientRect().right <= done.getBoundingClientRect().left
+                        && bar.scrollWidth <= bar.clientWidth;
+                }"""))
                 expect(content).to_have_css("background-color", "rgba(0, 0, 0, 0)")
                 expect(content).to_have_css("border-top-width", "0px")
                 expect(content).to_have_css("box-shadow", "none")
@@ -213,6 +225,66 @@ class BrowserTest(unittest.TestCase):
                     };
                     return [...row.children].every(element => Math.abs(center(element) - center(row.firstElementChild)) < 1);
                 }"""))
+
+    def test_idea_detail_history_and_copy_follow_current_edits(self):
+        page = self.page
+        self.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        markdown = "## 写作提纲\n\n**第一步**。"
+        self.seed(library(idea(markdown)))
+        self.open_app()
+        page.get_by_role("button", name="打开念头：", exact=False).click()
+        editor = page.get_by_role("textbox", name="念头正文")
+        undo = page.get_by_role("button", name="撤销", exact=True)
+        redo = page.get_by_role("button", name="重做", exact=True)
+        copy = page.get_by_role("button", name="复制念头", exact=True)
+        expect(undo).to_be_disabled()
+        expect(redo).to_be_disabled()
+        expect(editor.locator("strong")).to_have_text("第一步")
+        editor.press("ControlOrMeta+End")
+        page.keyboard.insert_text("详细记录")
+        undo.click()
+        expect(editor).not_to_contain_text("详细记录")
+        expect(undo).to_be_disabled()
+        redo.click()
+        expect(editor).to_contain_text("详细记录")
+        expect(redo).to_be_disabled()
+        copy.click()
+        copied = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
+        self.assertEqual(copied, markdown + "详细记录")
+
+        page.get_by_role("button", name="源码", exact=True).click()
+        expect(editor).to_have_value(copied)
+        expect(undo).to_be_disabled()
+        expect(redo).to_be_disabled()
+        editor.press("ControlOrMeta+End")
+        page.keyboard.insert_text("\n\n补充")
+        editor.press("ControlOrMeta+z")
+        expect(editor).to_have_value(copied)
+        redo.click()
+        expect(editor).to_have_value(copied + "\n\n补充")
+        undo.click()
+        expect(editor).to_have_value(copied)
+        page.keyboard.insert_text("\n\n改写")
+        expect(redo).to_be_disabled()
+        page.get_by_role("button", name="完成", exact=True).click()
+        page.reload()
+        expect(page.locator(".idea-card")).to_contain_text("改写")
+
+    def test_undo_first_idea_edit_leaves_no_card_and_can_be_redone(self):
+        page = self.page
+        self.open_app()
+        for should_redo in (False, True):
+            page.get_by_role("button", name="新增念头", exact=True).click()
+            editor = page.get_by_role("textbox", name="念头正文")
+            editor.fill("一则新念头")
+            page.get_by_role("button", name="撤销", exact=True).click()
+            expect(editor).to_have_text("")
+            expect(page.get_by_role("button", name="复制念头", exact=True)).to_be_disabled()
+            if should_redo:
+                page.get_by_role("button", name="重做", exact=True).click()
+                expect(editor).to_have_text("一则新念头")
+            page.get_by_role("button", name="完成", exact=True).click()
+            expect(page.locator(".idea-card")).to_have_count(int(should_redo))
 
     def test_idea_markdown_renders_while_typing_and_survives_reload(self):
         page = self.page

@@ -11,6 +11,7 @@ import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Modal'
 import { TagEditor } from '../../components/TagEditor'
 import { useToast } from '../../components/Toast'
+import { writeClipboard } from '../../lib/clipboard'
 import { formatRecordTime } from '../../lib/date'
 import { clearDraft, loadDraft, saveDraft } from '../../lib/draft'
 import { useApp } from '../../lib/store'
@@ -20,6 +21,7 @@ import { useTrashAction } from '../../lib/useTrashAction'
 import { cx, newId } from '../../lib/utils'
 import { AiPolishSheet } from './AiPolishSheet'
 import { IdeaMarkdownEditor, type IdeaEditorHandle } from './IdeaMarkdownEditor'
+import type { IdeaEditorHistory } from './sourceHistory'
 import { rememberNewIdea } from './stream'
 
 interface IdeaDetailViewProps {
@@ -41,7 +43,7 @@ const CARET_AIR = 16
  * first word, so leaving the page never strands what was typed.
  */
 export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
-  const { data, dispatch, flushSave, saveStatus } = useApp()
+  const { data, dispatch, flushSave, getData, saveStatus } = useApp()
   const { showToast } = useToast()
   const moveToTrash = useTrashAction()
   const composing = ideaId === null
@@ -56,6 +58,7 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
   const [tagOpen, setTagOpen] = useState(false)
   const [aiUndo, setAiUndo] = useState<string | null>(null)
   const [source, setSource] = useState(false)
+  const [history, setHistory] = useState<IdeaEditorHistory>({ canUndo: false, canRedo: false })
   const editorRef = useRef<IdeaEditorHandle>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
@@ -67,6 +70,10 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
   // A page opened on a saved thought always has one; the composer gets its
   // idea the moment the first word is written.
   const created = useRef(ideaId !== null)
+
+  const updateHistory = useCallback((next: IdeaEditorHistory) => {
+    setHistory((current) => current.canUndo === next.canUndo && current.canRedo === next.canRedo ? current : next)
+  }, [])
 
   /**
    * The page grows as the thought does, so the browser scrolls just far enough
@@ -218,10 +225,14 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
     setRestored(false)
     setAiUndo(null)
     scheduleCatchUp()
-    if (!ensureIdea(next)) return
     if (next.trim()) {
-      dispatch({ type: 'idea/update', id: localId, patch: { text: next, tags } })
+      if (ensureIdea(next)) dispatch({ type: 'idea/update', id: localId, patch: { text: next, tags } })
+      return
     }
+    // Undoing the first edit should leave an empty composer without an auto-created card.
+    if (!composing || !created.current) return
+    const current = getData().ideas.find((item) => item.id === localId)
+    if (!current || dispatch({ type: 'idea/undoAdd', idea: current })) created.current = false
   }
 
   const updateText = (next: string) => {
@@ -251,6 +262,14 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
   const finish = () => {
     void flushSave()
     onBack()
+  }
+
+  const copyText = async () => {
+    if (await writeClipboard(latestText.current)) {
+      showToast('已复制念头', { duration: 2000 })
+    } else {
+      showToast('复制没有成功，可以选中正文手动复制。', { tone: 'error' })
+    }
   }
 
   const remove = async () => {
@@ -323,6 +342,7 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
           composing={composing}
           source={source}
           onChange={updateText}
+          onHistoryChange={updateHistory}
           onCaretChange={scheduleCatchUp}
           onFinish={finish}
           placeholder={composing ? '此刻在想什么？先写下来，不求完整。' : '把这一念写完整…'}
@@ -376,6 +396,39 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
 
       <div className="idea-page-bar" ref={barRef}>
         <div className="idea-page-tools">
+          <button
+            type="button"
+            className="detail-tool detail-tool-icon"
+            aria-label="撤销"
+            title="撤销"
+            disabled={!history.canUndo}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => editorRef.current?.runHistory('undo')}
+          >
+            <Icon name="undo" size={16} />
+          </button>
+          <button
+            type="button"
+            className="detail-tool detail-tool-icon"
+            aria-label="重做"
+            title="重做"
+            disabled={!history.canRedo}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => editorRef.current?.runHistory('redo')}
+          >
+            <Icon name="redo" size={16} />
+          </button>
+          <button
+            type="button"
+            className="detail-tool detail-tool-icon"
+            aria-label="复制念头"
+            title="复制念头"
+            disabled={!count}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={copyText}
+          >
+            <Icon name="copy" size={16} />
+          </button>
           {idea ? (
             <button
               type="button"

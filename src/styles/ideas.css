@@ -328,7 +328,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
   margin: 12px calc(var(--page-gutter) * -1) 0;
   padding-block: var(--editor-bar-padding) calc(var(--editor-bar-padding) + env(safe-area-inset-bottom));
   padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
@@ -340,7 +340,7 @@
 .idea-page-tools {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
@@ -376,9 +376,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: var(--radius-control);
   color: var(--ink-faint);
   font-size: var(--fs-label);
@@ -387,13 +387,18 @@
     transform var(--dur-fast) var(--ease-out);
 }
 
-.detail-tool:hover {
+.detail-tool:enabled:hover {
   color: var(--ink);
   background: var(--line-soft);
 }
 
-.detail-tool:active {
+.detail-tool:enabled:active {
   transform: scale(0.95);
+}
+
+.detail-tool:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .detail-tool.is-active {
@@ -401,16 +406,16 @@
   background: var(--accent-soft);
 }
 
-.detail-tool-danger:hover {
+.detail-tool-danger:enabled:hover {
   color: var(--danger);
   background: var(--danger-soft);
 }
 
-/* Tag and polish sit side by side as a pair of icons: a square target each. */
+.detail-tool-icon,
 .detail-tool-tag,
 .detail-tool-ai {
   justify-content: center;
-  width: 44px;
+  width: 38px;
   padding: 0;
 }
 
@@ -438,7 +443,7 @@
   color: var(--accent-text);
 }
 
-.detail-tool-ai:hover {
+.detail-tool-ai:enabled:hover {
   color: var(--accent-text);
   background: var(--accent-soft);
 }
@@ -972,14 +977,15 @@
   .idea-detail-pin > span {
     display: none;
   }
+}
 
-  /* Four tools plus 完成 share one row; icons keep the row within reach. */
+@media (max-width: 480px) {
   .idea-page-tools .detail-tool span {
     display: none;
   }
 
   .idea-page-tools .detail-tool {
-    width: 44px;
+    flex: 0 0 clamp(30px, 9vw, 38px);
     justify-content: center;
     padding: 0;
   }

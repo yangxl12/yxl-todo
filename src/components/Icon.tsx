@@ -46,6 +46,7 @@ export type IconName =
   | 'bulb'
   | 'clock'
   | 'undo'
+  | 'redo'
   | 'checkCircle'
   | 'code'
 
@@ -209,6 +210,7 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   undo: <path d="M8 6 3.8 10.2 8 14.4M4 10.2h9.2a6.2 6.2 0 0 1 0 12.4H9" />,
+  redo: <path d="M16 6l4.2 4.2-4.2 4.2M20 10.2h-9.2a6.2 6.2 0 0 0 0 12.4H15" />,
   checkCircle: (
     <>
       <circle cx="12" cy="12" r="8.7" />

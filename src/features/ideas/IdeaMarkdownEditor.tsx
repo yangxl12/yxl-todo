@@ -1,13 +1,16 @@
 import { editorViewCtx } from '@milkdown/kit/core'
+import { redo, redoDepth, undo, undoDepth } from '@milkdown/kit/prose/history'
 import { Selection } from '@milkdown/kit/prose/state'
 import { setMarkdown } from '@milkdown/kit/utils'
-import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { caretLineBottom } from '../../lib/caretLine'
 import { createIdeaEditor } from './ideaEditor'
+import { SourceHistory, type HistoryAction, type IdeaEditorHistory } from './sourceHistory'
 
 export interface IdeaEditorHandle {
   focus(): void
   caretBottom(): number | null
+  runHistory(action: HistoryAction): void
 }
 
 interface IdeaMarkdownEditorProps {
@@ -17,27 +20,46 @@ interface IdeaMarkdownEditorProps {
   composing: boolean
   source: boolean
   onChange: (text: string) => void
+  onHistoryChange: (history: IdeaEditorHistory) => void
   onCaretChange: () => void
   onFinish: () => void
 }
 
 export function IdeaMarkdownEditor({
-  ref, text, placeholder, composing, source, onChange, onCaretChange, onFinish,
+  ref, text, placeholder, composing, source, onChange, onHistoryChange, onCaretChange, onFinish,
 }: IdeaMarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const editor = useRef<ReturnType<typeof createIdeaEditor> | null>(null)
+  const sourceHistory = useRef<SourceHistory | null>(null)
   const shownText = useRef(text)
-  const handlers = useRef({ text, source, onChange, onCaretChange })
   const [failed, setFailed] = useState(false)
   const inSource = source || failed
+  const handlers = useRef({ text, inSource, onChange, onHistoryChange })
 
   useLayoutEffect(() => {
-    handlers.current = { text, source, onChange, onCaretChange }
+    handlers.current = { text, inSource, onChange, onHistoryChange }
+    if (inSource && sourceHistory.current?.text !== text) {
+      sourceHistory.current = new SourceHistory(text)
+      onHistoryChange(sourceHistory.current.availability)
+    }
     if (inSource || editor.current === null || shownText.current === text) return
     shownText.current = text
     editor.current.editor.action(setMarkdown(text, { addToHistory: false }))
-  }, [text, source, inSource, onChange, onCaretChange])
+  }, [text, inSource, onChange, onHistoryChange])
+
+  useLayoutEffect(() => {
+    if (inSource) return
+    sourceHistory.current = null
+    if (!editor.current) {
+      onHistoryChange({ canUndo: false, canRedo: false })
+      return
+    }
+    editor.current.editor.action((ctx) => {
+      const { state } = ctx.get(editorViewCtx)
+      onHistoryChange({ canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0 })
+    })
+  }, [inSource, onHistoryChange])
 
   useLayoutEffect(() => {
     const element = host.current!
@@ -47,8 +69,16 @@ export function IdeaMarkdownEditor({
     const instance = createIdeaEditor(mount, startText, placeholder)
     let mounted = true
     instance.on((listener) => {
+      listener.stateUpdated((_ctx, state, previous) => {
+        if (!mounted || handlers.current.inSource) return
+        const canUndo = undoDepth(state) > 0
+        const canRedo = redoDepth(state) > 0
+        if (canUndo !== (undoDepth(previous) > 0) || canRedo !== (redoDepth(previous) > 0)) {
+          handlers.current.onHistoryChange({ canUndo, canRedo })
+        }
+      })
       listener.markdownUpdated((_ctx, markdown) => {
-        if (!mounted || handlers.current.source) return
+        if (!mounted || handlers.current.inSource) return
         // Remark adds a closing newline when it writes a block. Keep notes
         // that were written without a closing newline in that form.
         const next = shownText.current.endsWith('\n') ? markdown : markdown.replace(/\n$/, '')
@@ -67,7 +97,7 @@ export function IdeaMarkdownEditor({
       const current = handlers.current
       shownText.current = current.text
       if (current.text !== startText) instance.editor.action(setMarkdown(current.text, { addToHistory: false }))
-      if (current.source || (!composing && !window.matchMedia('(hover: hover) and (pointer: fine)').matches)) return
+      if (current.inSource || (!composing && !window.matchMedia('(hover: hover) and (pointer: fine)').matches)) return
       instance.editor.action((ctx) => {
         const view = ctx.get(editorViewCtx)
         if (composing) view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)))
@@ -101,10 +131,50 @@ export function IdeaMarkdownEditor({
     return () => window.removeEventListener('resize', resize)
   }, [inSource, text])
 
+  const runSourceHistory = useCallback((action: HistoryAction) => {
+    const element = field.current
+    const history = sourceHistory.current
+    if (!element || !history) return
+    const edit = history.step(action, element)
+    if (!edit) return
+    element.focus({ preventScroll: true })
+    element.value = edit.text
+    element.setSelectionRange(edit.start, edit.end)
+    handlers.current.onChange(edit.text)
+    handlers.current.onHistoryChange(history.availability)
+  }, [])
+
+  useLayoutEffect(() => {
+    const element = field.current
+    if (!inSource || !element) return
+    const beforeInput = (event: InputEvent) => {
+      if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+        event.preventDefault()
+        runSourceHistory(event.inputType === 'historyUndo' ? 'undo' : 'redo')
+      } else {
+        sourceHistory.current?.capture(element)
+      }
+    }
+    element.addEventListener('beforeinput', beforeInput)
+    return () => element.removeEventListener('beforeinput', beforeInput)
+  }, [inSource, runSourceHistory])
+
   useImperativeHandle(ref, () => ({
     focus() {
       if (inSource) field.current?.focus({ preventScroll: true })
       else editor.current?.editor.action((ctx) => ctx.get(editorViewCtx).focus())
+    },
+    runHistory(action) {
+      if (inSource) {
+        runSourceHistory(action)
+        return
+      }
+      editor.current?.editor.action((ctx) => {
+        const view = ctx.get(editorViewCtx)
+        if (view.composing) return
+        const command = action === 'undo' ? undo : redo
+        if (command(view.state, view.dispatch)) view.focus()
+      })
     },
     caretBottom() {
       const fieldElement = field.current
@@ -125,7 +195,7 @@ export function IdeaMarkdownEditor({
         return caret.getClientRects()[0]?.bottom ?? null
       }) ?? null
     },
-  }), [inSource])
+  }), [inSource, runSourceHistory])
 
   return (
     <div
@@ -150,7 +220,21 @@ export function IdeaMarkdownEditor({
           value={text}
           spellCheck={false}
           autoCapitalize="off"
-          onChange={(event) => onChange(event.target.value)}
+          onCompositionStart={() => sourceHistory.current?.endGroup()}
+          onCompositionEnd={() => sourceHistory.current?.endGroup()}
+          onKeyDown={(event) => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey || event.nativeEvent.isComposing) return
+            const key = event.key.toLowerCase()
+            if (key !== 'z' && key !== 'y') return
+            event.preventDefault()
+            runSourceHistory(key === 'y' || event.shiftKey ? 'redo' : 'undo')
+          }}
+          onChange={(event) => {
+            const history = sourceHistory.current
+            history?.record(event.target, (event.nativeEvent as InputEvent).inputType)
+            onChange(event.target.value)
+            if (history) onHistoryChange(history.availability)
+          }}
         />
       ) : null}
     </div>
