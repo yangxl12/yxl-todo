@@ -87,21 +87,19 @@ html[data-theme='dark'] :where(.ideas-view, .goals-view):has(.empty-art) {
   align-content: center;
   padding: 10px 12px 72px;
   gap: 0;
-  animation: none;
 }
+.main-content:not(.main-content-detail) .empty-state { animation: none; }
 .empty-art {
   width: clamp(215px, 31svh, 306px);
   max-width: 100%;
   aspect-ratio: 3 / 2;
   object-fit: contain;
   filter: drop-shadow(0 13px 12px #374bb02e);
-  animation: surfaceIn var(--dur-slow) var(--ease-settle) backwards,
-    hoverFlight 7s ease-in-out var(--dur-slow) infinite;
+  animation: hoverFlight 7s ease-in-out var(--dur-slow) infinite;
 }
 @keyframes hoverFlight {
   50% { transform: translateY(-7px) rotate(1.8deg); }
 }
-.empty-art + div { animation: surfaceIn var(--dur-arrive) var(--ease-settle) 32ms backwards; }
 .empty-art + div .empty-title {
   font-size: 25px;
   letter-spacing: .02em;

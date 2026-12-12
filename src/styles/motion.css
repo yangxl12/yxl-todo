@@ -1,40 +1,12 @@
-/* Keep opacity on individual glass surfaces. Fading their parent would
-   isolate the backdrop and make the blur pop at the end of the motion. */
 @keyframes surfaceIn {
-  from { opacity: var(--surface-start, .38); transform: translateY(var(--surface-lift, 7px)); }
+  from { opacity: .38; transform: translateY(7px); }
   to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The keyed page travels in the same direction as the selected tab.
-     The dock and its action live outside this moving layer. */
-  .main-content:not(.main-content-detail) { overflow-x: clip; }
-  .page-container[data-arrive] {
-    --surface-lift: 0px;
-    --surface-start: .32;
-    --enter-x: clamp(16px, 5vw, 32px);
-    animation: tabIn 340ms var(--ease-settle) backwards;
-  }
-  .page-container[data-arrive='left'] { --enter-x: clamp(-32px, -5vw, -16px); }
-  @keyframes tabIn {
-    from { transform: translateX(var(--enter-x)); }
-    to { transform: none; }
-  }
-
-  .collection-header, .idea-page, .chat-view,
-  .fire-decks .hero-card, .empty-state .lens {
+  .idea-page, .chat-view {
     animation: surfaceIn var(--dur-arrive) var(--ease-settle) backwards;
   }
-
-  /* Only stagger the leading rows. Later cards are immediately readable. */
-  :is(.idea-grid, .fire-grid, .quote-grid) > :nth-child(-n + 4):not(.is-new),
-  .goal-list > .goal-item:nth-child(-n + 4) > .goal-card {
-    animation: surfaceIn var(--dur-arrive) var(--ease-settle) backwards;
-    animation-delay: var(--enter-delay, 0ms);
-  }
-  :is(.idea-grid, .fire-grid, .quote-grid, .goal-list) > :nth-child(2) { --enter-delay: 22ms; }
-  :is(.idea-grid, .fire-grid, .quote-grid, .goal-list) > :nth-child(3) { --enter-delay: 44ms; }
-  :is(.idea-grid, .fire-grid, .quote-grid, .goal-list) > :nth-child(4) { --enter-delay: 66ms; }
 
   .btn:enabled:active, .icon-btn:enabled:active,
   .floating-add:active, .collection-filter:active {

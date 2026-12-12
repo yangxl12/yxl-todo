@@ -1205,7 +1205,7 @@ class BrowserTest(unittest.TestCase):
         expect(desktop_add).to_have_text("新增念头")
         expect(desktop_add).to_have_css("position", "fixed")
 
-    def test_tab_motion_keeps_add_button_and_icon_in_place(self):
+    def test_direct_tab_switch_keeps_add_button_and_icon_in_place(self):
         page = self.page
         page.set_viewport_size({"width": 390, "height": 844})
         self.seed(library(idea("一条念头", "example")))
@@ -1226,14 +1226,17 @@ class BrowserTest(unittest.TestCase):
           }
           check()
         }""")
-        for name, side in (("火种", "right"), ("目标", "left"), ("念头", "right")):
+        for name in ("火种", "目标", "念头"):
             page.locator(".bottom-nav").get_by_role("button", name=name).click()
             expect(page.locator("main h1")).to_have_text(name)
-            expect(page.locator(".page-container")).to_have_attribute("data-arrive", side)
-            expect(page.locator(".page-container")).to_have_css("animation-name", "tabIn")
             expect(page.locator(".floating-add")).to_have_accessible_name("新增" + name)
-            page.evaluate("""() => Promise.all(document.querySelector('.page-container')
-              .getAnimations().map(animation => animation.finished))""")
+            # The empty illustration can float in place. Content must appear
+            # immediately, without a page slide or a second wave of card fades.
+            animations = page.locator("main").evaluate("""el => [el, ...el.querySelectorAll('*')]
+              .map(node => getComputedStyle(node).animationName)
+              .filter(name => name !== 'none' && name !== 'hoverFlight')""")
+            self.assertEqual(animations, [])
+            page.evaluate("() => new Promise(resolve => requestAnimationFrame(resolve))")
         self.assertEqual(page.evaluate("() => { cancelAnimationFrame(checkFrame); return dockProblems }"), [])
 
     def test_lazy_tab_switch_keeps_content_and_honors_latest_tap(self):

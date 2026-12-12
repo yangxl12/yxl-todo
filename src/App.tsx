@@ -102,7 +102,6 @@ function AppContent() {
   const onThoughtPage = Boolean(ideaId || composing)
   const listScroll = useRef(0)
   const previousTab = useRef(tab)
-  const page = useRef<HTMLDivElement>(null)
   // The dock stays mounted. The active editor supplies its action at commit,
   // so a pending lazy tab can never receive the previous tab's handler.
   const addToCollection = useRef<(() => void) | null>(null)
@@ -121,17 +120,11 @@ function AppContent() {
   useLayoutEffect(() => {
     const changedTab = previousTab.current !== tab
     const cameFromThoughtPage = wasOnThoughtPage.current
-    if (changedTab && !onThoughtPage && !cameFromThoughtPage && page.current &&
-      tab !== 'ai' && previousTab.current !== 'ai' && !item) {
-      const from = TABS.findIndex(entry => entry.key === previousTab.current)
-      const to = TABS.findIndex(entry => entry.key === tab)
-      page.current.dataset.arrive = to > from ? 'right' : 'left'
-    }
     previousTab.current = tab
     wasOnThoughtPage.current = onThoughtPage
     if (changedTab || onThoughtPage) jumpTo(0)
     else if (cameFromThoughtPage && tab === 'ideas') jumpTo(listScroll.current)
-  }, [onThoughtPage, ideaId, composing, tab, item])
+  }, [onThoughtPage, ideaId, composing, tab])
 
   const [dataEpoch, setDataEpoch] = useState(0)
   const { dismissToast, showToast } = useToast()
@@ -277,7 +270,6 @@ function AppContent() {
           <main className={cx('main-content', (onThoughtPage || onChatPage) && 'main-content-detail')} id="main-content" tabIndex={-1}>
             <Suspense fallback={null}>
               <div
-                ref={page}
                 className={cx('page-container', `page-${tab}`, onThoughtPage && 'page-idea-detail')}
                 key={ideaId ? `idea-${ideaId}` : composing ? 'idea-new' : `${tab}-${dataEpoch}`}
               >
