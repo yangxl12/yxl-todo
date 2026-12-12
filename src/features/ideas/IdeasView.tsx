@@ -1,6 +1,5 @@
 import { CollectionHeader } from '../../components/CollectionHeader'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AddButton } from '../../components/AddButton'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { PageFilter } from '../../components/PageFilter'
@@ -116,7 +115,10 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
             title="还没有念头"
             body="把一闪而过的灵感，留在这里。"
           >
-            <AddButton label="新增念头" onClick={onCompose} onIntent={onEditorIntent} />
+            <Button variant="primary" icon="plus" onClick={onCompose}
+              onPointerEnter={onEditorIntent} onFocus={onEditorIntent}>
+              新增念头
+            </Button>
           </EmptyState>
         ) : sortedIdeas.length === 0 ? (
           <EmptyState
@@ -159,8 +161,6 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
           </>
         )}
       </section>
-
-      {data.ideas.length > 0 && <AddButton label="新增念头" onClick={onCompose} onIntent={onEditorIntent} />}
     </div>
   )
 }

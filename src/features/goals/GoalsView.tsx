@@ -1,6 +1,5 @@
 import { CollectionHeader } from '../../components/CollectionHeader'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { AddButton } from '../../components/AddButton'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useState, type Ref } from 'react'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
@@ -28,7 +27,7 @@ type TaskEditorState = { goal: Goal; task: Task } | null
 // Same rhythm as the thoughts list: render a first screenful, let the rest
 // arrive on request instead of mounting every goal card up front.
 const PAGE_SIZE = 30
-export default function GoalsView({ item }: { item?: ItemLocation }) {
+export default function GoalsView({ item, addRef }: { item?: ItemLocation; addRef: Ref<() => void> }) {
   const { data, dispatch, getData } = useApp()
   const { showToast } = useToast()
   const viewRef = useTaskInputViewport()
@@ -115,11 +114,12 @@ export default function GoalsView({ item }: { item?: ItemLocation }) {
     : null
   const taskObject = taskGoal?.tasks.find((task) => task.id === taskEditor?.task.id) ?? taskEditor?.task ?? null
 
-  const openNewGoal = () => {
+  const openNewGoal = useCallback(() => {
     setGoalEditor({ mode: 'create' })
     setGoalEditorSession((session) => session + 1)
     setGoalEditorOpen(true)
-  }
+  }, [])
+  useImperativeHandle(addRef, () => openNewGoal, [openNewGoal])
 
   const chooseDomain = (next: DomainKey | null) => {
     if (next === domainFilter) return
@@ -299,7 +299,7 @@ export default function GoalsView({ item }: { item?: ItemLocation }) {
           title="还没有目标"
           body="写下想做的事，再拆成一步步的小任务。"
         >
-          <AddButton label="新增目标" onClick={openNewGoal} />
+          <Button variant="primary" icon="plus" onClick={openNewGoal}>新增目标</Button>
         </EmptyState>
       ) : emptyAfterFilter ? (
         <EmptyState
@@ -406,8 +406,6 @@ export default function GoalsView({ item }: { item?: ItemLocation }) {
         }}
         onRequestDelete={deleteTask}
       />
-
-      {data.goals.length > 0 && <AddButton label="新增目标" onClick={openNewGoal} />}
     </div>
   )
 }

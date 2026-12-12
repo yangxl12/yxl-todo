@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AddButton } from './components/AddButton'
 import { Brand } from './components/Brand'
 import { IconButton } from './components/Button'
 import { Icon } from './components/Icon'
@@ -7,7 +8,7 @@ import { StorageNotice, StorageRecovery } from './components/StorageStatus'
 import { ToastProvider, useToast } from './components/Toast'
 import { useApp } from './lib/store'
 import { takeUpdateReturn, UpdateProvider, useAppUpdate } from './lib/appUpdate'
-import { useHashRoute } from './lib/useHashRoute'
+import { TABS, useHashRoute, type TabKey } from './lib/useHashRoute'
 import { useTheme } from './lib/useTheme'
 import type { FireChatSource } from './lib/types'
 import { CalendarDayProvider } from './lib/calendarDay'
@@ -19,8 +20,16 @@ import { useChat } from './features/chat/useChat'
 import { SearchDialog } from './features/search/SearchDialog'
 import type { SearchTarget } from './features/search/searchIndex'
 
-const GoalsView = lazy(() => import('./features/goals/GoalsView'))
-const FireView = lazy(() => import('./features/fire/FireView'))
+const loadGoals = () => import('./features/goals/GoalsView')
+const loadFire = () => import('./features/fire/FireView')
+const GoalsView = lazy(loadGoals)
+const FireView = lazy(loadFire)
+
+function preloadTab(tab: TabKey) {
+  if (tab === 'goals') void loadGoals().catch(() => {})
+  if (tab === 'fire') void loadFire().catch(() => {})
+}
+
 const ChatView = lazy(() => import('./features/chat/ChatView'))
 const loadIdeaDetail = () => import('./features/ideas/IdeaDetailView')
 const IdeaDetailView = lazy(loadIdeaDetail)
@@ -93,6 +102,10 @@ function AppContent() {
   const onThoughtPage = Boolean(ideaId || composing)
   const listScroll = useRef(0)
   const previousTab = useRef(tab)
+  const page = useRef<HTMLDivElement>(null)
+  // The dock stays mounted. The active editor supplies its action at commit,
+  // so a pending lazy tab can never receive the previous tab's handler.
+  const addToCollection = useRef<(() => void) | null>(null)
   const wasOnThoughtPage = useRef(false)
   const openFromList = useCallback(
     (id: string) => {
@@ -108,11 +121,17 @@ function AppContent() {
   useLayoutEffect(() => {
     const changedTab = previousTab.current !== tab
     const cameFromThoughtPage = wasOnThoughtPage.current
+    if (changedTab && !onThoughtPage && !cameFromThoughtPage && page.current &&
+      tab !== 'ai' && previousTab.current !== 'ai' && !item) {
+      const from = TABS.findIndex(entry => entry.key === previousTab.current)
+      const to = TABS.findIndex(entry => entry.key === tab)
+      page.current.dataset.arrive = to > from ? 'right' : 'left'
+    }
     previousTab.current = tab
     wasOnThoughtPage.current = onThoughtPage
     if (changedTab || onThoughtPage) jumpTo(0)
     else if (cameFromThoughtPage && tab === 'ideas') jumpTo(listScroll.current)
-  }, [onThoughtPage, ideaId, composing, tab])
+  }, [onThoughtPage, ideaId, composing, tab, item])
 
   const [dataEpoch, setDataEpoch] = useState(0)
   const { dismissToast, showToast } = useToast()
@@ -179,6 +198,7 @@ function AppContent() {
 
   if (!ready) return problem ? <StorageRecovery /> : <BootScreen />
 
+  const collection = !onThoughtPage && !onChatPage ? TABS.find(entry => entry.key === tab) : null
   const nextTheme = resolvedDark ? 'light' : 'dark'
 
   return (
@@ -205,7 +225,7 @@ function AppContent() {
                 <Brand />
               )}
             </div>
-            <DesktopNav active={onChatPage ? undefined : tab} onNavigate={navigate} />
+            <DesktopNav active={onChatPage ? undefined : tab} onNavigate={navigate} onIntent={preloadTab} />
             <div className="topbar-actions">
               <Lens />
               <IconButton
@@ -257,6 +277,7 @@ function AppContent() {
           <main className={cx('main-content', (onThoughtPage || onChatPage) && 'main-content-detail')} id="main-content" tabIndex={-1}>
             <Suspense fallback={null}>
               <div
+                ref={page}
                 className={cx('page-container', `page-${tab}`, onThoughtPage && 'page-idea-detail')}
                 key={ideaId ? `idea-${ideaId}` : composing ? 'idea-new' : `${tab}-${dataEpoch}`}
               >
@@ -270,8 +291,8 @@ function AppContent() {
                     onEditorIntent={preloadIdeaDetail}
                   />
                 ) : null}
-                {tab === 'goals' && <GoalsView item={item} />}
-                {tab === 'fire' && <FireView item={item} onChat={openFireChat} />}
+                {tab === 'goals' && <GoalsView addRef={addToCollection} item={item} />}
+                {tab === 'fire' && <FireView addRef={addToCollection} item={item} onChat={openFireChat} />}
                 {onChatPage && (
                   <ChatView
                     id={chatId}
@@ -289,7 +310,16 @@ function AppContent() {
         </div>
       </div>
 
-      {onThoughtPage || onChatPage ? null : <BottomNav active={tab} onNavigate={navigate} />}
+      {collection && (
+        <>
+          <BottomNav active={collection.key} onNavigate={navigate} onIntent={preloadTab} />
+          <AddButton
+            label={`新增${collection.label}`}
+            onClick={tab === 'ideas' ? composeFromList : () => addToCollection.current?.()}
+            onIntent={tab === 'ideas' ? preloadIdeaDetail : undefined}
+          />
+        </>
+      )}
       {settingsMounted ? (
         <Suspense fallback={null}>
           <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />

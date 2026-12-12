@@ -112,15 +112,15 @@ html[data-theme='dark'] :where(.ideas-view, .goals-view):has(.empty-art) {
   margin-top: 10px;
 }
 .empty-actions { margin-top: 26px; }
-.empty-actions .floating-add {
-  position: static;
-  width: auto;
-  gap: 7px;
+.empty-state:has(.empty-art) .btn-primary {
+  height: var(--floating-size);
   padding-inline: 24px 28px;
   font-size: 16px;
-  font-weight: 600;
 }
-.empty-actions .floating-add span { display: inline; }
+@media (max-width: 979px) {
+  .empty-state:has(.empty-art) .empty-actions { display: none; }
+  .empty-state:has(.empty-art) { padding-bottom: 48px; }
+}
 .main-content:has(.empty-art) {
   padding-bottom: calc(var(--dock-clearance) + 20px);
 }

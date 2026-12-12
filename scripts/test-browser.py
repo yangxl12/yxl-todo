@@ -1136,6 +1136,8 @@ class BrowserTest(unittest.TestCase):
         expect(dock).to_be_visible()
         expect(dock.locator(".lens feDisplacementMap")).to_have_count(1)
         expect(dock.locator(".lens")).not_to_have_css("backdrop-filter", "none")
+        initial_add = page.locator(".floating-add").bounding_box()
+        initial_nav = dock.bounding_box()
         for name, tab in (("目标", "goals"), ("火种", "fire"), ("念头", "ideas")):
             item = dock.get_by_role("button", name=name, exact=True)
             item.click()
@@ -1152,16 +1154,15 @@ class BrowserTest(unittest.TestCase):
             expect(actions.get_by_role("button").first).to_have_accessible_name("全局搜索")
             add = page.get_by_role("button", name="新增" + name, exact=True)
             expect(add).to_be_visible()
-            expect(add).to_have_css("position", "static" if tab == "goals" else "fixed")
+            expect(add).to_have_css("position", "fixed")
             box = add.bounding_box()
             self.assertGreaterEqual(box["width"], 44)
-            if tab != "goals":
-                self.assertGreater(box["x"], 240)
-                nav = dock.bounding_box()
-                self.assertLess(nav["x"] + nav["width"], box["x"])
-            else:
-                self.assertAlmostEqual(box["x"] + box["width"] / 2, 160, delta=2)
-                self.assertLess(box["y"] + box["height"], dock.bounding_box()["y"])
+            self.assertGreater(box["x"], 240)
+            nav = dock.bounding_box()
+            self.assertLess(nav["x"] + nav["width"], box["x"])
+            self.assertEqual(box, initial_add)
+            self.assertEqual(nav, initial_nav)
+            expect(page.locator(".page-container")).to_have_css("animation-name", "none")
 
             if tab == "goals":
                 add.click()
@@ -1203,6 +1204,37 @@ class BrowserTest(unittest.TestCase):
         desktop_add = page.get_by_role("button", name="新增念头", exact=True)
         expect(desktop_add).to_have_text("新增念头")
         expect(desktop_add).to_have_css("position", "fixed")
+
+    def test_tab_motion_keeps_add_button_and_icon_in_place(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        self.seed(library(idea("一条念头", "example")))
+        self.open_app()
+        page.evaluate("""() => {
+          const button = document.querySelector('.floating-add')
+          const icon = button.querySelector('svg')
+          const box = button.getBoundingClientRect()
+          window.dockProblems = []
+          function check() {
+            const rect = button.getBoundingClientRect()
+            const style = getComputedStyle(button)
+            if (!button.isConnected || icon !== document.querySelector('.floating-add svg')
+              || style.opacity !== '1' || style.visibility !== 'visible'
+              || rect.x !== box.x || rect.y !== box.y || rect.width !== box.width)
+              dockProblems.push(location.hash)
+            window.checkFrame = requestAnimationFrame(check)
+          }
+          check()
+        }""")
+        for name, side in (("火种", "right"), ("目标", "left"), ("念头", "right")):
+            page.locator(".bottom-nav").get_by_role("button", name=name).click()
+            expect(page.locator("main h1")).to_have_text(name)
+            expect(page.locator(".page-container")).to_have_attribute("data-arrive", side)
+            expect(page.locator(".page-container")).to_have_css("animation-name", "tabIn")
+            expect(page.locator(".floating-add")).to_have_accessible_name("新增" + name)
+            page.evaluate("""() => Promise.all(document.querySelector('.page-container')
+              .getAnimations().map(animation => animation.finished))""")
+        self.assertEqual(page.evaluate("() => { cancelAnimationFrame(checkFrame); return dockProblems }"), [])
 
     def test_lazy_tab_switch_keeps_content_and_honors_latest_tap(self):
         page = self.page

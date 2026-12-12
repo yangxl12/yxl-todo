@@ -40,7 +40,7 @@ export function useTaskInputViewport() {
       const box = input.getBoundingClientRect()
       const headerBottom = Math.max(top, topbar?.getBoundingClientRect().bottom ?? top)
       const keyboardTop = top + height
-      const addTop = view.querySelector('.floating-add')?.getBoundingClientRect().top ?? keyboardTop
+      const addTop = document.querySelector('.floating-add')?.getBoundingClientRect().top ?? keyboardTop
       const controlsTop = Math.min(addTop, keyboardTop)
       const bottom = controlsTop - headerBottom >= box.height + 2 * INPUT_GAP ? controlsTop : keyboardTop
       const delta = box.bottom > bottom - INPUT_GAP

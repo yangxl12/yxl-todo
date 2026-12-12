@@ -77,16 +77,9 @@
   position: fixed;
   z-index: 33;
   bottom: calc(12px + var(--dock-bottom));
-  left: 50%;
+  left: calc(50% - 34px);
   transform: translateX(-50%);
-  width: min(336px, 90%);
-}
-/* On WebKit keep the glass dock stable while its selected tab slides. */
-@supports not (-webkit-backdrop-filter: blur(1px)) {
-  .bottom-nav {
-    transition: width var(--dur-arrive) var(--ease-settle),
-      left var(--dur-arrive) var(--ease-settle);
-  }
+  width: min(320px, calc(100% - 100px));
 }
 .nav-item {
   display: flex;
@@ -144,6 +137,8 @@ nav:has(.nav-item-fire[aria-current])::before { transform: translateX(200%); }
   .topbar-actions { justify-self: end; }
   .desktop-nav { display: grid; width: clamp(336px, 28vw, 402px); }
   .bottom-nav { display: none; }
+  /* Wide empty collections already have a labelled action next to the artwork. */
+  body:has(.empty-art) .floating-add { display: none; }
 }
 @media (max-width: 619px) {
   .brand { font-size: 20px; gap: 7px; }
@@ -164,10 +159,6 @@ nav:has(.nav-item-fire[aria-current])::before { transform: translateX(200%); }
 
 /* The add action shares the dock's baseline so it doesn't cover the next row. */
 @media (max-width: 979px) {
-  body:has(.floating-add):not(:has(.empty-art)) .bottom-nav {
-    width: min(320px, calc(100% - 100px));
-    left: calc(50% - 34px);
-  }
   .floating-add {
     right: max(calc(50% - 194px), var(--floating-right));
     bottom: calc(14px + var(--dock-bottom));

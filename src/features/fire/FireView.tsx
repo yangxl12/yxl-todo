@@ -1,6 +1,5 @@
 import { CollectionHeader } from '../../components/CollectionHeader'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AddButton } from '../../components/AddButton'
+import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { BackToTop } from '../../components/BackToTop'
 import { Button, IconButton } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
@@ -369,7 +368,8 @@ const QuoteCard = memo(function QuoteCard({
 
 const BUILTIN_IDS = new Set(FIRE_ITEMS.map((item) => item.id))
 
-export default function FireView({ item, onChat }: {
+export default function FireView({ item, onChat, addRef }: {
+  addRef: Ref<() => void>
   item?: ItemLocation
   onChat: FireActions['onChat']
 }) {
@@ -440,10 +440,10 @@ export default function FireView({ item, onChat }: {
     return () => window.clearTimeout(timer)
   }, [newCardId])
 
-  const openEditor = () => {
+  useImperativeHandle(addRef, () => () => {
     setEditorSession((session) => session + 1)
     setEditorOpen(true)
-  }
+  }, [])
 
   const deleteItem = useCallback(
     (item: FireItem) => {
@@ -610,7 +610,6 @@ export default function FireView({ item, onChat }: {
         onSave={saveCard}
       />
 
-      <AddButton label="新增火种" onClick={openEditor} />
       <BackToTop />
     </div>
   )

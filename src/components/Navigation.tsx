@@ -11,9 +11,10 @@ const TAB_ICONS: Record<TabKey, IconName> = {
 interface NavigationProps {
   active?: TabKey
   onNavigate: (tab: TabKey) => void
+  onIntent: (tab: TabKey) => void
 }
 
-function Navigation({ active, onNavigate, className }: NavigationProps & { className: string }) {
+function Navigation({ active, onNavigate, onIntent, className }: NavigationProps & { className: string }) {
   return (
     <nav className={className} aria-label="主导航">
       <Lens />
@@ -22,6 +23,8 @@ function Navigation({ active, onNavigate, className }: NavigationProps & { class
           key={tab.key}
           type="button"
           className={`nav-item nav-item-${tab.key}`}
+          onPointerEnter={() => onIntent(tab.key)}
+          onFocus={() => onIntent(tab.key)}
           onClick={() => onNavigate(tab.key)}
           aria-current={active === tab.key ? 'page' : undefined}
         >
