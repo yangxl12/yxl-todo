@@ -24,7 +24,11 @@ const FireView = lazy(() => import('./features/fire/FireView'))
 const ChatView = lazy(() => import('./features/chat/ChatView'))
 const loadIdeaDetail = () => import('./features/ideas/IdeaDetailView')
 const IdeaDetailView = lazy(loadIdeaDetail)
-const SettingsSheet = lazy(() => import('./features/settings/SettingsSheet'))
+const loadSettings = () => import('./features/settings/SettingsSheet')
+const SettingsSheet = lazy(loadSettings)
+function preloadSettings() {
+  void loadSettings().catch(() => {})
+}
 
 function preloadIdeaDetail() {
   void loadIdeaDetail().catch(() => {})
@@ -222,6 +226,9 @@ function AppContent() {
               <IconButton
                 label="打开设置"
                 icon="settings"
+                onPointerEnter={preloadSettings}
+                onPointerDown={preloadSettings}
+                onFocus={preloadSettings}
                 onClick={showSettings}
               />
               {onChatPage ? (
@@ -248,36 +255,24 @@ function AppContent() {
           <StorageNotice />
 
           <main className={cx('main-content', (onThoughtPage || onChatPage) && 'main-content-detail')} id="main-content" tabIndex={-1}>
-            <div
-              className={cx('page-container', `page-${tab}`, onThoughtPage && 'page-idea-detail')}
-              key={ideaId ? `idea-${ideaId}` : composing ? 'idea-new' : `${tab}-${dataEpoch}`}
-            >
-              {tab === 'ideas' ? (
-                ideaId || composing
-                  ? (
-                    <Suspense fallback={null}>
-                      <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
-                    </Suspense>
-                  )
-                  : <IdeasView
-                      restoringScroll={wasOnThoughtPage.current && listScroll.current > 0}
-                      onOpenIdea={openFromList}
-                      onCompose={composeFromList}
-                      onEditorIntent={preloadIdeaDetail}
-                    />
-              ) : null}
-              {tab === 'goals' ? (
-                <Suspense fallback={null}>
-                  <GoalsView item={item} />
-                </Suspense>
-              ) : null}
-              {tab === 'fire' ? (
-                <Suspense fallback={null}>
-                  <FireView item={item} onChat={openFireChat} />
-                </Suspense>
-              ) : null}
-              {onChatPage ? (
-                <Suspense fallback={null}>
+            <Suspense fallback={null}>
+              <div
+                className={cx('page-container', `page-${tab}`, onThoughtPage && 'page-idea-detail')}
+                key={ideaId ? `idea-${ideaId}` : composing ? 'idea-new' : `${tab}-${dataEpoch}`}
+              >
+                {onThoughtPage ? (
+                  <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
+                ) : tab === 'ideas' ? (
+                  <IdeasView
+                    restoringScroll={wasOnThoughtPage.current && listScroll.current > 0}
+                    onOpenIdea={openFromList}
+                    onCompose={composeFromList}
+                    onEditorIntent={preloadIdeaDetail}
+                  />
+                ) : null}
+                {tab === 'goals' && <GoalsView item={item} />}
+                {tab === 'fire' && <FireView item={item} onChat={openFireChat} />}
+                {onChatPage && (
                   <ChatView
                     id={chatId}
                     historyOpen={Boolean(chatHistory)}
@@ -287,9 +282,9 @@ function AppContent() {
                     onOpenIdea={openIdea}
                     onSettings={showSettings}
                   />
-                </Suspense>
-              ) : null}
-            </div>
+                )}
+              </div>
+            </Suspense>
           </main>
         </div>
       </div>

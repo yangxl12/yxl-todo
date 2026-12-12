@@ -22,10 +22,13 @@
      keyboard shrinks the sheet around a focused textarea. */
   overflow: clip;
   box-shadow: var(--shadow-float);
+  --sheet-offset: translateY(32px);
+  --sheet-time: 300ms;
+  --sheet-curve: var(--ease-settle);
   opacity: 0;
-  transform: translateY(28px) scale(0.985);
-  transition: opacity var(--dur-base) var(--ease-out),
-    transform var(--dur-slow) var(--ease-out);
+  transform: var(--sheet-offset);
+  transition: transform var(--sheet-time) var(--sheet-curve),
+    opacity 180ms ease-out;
 }
 
 .modal[open] {
@@ -38,50 +41,37 @@
   transform: none;
 }
 
-.modal::backdrop {
-  background-color: transparent;
+.modal.is-closing {
+  --sheet-time: 185ms;
+  --sheet-curve: cubic-bezier(.4, 0, .8, .5);
+  transition: transform var(--sheet-time) var(--sheet-curve),
+    opacity var(--sheet-time) ease-in;
 }
 
-/*
- * The scrim fades in through a keyframe animation instead of a transition:
- * the backdrop is created in the top layer on the same frame the sheet
- * opens, and a transition has no earlier style to start from, so the page
- * used to flip straight to the dark scrim before the sheet was even visible.
- */
-.modal.is-open::backdrop {
+.modal::backdrop {
   background-color: var(--scrim);
-  animation: scrimIn var(--dur-base) var(--ease-out) both;
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 185ms ease-in;
 }
+.modal.is-open::backdrop {
+  opacity: 1;
+  transition: opacity 220ms ease-out;
+}
+
+/* The first paint starts moving immediately after showModal(). */
+@starting-style {
+  .modal.is-open {
+    opacity: 0;
+    transform: var(--sheet-offset);
+  }
+  .modal.is-open::backdrop { opacity: 0; }
+}
+
+html.reserve-gutter { scrollbar-gutter: stable; }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal.is-open::backdrop,
-  .modal.is-closing::backdrop {
-    animation: none;
-  }
-}
-
-@keyframes scrimIn {
-  from {
-    background-color: transparent;
-  }
-  to {
-    background-color: var(--scrim);
-  }
-}
-
-/* Leaving uses the same idea in reverse: the scrim follows the panel down
-   instead of snapping the page back to daylight underneath it. */
-.modal.is-closing::backdrop {
-  animation: scrimOut var(--dur-base) var(--ease-out) both;
-}
-
-@keyframes scrimOut {
-  from {
-    background-color: var(--scrim);
-  }
-  to {
-    background-color: transparent;
-  }
+  .modal::backdrop, .modal.is-open::backdrop { transition: none; }
 }
 
 .modal:focus {
@@ -804,6 +794,7 @@
 
 @media (min-width: 980px) {
   .modal {
+    --sheet-offset: translateY(10px) scale(.975);
     top: var(--visual-viewport-top, 0px);
     bottom: var(--keyboard-inset, 0px);
     height: fit-content;

@@ -1204,6 +1204,52 @@ class BrowserTest(unittest.TestCase):
         expect(desktop_add).to_have_text("新增念头")
         expect(desktop_add).to_have_css("position", "fixed")
 
+    def test_lazy_tab_switch_keeps_content_and_honors_latest_tap(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        pending = []
+        page.route("**/assets/FireView-*.js", lambda route: pending.append(route))
+        self.open_app()
+        dock = page.locator(".bottom-nav")
+        with page.expect_request("**/assets/FireView-*.js"):
+            dock.get_by_role("button", name="火种").click()
+        expect(page).to_have_url(self.base + "#/fire")
+        expect(page.locator("main h1")).to_have_text("念头")
+        dock.get_by_role("button", name="念头").click()
+        expect(page).to_have_url(self.base + "#/ideas")
+        pending[0].continue_()
+        page.wait_for_load_state("networkidle")
+        expect(page.locator("main h1")).to_have_text("念头")
+        dock.get_by_role("button", name="火种").click()
+        expect(page.locator("main h1")).to_have_text("火种")
+        deck = page.get_by_role("region", name="翻阅科学方法")
+        deck.focus()
+        page.keyboard.press("ArrowRight")
+        page.keyboard.press("ArrowRight")
+        expect(deck.locator('[data-slot="0"] .deck-count b')).to_have_text("3")
+        self.assertTrue(deck.evaluate("""el => Math.abs(
+          el.querySelector('.deck-viewport').offsetHeight -
+          el.querySelector('[data-slot="0"]').offsetHeight) < 2"""))
+
+    def test_modal_exit_tracks_real_transition_and_restores_focus(self):
+        page = self.page
+        self.open_app()
+        trigger = page.get_by_role("button", name="打开设置")
+        trigger.click()
+        dialog = page.locator("dialog[open]")
+        dialog.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        page.evaluate("""() => {
+          window.exitEvents = []
+          document.addEventListener('transitionend', e => {
+            if (e.target.tagName === 'DIALOG' && !e.pseudoElement)
+              exitEvents.push(e.propertyName)
+          }, true)
+        }""")
+        page.keyboard.press("Escape")
+        expect(dialog).to_have_count(0)
+        expect(trigger).to_be_focused()
+        self.assertIn("transform", page.evaluate("exitEvents"))
+
     def test_empty_collection_art_and_transparency_preference(self):
         page = self.page
         page.set_viewport_size({"width": 375, "height": 740})

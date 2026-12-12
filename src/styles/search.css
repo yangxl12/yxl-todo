@@ -7,11 +7,8 @@
   margin: 0 auto;
   border-bottom: 1px solid var(--line);
   border-radius: var(--radius-sheet-desktop);
-  transform: translateY(-5px);
-}
-
-.modal.search-dialog.is-open {
-  transform: none;
+  --sheet-offset: translateY(-8px) scale(.99);
+  transform-origin: top center;
 }
 
 .search-content {

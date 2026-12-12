@@ -7,9 +7,10 @@ let scrollLockCount = 0
 
 function lockPageScroll() {
   if (scrollLockCount === 0) {
-    // `scrollbar-gutter: stable` on the root already holds the scrollbar's
-    // width while the sheet is up, so locking the scroll moves nothing.
-    document.documentElement.classList.add('modal-open')
+    const root = document.documentElement
+    // Reserve a gutter only if locking would remove a visible scrollbar.
+    if (window.innerWidth > root.clientWidth) root.classList.add('reserve-gutter')
+    root.classList.add('modal-open')
   }
   scrollLockCount += 1
 }
@@ -17,7 +18,7 @@ function lockPageScroll() {
 function unlockPageScroll() {
   scrollLockCount = Math.max(0, scrollLockCount - 1)
   if (scrollLockCount === 0) {
-    document.documentElement.classList.remove('modal-open')
+    document.documentElement.classList.remove('modal-open', 'reserve-gutter')
   }
 }
 
@@ -101,10 +102,8 @@ export function Modal({
   const scrollLocked = useRef(false)
   const afterClose = useRef(onAfterClose)
   afterClose.current = onAfterClose
-  const closeTimer = useRef<number | null>(null)
   // `rendered` outlives `open` only for the closing animation.
   const [rendered, setRendered] = useState(open)
-  const [visible, setVisible] = useState(false)
   const show = open || rendered
 
   const closeDialog = (dialog: HTMLDialogElement | null) => {
@@ -115,54 +114,32 @@ export function Modal({
     }
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open) {
-      if (closeTimer.current !== null) {
-        window.clearTimeout(closeTimer.current)
-        closeTimer.current = null
-      }
-      // Keeps the closing pass from unmounting while we reopen it.
       setRendered(true)
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        setVisible(true)
-        return
-      }
-      // The dialog has to be painted once in its closed state before the
-      // open class lands; a single frame can still be folded into the same
-      // style pass, which makes the sheet appear instead of rise.
-      let second = 0
-      const first = window.requestAnimationFrame(() => {
-        second = window.requestAnimationFrame(() => setVisible(true))
-      })
-      return () => {
-        window.cancelAnimationFrame(first)
-        if (second) window.cancelAnimationFrame(second)
-      }
-    }
-
-    if (!rendered) return
-    setVisible(false)
-    const dialog = dialogRef.current
-    const close = () => {
-      closeDialog(dialog)
-      setRendered(false)
-      closeTimer.current = null
-      afterClose.current?.()
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !dialog) {
-      close()
       return
     }
-    const duration = getComputedStyle(dialog).transitionDuration.split(',')[0].trim()
-    const milliseconds = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000)
-    closeTimer.current = window.setTimeout(close, milliseconds)
+    if (!rendered) return
 
-    return () => {
-      if (closeTimer.current !== null) {
-        window.clearTimeout(closeTimer.current)
-        closeTimer.current = null
-      }
+    const dialog = dialogRef.current
+    let cancelled = false
+    const finish = () => {
+      if (cancelled) return
+      closeDialog(dialog)
+      setRendered(false)
+      afterClose.current?.()
     }
+    // A quick reversal shortens CSS transitions. Observe the actual exit
+    // instead of guessing its duration or waiting on animations in the body.
+    const exits = dialog?.getAnimations().filter(animation =>
+      animation instanceof CSSTransition && ['opacity', 'transform'].includes(animation.transitionProperty)
+    ) ?? []
+    if (!exits.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish()
+    } else {
+      void Promise.allSettled(exits.map(animation => animation.finished)).then(finish)
+    }
+    return () => { cancelled = true }
   }, [open, rendered])
 
   // Opening happens in a layout effect so the dialog and its first input are
@@ -208,7 +185,7 @@ export function Modal({
       ref={dialogRef}
       className={cx(
         'modal',
-        visible && open && 'is-open',
+        open && 'is-open',
         !open && rendered && 'is-closing',
         panelClassName,
       )}

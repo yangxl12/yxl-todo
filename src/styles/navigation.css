@@ -81,6 +81,13 @@
   transform: translateX(-50%);
   width: min(336px, 90%);
 }
+/* On WebKit keep the glass dock stable while its selected tab slides. */
+@supports not (-webkit-backdrop-filter: blur(1px)) {
+  .bottom-nav {
+    transition: width var(--dur-arrive) var(--ease-settle),
+      left var(--dur-arrive) var(--ease-settle);
+  }
+}
 .nav-item {
   display: flex;
   align-items: center;
@@ -91,11 +98,16 @@
   font-weight: 550;
   font-size: 15px;
   border-radius: inherit;
-  transition: color 180ms, background-color 180ms;
+  transition: color 180ms ease, background-color 180ms ease;
 }
-.nav-item:hover { background: var(--line-soft); }
+@media (hover: hover) and (pointer: fine) {
+  .nav-item:not([aria-current]):hover { background: var(--line-soft); }
+}
 .nav-icon { display: grid; transition: transform .3s var(--ease-spring); }
-.nav-item:active .nav-icon { transform: scale(.84); }
+.nav-item:active .nav-icon {
+  transform: scale(.9);
+  transition: transform var(--dur-instant) ease-out;
+}
 .nav-item[aria-current] {
   color: var(--accent-text);
   font-weight: 700;
@@ -115,7 +127,8 @@
   border-radius: inherit;
   background: var(--selection);
   box-shadow: var(--glint), 0 3px 9px #223f851a;
-  transition: transform .44s cubic-bezier(.22, .86, .24, 1.08), opacity .2s;
+  transition: transform 340ms cubic-bezier(.25, .8, .28, 1.05),
+    opacity var(--dur-fast) ease-out;
 }
 nav:not(:has([aria-current]))::before { opacity: 0; }
 nav:has(.nav-item-ideas[aria-current])::before { transform: translateX(100%); }

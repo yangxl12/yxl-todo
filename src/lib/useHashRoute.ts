@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
 import { scrollToTop } from './utils'
 
 export type TabKey = 'ideas' | 'goals' | 'fire'
@@ -83,7 +83,10 @@ export function useHashRoute() {
         window.history.replaceState(window.history.state, '', selectedChatHash.current)
         selectedChatHash.current = null
       }
-      setRoute(readRoute())
+      // The shared Suspense boundary keeps the current collection painted
+      // until the requested chunk is ready. Composer focus stays synchronous.
+      const next = readRoute()
+      startTransition(() => setRoute(next))
     }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
@@ -107,7 +110,7 @@ export function useHashRoute() {
 
   const navigate = useCallback(
     (next: TabKey) => {
-      if (next === tab) {
+      if (next === tab && readRoute().tab === tab) {
         if (ideaId || composing) replaceHash('/ideas')
         else {
           if (item) replaceHash(`/${tab}`)
@@ -160,7 +163,8 @@ export function useHashRoute() {
     }
     if (current.tab === 'ai') window.history.replaceState(window.history.state, '', hash)
     else window.history.pushState({ enteredChat: true }, '', hash)
-    setRoute(readRoute())
+    const next = readRoute()
+    startTransition(() => setRoute(next))
   }, [])
 
   const openChatHistory = useCallback(() => {

@@ -32,7 +32,22 @@ export function useTheme(mode: ThemeMode, ready: boolean) {
   }, [])
 
   useLayoutEffect(() => {
-    if (ready) applyTheme(resolvedDark)
+    if (!ready) return
+    const current = document.documentElement.dataset.theme === 'dark'
+    if (current === resolvedDark || !document.startViewTransition ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      applyTheme(resolvedDark)
+      return
+    }
+
+    let cancelled = false
+    const transition = document.startViewTransition(() => {
+      if (!cancelled) applyTheme(resolvedDark)
+    })
+    return () => {
+      cancelled = true
+      transition.skipTransition()
+    }
   }, [ready, resolvedDark])
 
   useEffect(() => {

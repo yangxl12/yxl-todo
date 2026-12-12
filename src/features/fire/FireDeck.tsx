@@ -18,8 +18,8 @@ const SWIPE = 46
    and the card has actually travelled: a twitch must not flip the deck. */
 const FLICK = 0.45
 const FLICKED = 28
-const TURN_MS = 340
-const TURN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
+const TURN_MS = 310
+const TURN_EASE = 'cubic-bezier(0.22, 0.82, 0.26, 1)'
 /* −1 and +1 are the neighbours. They ride on the same rail, so the turn has
    somewhere to come from and somewhere to go instead of emptying the stage. */
 const SLOTS = [-1, 0, 1] as const
@@ -128,10 +128,10 @@ export function FireDeck<T extends { id: string }>({
 
   /* The rail is moved by hand rather than through state: a re-render per
      pointermove is what makes a swipe stutter on a phone. */
-  const place = useCallback((x: number, glide: boolean) => {
+  const place = useCallback((x: number, duration = 0) => {
     const node = track.current
     if (!node) return
-    node.style.transition = glide && !preferStill() ? `transform ${TURN_MS}ms ${TURN_EASE}` : 'none'
+    node.style.transition = duration && !preferStill() ? `transform ${duration}ms ${TURN_EASE}` : 'none'
     node.style.transform = `translate3d(${x}px, 0, 0)`
   }, [])
 
@@ -152,23 +152,31 @@ export function FireDeck<T extends { id: string }>({
     return node ? node.offsetHeight : 0
   }, [])
 
-  /* Turn to the neighbour and, once it is in place, let the parent move the
-     cursor. Until that commit the card is only shifted, never re-rendered. */
+  const finishTurn = useCallback(() => {
+    if (timer.current === null || !turning.current) return
+    window.clearTimeout(timer.current)
+    timer.current = null
+    onStep(turning.current)
+  }, [onStep])
+
   const turn = useCallback(
-    (delta: 1 | -1) => {
+    (delta: 1 | -1, offset = 0, speed = 0) => {
       const width = viewport.current?.clientWidth ?? 0
       if (!width || total < 2) return
+      // A long pull or fast flick leaves less travel for the easing phase.
+      const remaining = Math.abs(-delta * width - offset) / width
+      const duration = preferStill() ? 0 : Math.round(Math.max(150,
+        TURN_MS * Math.sqrt(remaining) - Math.min(60, Math.abs(speed) * 35),
+      ))
+      viewport.current?.style.setProperty('--turn-time', `${duration}ms`)
       const arriving = heightOf(delta)
       if (arriving) setHeight(arriving)
       turning.current = delta
-      place(-delta * width, true)
-      if (timer.current !== null) window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(() => {
-        timer.current = null
-        onStep(delta)
-      }, preferStill() ? 0 : TURN_MS + 40)
+      place(-delta * width, duration)
+      // No transitionend is emitted when the drag already reached the edge.
+      timer.current = window.setTimeout(finishTurn, duration && remaining ? duration + 80 : 0)
     },
-    [heightOf, onStep, place, total],
+    [heightOf, finishTurn, place, total],
   )
 
   /* The card that just arrived is the middle one; dropping the temporary shift
@@ -178,11 +186,15 @@ export function FireDeck<T extends { id: string }>({
     shown.current = index
     if (arrived && turning.current) {
       turning.current = null
-      place(0, false)
-      void track.current?.offsetWidth
+      place(0)
       const again = queued.current
       queued.current = null
-      if (again) turn(again)
+      if (again) {
+        // Commit the recentered track before starting a queued transition.
+        void track.current?.offsetWidth
+        turn(again)
+        return
+      }
     }
     const current = heightOf(0)
     if (current) setHeight(current)
@@ -193,7 +205,9 @@ export function FireDeck<T extends { id: string }>({
   useEffect(() => {
     const node = track.current?.querySelector<HTMLElement>('[data-slot="0"]')
     if (!node) return
-    const observer = new ResizeObserver(() => setHeight(node.offsetHeight))
+    const observer = new ResizeObserver(() => {
+      if (!turning.current) setHeight(node.offsetHeight)
+    })
     observer.observe(node)
     return () => observer.disconnect()
   }, [index, total])
@@ -235,7 +249,7 @@ export function FireDeck<T extends { id: string }>({
       lastT: performance.now(),
       vx: 0,
     }
-    place(base, false)
+    place(base)
   }
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -282,7 +296,7 @@ export function FireDeck<T extends { id: string }>({
     if (!active) return
     if (active.pulled) muteClick.current = true
     if (active.axis !== 'x' || cancelled) {
-      place(0, true)
+      place(0, 210)
       return
     }
     const x = active.offset
@@ -292,9 +306,9 @@ export function FireDeck<T extends { id: string }>({
     let delta: 1 | -1 | 0 = 0
     if (Math.abs(x) > SWIPE) delta = x < 0 ? 1 : -1
     else if (thrown) delta = speed > 0 ? -1 : 1
-    if (delta) turn(delta)
+    if (delta) turn(delta, x, speed)
     else {
-      place(0, true)
+      place(0, 210)
       const back = heightOf(0)
       if (back) setHeight(back)
     }
@@ -320,14 +334,16 @@ export function FireDeck<T extends { id: string }>({
       <div
         className="deck-viewport"
         ref={viewport}
-        style={height ? { height, transition: `height ${TURN_MS}ms ${TURN_EASE}` } : undefined}
+        style={height ? { height, transition: `height var(--turn-time, ${TURN_MS}ms) ${TURN_EASE}` } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={() => release(false)}
         onPointerCancel={() => release(true)}
         onClickCapture={onClickCapture}
       >
-        <div className="deck-track" ref={track}>
+        <div className="deck-track" ref={track} onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget && event.propertyName === 'transform') finishTurn()
+        }}>
           {SLOTS.map((slot) => {
             const at = ((index + slot) % total + total) % total
             const count = total > 1 ? (

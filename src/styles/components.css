@@ -22,8 +22,8 @@
   line-height: 1;
   white-space: nowrap;
   transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-base) ease, opacity var(--dur-fast) ease;
+    color var(--dur-fast) ease, transform var(--dur-base) var(--ease-settle),
+    filter var(--dur-fast) ease, box-shadow var(--dur-base) ease, opacity var(--dur-fast) ease;
 }
 
 .btn:not(:disabled):active {
@@ -700,13 +700,13 @@ input:focus-visible + .switch {
   background: var(--toast-bg);
   color: var(--toast-text);
   box-shadow: var(--shadow-lg);
-  animation: toastIn var(--dur-slow) var(--ease-spring) both;
+  animation: toastIn var(--dur-arrive) var(--ease-settle) backwards;
 }
 
 @keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.96);
+    transform: translateY(8px) scale(0.98);
   }
   to {
     opacity: 1;

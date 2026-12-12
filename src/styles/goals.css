@@ -24,14 +24,6 @@
   transform: translateY(var(--shift, 0px));
 }
 
-.goal-list > .goal-item:nth-child(-n + 4) {
-  animation: fadeIn var(--dur-slow) var(--ease-out) backwards;
-}
-.goal-list > .goal-item:nth-child(1) { animation-delay: 0ms; }
-.goal-list > .goal-item:nth-child(2) { animation-delay: 50ms; }
-.goal-list > .goal-item:nth-child(3) { animation-delay: 100ms; }
-.goal-list > .goal-item:nth-child(4) { animation-delay: 150ms; }
-
 /* A press has to answer before the hold matures, otherwise the card looks
    dead for the first third of a second. It settles onto the page instead of
    floating above it. */
@@ -222,7 +214,7 @@ body.is-reordering {
   border-radius: inherit;
   background: var(--accent);
   transform-origin: left center;
-  transition: transform 620ms var(--ease-out);
+  transition: transform 420ms var(--ease-settle);
 }
 
 .goal-due {

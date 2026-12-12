@@ -32,14 +32,6 @@
   margin-top: 0;
 }
 
-.idea-grid > :nth-child(-n + 4) {
-  animation: riseIn var(--dur-slow) var(--ease-out) backwards;
-}
-.idea-grid > *:nth-child(1) { animation-delay: 0ms; }
-.idea-grid > *:nth-child(2) { animation-delay: 45ms; }
-.idea-grid > *:nth-child(3) { animation-delay: 90ms; }
-.idea-grid > *:nth-child(4) { animation-delay: 135ms; }
-
 .idea-card {
   position: relative;
   display: flex;
@@ -76,7 +68,7 @@
 }
 
 .idea-card.is-new {
-  animation: ideaArrive 900ms var(--ease-out) both;
+  animation: ideaArrive 540ms var(--ease-settle) backwards;
 }
 
 @keyframes ideaArrive {
@@ -89,12 +81,6 @@
   40% {
     opacity: 1;
     border-color: var(--accent-line);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-    border-color: var(--line);
-    background: var(--card-solid);
   }
 }
 

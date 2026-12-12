@@ -52,7 +52,6 @@ html[data-theme='dark'] body::before {
   background: color-mix(in srgb, var(--sheet) 47%, var(--pane));
   box-shadow: var(--glint), var(--shadow-float);
 }
-.modal::backdrop { backdrop-filter: blur(6px); }
 .sheet-foot, .sheet-head { background: transparent; }
 .btn, .back-to-top, .floating-add { border-radius: 99px; }
 .btn-primary, .floating-add, .btn-primary:not(:disabled):hover, .floating-add:hover {

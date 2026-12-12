@@ -26,7 +26,7 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
   const { data, dispatch } = useApp()
   const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
-  const [lastAddedId, setLastAddedId] = useState<string | null>(() => streamMemory.justAddedId)
+  const [lastAddedId] = useState<string | null>(() => streamMemory.justAddedId)
 
   const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
 
@@ -65,12 +65,9 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
   }, [activeTag, allTags])
 
   useEffect(() => {
-    if (!lastAddedId) return
-    const timer = window.setTimeout(() => {
-      streamMemory.justAddedId = null
-      setLastAddedId(null)
-    }, 1200)
-    return () => window.clearTimeout(timer)
+    // Consume this once per visit. Removing is-new on a timer would
+    // start the regular card entrance again after the highlight settles.
+    if (streamMemory.justAddedId === lastAddedId) streamMemory.justAddedId = null
   }, [lastAddedId])
 
   // Paint the first screenful before parsing the rest of the page. A scroll

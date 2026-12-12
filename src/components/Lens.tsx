@@ -42,13 +42,26 @@ export function Lens() {
     // backdrop chain when painting it. Keep the CSS blur on those engines.
     if (!node || !window.ResizeObserver || !navigator.userAgent.includes('Chrome/')) return
     if (!CSS.supports('backdrop-filter', 'url(#glass)')) return
+    // Reuse the last map while the dock changes width. Re-encoding the
+    // canvas on every frame would block the spring and trigger React renders.
+    let pending: number | undefined
+    let painted = false
     const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+      window.clearTimeout(pending)
       if (!width || !height) return
-      const url = edgeMap(width, height, parseFloat(getComputedStyle(node).borderTopLeftRadius))
-      if (url) setMap({ url, width, height })
+      const paint = () => {
+        const url = edgeMap(width, height, parseFloat(getComputedStyle(node).borderTopLeftRadius))
+        if (url) setMap({ url, width, height })
+        painted = true
+      }
+      if (painted) pending = window.setTimeout(paint, 75)
+      else paint()
     })
     observer.observe(node)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(pending)
+    }
   }, [])
   return (
     <span className="lens" ref={layer} aria-hidden="true"

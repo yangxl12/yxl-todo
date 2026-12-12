@@ -1,0 +1,44 @@
+/* Animate the surfaces, not the page container. A transformed ancestor
+   would change the containing block of fixed controls and the glass blur. */
+@keyframes surfaceIn {
+  from { opacity: .38; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .collection-header, .idea-page, .chat-view,
+  .fire-decks .hero-card, .empty-state .lens {
+    animation: surfaceIn var(--dur-arrive) var(--ease-settle) backwards;
+  }
+
+  /* Only stagger the leading rows. Later cards are immediately readable. */
+  :is(.idea-grid, .fire-grid, .quote-grid) > :nth-child(-n + 4):not(.is-new),
+  .goal-list > .goal-item:nth-child(-n + 4) > .goal-card {
+    animation: surfaceIn var(--dur-arrive) var(--ease-settle) backwards;
+    animation-delay: var(--enter-delay, 0ms);
+  }
+  :is(.idea-grid, .fire-grid, .quote-grid, .goal-list) > :nth-child(2) { --enter-delay: 22ms; }
+  :is(.idea-grid, .fire-grid, .quote-grid, .goal-list) > :nth-child(3) { --enter-delay: 44ms; }
+  :is(.idea-grid, .fire-grid, .quote-grid, .goal-list) > :nth-child(4) { --enter-delay: 66ms; }
+
+  :is(.ideas-view, .goals-view, .fire-view) > .floating-add {
+    animation: actionIn 240ms var(--ease-settle) 75ms backwards;
+  }
+  @keyframes actionIn {
+    from { opacity: 0; transform: scale(.86); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .btn:enabled:active, .icon-btn:enabled:active,
+  .floating-add:active, .collection-filter:active {
+    transform: scale(.95);
+    transition-duration: var(--dur-instant);
+  }
+
+  /* A theme change crossfades two frames instead of repainting all the
+     translucent surfaces on every tick. */
+  ::view-transition-group(root) {
+    animation-duration: 240ms;
+    animation-timing-function: ease-in-out;
+  }
+}
