@@ -1,5 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="116" fill="#27213c"/>
-  <path fill="#f0eaff" d="M291 112c14 67-36 99-84 145-44 42-32 88 16 127-63-17-92-64-70-115 17-40 54-67 90-99 26-23 40-42 48-58Z"/>
-  <path fill="#b6a0f0" d="M301 216c45 30 68 70 58 105-10 40-50 65-104 70-16-27-15-47 2-69 31-40 56-58 44-106Z"/>
+  <defs>
+    <linearGradient id="lake" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#75eaff"/>
+      <stop offset=".38" stop-color="#448dff"/>
+      <stop offset=".72" stop-color="#504af2"/>
+      <stop offset="1" stop-color="#ad76ff"/>
+    </linearGradient>
+    <radialGradient id="rim" cx=".5" cy=".54" r=".61">
+      <stop offset=".66" stop-color="#372cc9" stop-opacity="0"/>
+      <stop offset=".91" stop-color="#dbfbff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".7"/>
+    </radialGradient>
+    <linearGradient id="ice" x2=".25" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".68" stop-color="#f2fdff"/>
+      <stop offset="1" stop-color="#8decff"/>
+    </linearGradient>
+    <linearGradient id="ember" x2=".5" y2="1">
+      <stop stop-color="#fff3cf"/>
+      <stop offset=".5" stop-color="#ffbbcf"/>
+      <stop offset="1" stop-color="#ebe4ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="126" fill="url(#lake)"/>
+  <rect x="6" y="6" width="500" height="500" rx="120" fill="url(#rim)" stroke="#fff" stroke-opacity=".32" stroke-width="5"/>
+  <path fill="url(#ice)" d="M230 413C97 387 93 265 184 193c40-32 73-64 77-101 3-22 71 59 39 123-27 56-125 99-70 198Z"/>
+  <path fill="url(#ember)" d="M268 416c-69-93 70-135 71-209 80 77 55 190-71 209Z"/>
+  <path fill="white" d="M158 113q2 36 34 38-32 2-34 37-3-35-35-37 32-2 35-38Z"/>
 </svg>

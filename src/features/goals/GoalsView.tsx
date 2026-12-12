@@ -1,3 +1,4 @@
+import { CollectionHeader } from '../../components/CollectionHeader'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { AddButton } from '../../components/AddButton'
 import { Button } from '../../components/Button'
@@ -27,7 +28,7 @@ type TaskEditorState = { goal: Goal; task: Task } | null
 // Same rhythm as the thoughts list: render a first screenful, let the rest
 // arrive on request instead of mounting every goal card up front.
 const PAGE_SIZE = 30
-export default function GoalsView({ filterToolbar, item }: { filterToolbar: HTMLElement | null; item?: ItemLocation }) {
+export default function GoalsView({ item }: { item?: ItemLocation }) {
   const { data, dispatch, getData } = useApp()
   const { showToast } = useToast()
   const viewRef = useTaskInputViewport()
@@ -269,35 +270,37 @@ export default function GoalsView({ filterToolbar, item }: { filterToolbar: HTML
 
   return (
     <div className="goals-view" ref={viewRef}>
-      <h1 className="sr-only">全部目标</h1>
-      <PageFilter
-        toolbar={filterToolbar}
-        title="目标筛选"
-        filter={{
-          label: '按类别筛选',
-          options: [
-            { value: null, label: '全部' },
-            ...availableDomains.map((domain) => ({ value: domain.key, label: domain.label })),
-          ],
-          value: domainFilter,
-          onChange: chooseDomain,
-        }}
-        sort={data.goals.length ? {
-          options: GOAL_SORTS,
-          value: data.prefs.goalSort,
-          onChange: (value) => {
-            dispatch({ type: 'prefs/update', patch: { goalSort: value } })
-            if (value === 'manual') showToast('长按或拖动卡片调整顺序', { duration: 3600 })
-          },
-        } : undefined}
-      />
+      <CollectionHeader title="目标" count={visibleActive.length + visibleCompleted.length}>
+        <PageFilter
+          title="目标筛选"
+          filter={{
+            label: '按类别筛选',
+            options: [
+              { value: null, label: '全部' },
+              ...availableDomains.map((domain) => ({ value: domain.key, label: domain.label })),
+            ],
+            value: domainFilter,
+            onChange: chooseDomain,
+          }}
+          sort={data.goals.length ? {
+            options: GOAL_SORTS,
+            value: data.prefs.goalSort,
+            onChange: (value) => {
+              dispatch({ type: 'prefs/update', patch: { goalSort: value } })
+              if (value === 'manual') showToast('长按或拖动卡片调整顺序', { duration: 3600 })
+            },
+          } : undefined}
+        />
+      </CollectionHeader>
 
       {!data.goals.length ? (
         <EmptyState
           icon="target"
           title="还没有目标"
-          body="新增目标，再把它拆成任务。"
-        />
+          body="写下想做的事，再拆成一步步的小任务。"
+        >
+          <AddButton label="新增目标" onClick={openNewGoal} />
+        </EmptyState>
       ) : emptyAfterFilter ? (
         <EmptyState
           icon="target"
@@ -404,7 +407,7 @@ export default function GoalsView({ filterToolbar, item }: { filterToolbar: HTML
         onRequestDelete={deleteTask}
       />
 
-      <AddButton label="新增目标" onClick={openNewGoal} />
+      {data.goals.length > 0 && <AddButton label="新增目标" onClick={openNewGoal} />}
     </div>
   )
 }

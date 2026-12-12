@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { Brand } from './components/Brand'
 import { IconButton } from './components/Button'
 import { Icon } from './components/Icon'
-import { BottomNav, SideRail } from './components/Navigation'
+import { BottomNav, DesktopNav } from './components/Navigation'
 import { StorageNotice, StorageRecovery } from './components/StorageStatus'
 import { ToastProvider, useToast } from './components/Toast'
 import { useApp } from './lib/store'
@@ -10,8 +10,8 @@ import { takeUpdateReturn, UpdateProvider, useAppUpdate } from './lib/appUpdate'
 import { useHashRoute } from './lib/useHashRoute'
 import { useTheme } from './lib/useTheme'
 import type { FireChatSource } from './lib/types'
-import { CalendarDayProvider, useCalendarDay } from './lib/calendarDay'
-import { formatFullDate, toDateKey } from './lib/date'
+import { CalendarDayProvider } from './lib/calendarDay'
+import { Lens } from './components/Lens'
 import { InstallProvider } from './lib/useInstallPrompt'
 import { cx } from './lib/utils'
 import { IdeasView } from './features/ideas/IdeasView'
@@ -53,7 +53,6 @@ function BootScreen() {
 
 function AppContent() {
   const { data, dispatch, ready, problem, flushSave } = useApp()
-  const today = useCalendarDay()
   const {
     tab, ideaId, composing, item, chatId, chatHistory,
     navigate, openIdea, openItem, openComposer, closeIdea, openChat, openChatHistory, closeChat,
@@ -63,7 +62,6 @@ function AppContent() {
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
   const [settingsMounted, setSettingsMounted] = useState(settingsOpen)
   const [searchOpen, setSearchOpen] = useState(false)
-  const [filterToolbar, setFilterToolbar] = useState<HTMLDivElement | null>(null)
   const [chatBackActions, setChatBackActions] = useState<HTMLDivElement | null>(null)
   const searchOrigin = useRef<HTMLElement | null>(null)
   const showSearch = useCallback((origin: Element | null) => {
@@ -189,7 +187,6 @@ function AppContent() {
       </a>
 
       <div className="app-frame">
-        <SideRail active={onChatPage ? undefined : tab} onNavigate={navigate} />
         <div className={cx('app-column', onChatPage && 'app-column-chat')}>
           <header className="topbar">
             <div className="topbar-left" ref={onChatPage ? setChatBackActions : undefined}>
@@ -201,18 +198,12 @@ function AppContent() {
                   <span>念头</span>
                 </button>
               ) : (
-                <>
-                  <div className="topbar-mobile-brand">
-                    <Brand />
-                  </div>
-                  <time className="topbar-date" dateTime={toDateKey(today)}>
-                    {formatFullDate(today)}
-                  </time>
-                </>
+                <Brand />
               )}
             </div>
+            <DesktopNav active={onChatPage ? undefined : tab} onNavigate={navigate} />
             <div className="topbar-actions">
-              <div className="topbar-filter" ref={setFilterToolbar} />
+              <Lens />
               <IconButton
                 id="global-search-trigger"
                 label="全局搜索"
@@ -243,6 +234,7 @@ function AppContent() {
               ) : (
                 <IconButton
                   label="打开 AI 对话"
+                  className="ai-trigger"
                   icon="ai"
                   onClick={() => {
                     if (onThoughtPage) void flushSave()
@@ -268,7 +260,6 @@ function AppContent() {
                     </Suspense>
                   )
                   : <IdeasView
-                      filterToolbar={filterToolbar}
                       restoringScroll={wasOnThoughtPage.current && listScroll.current > 0}
                       onOpenIdea={openFromList}
                       onCompose={composeFromList}
@@ -277,12 +268,12 @@ function AppContent() {
               ) : null}
               {tab === 'goals' ? (
                 <Suspense fallback={null}>
-                  <GoalsView filterToolbar={filterToolbar} item={item} />
+                  <GoalsView item={item} />
                 </Suspense>
               ) : null}
               {tab === 'fire' ? (
                 <Suspense fallback={null}>
-                  <FireView filterToolbar={filterToolbar} item={item} onChat={openFireChat} />
+                  <FireView item={item} onChat={openFireChat} />
                 </Suspense>
               ) : null}
               {onChatPage ? (

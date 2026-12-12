@@ -8,7 +8,6 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-behavior: smooth;
-  scrollbar-gutter: stable;
   /* Whatever the browser scrolls into view — the caret of a long thought most
      of all — has to stop above the bar that rides the bottom edge instead of
      underneath it. */
@@ -27,12 +26,6 @@ html:has(.main-content-detail) {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-}
-
-@media (max-width: 619px) {
-  html {
-    scrollbar-gutter: auto;
   }
 }
 

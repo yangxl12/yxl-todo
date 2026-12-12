@@ -1,3 +1,4 @@
+import { CollectionHeader } from '../../components/CollectionHeader'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AddButton } from '../../components/AddButton'
 import { Button } from '../../components/Button'
@@ -15,14 +16,13 @@ import { IdeaCard } from './IdeaCard'
 import { PAGE_SIZE, streamMemory } from './stream'
 
 interface IdeasViewProps {
-  filterToolbar: HTMLElement | null
   restoringScroll: boolean
   onOpenIdea: (id: string) => void
   onCompose: () => void
   onEditorIntent: () => void
 }
 
-export function IdeasView({ filterToolbar, restoringScroll, onOpenIdea, onCompose, onEditorIntent }: IdeasViewProps) {
+export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorIntent }: IdeasViewProps) {
   const { data, dispatch } = useApp()
   const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
@@ -96,29 +96,31 @@ export function IdeasView({ filterToolbar, restoringScroll, onOpenIdea, onCompos
 
   return (
     <div className="ideas-view">
-      <h1 className="sr-only">念头</h1>
-      <PageFilter
-        toolbar={filterToolbar}
-        title="念头筛选"
-        filter={{
-          label: '按标签筛选',
-          options: [{ value: null, label: '全部' }, ...allTags.map((tag) => ({ value: tag, label: tag }))],
-          value: activeTag,
-          onChange: setActiveTag,
-        }}
-        sort={data.ideas.length ? {
-          options: IDEA_SORTS,
-          value: data.prefs.ideaSort,
-          onChange: (value) => dispatch({ type: 'prefs/update', patch: { ideaSort: value } }),
-        } : undefined}
-      />
+      <CollectionHeader title="念头" count={sortedIdeas.length}>
+        <PageFilter
+          title="念头筛选"
+          filter={{
+            label: '按标签筛选',
+            options: [{ value: null, label: '全部' }, ...allTags.map((tag) => ({ value: tag, label: tag }))],
+            value: activeTag,
+            onChange: setActiveTag,
+          }}
+          sort={data.ideas.length ? {
+            options: IDEA_SORTS,
+            value: data.prefs.ideaSort,
+            onChange: (value) => dispatch({ type: 'prefs/update', patch: { ideaSort: value } }),
+          } : undefined}
+        />
+      </CollectionHeader>
       <section className="ideas-stream" aria-label="念头列表">
         {!data.ideas.length ? (
           <EmptyState
             icon="notes"
             title="还没有念头"
-            body="记下一个想法、问题或灵感。"
-          />
+            body="把一闪而过的灵感，留在这里。"
+          >
+            <AddButton label="新增念头" onClick={onCompose} onIntent={onEditorIntent} />
+          </EmptyState>
         ) : sortedIdeas.length === 0 ? (
           <EmptyState
             icon="tag"
@@ -161,7 +163,7 @@ export function IdeasView({ filterToolbar, restoringScroll, onOpenIdea, onCompos
         )}
       </section>
 
-      <AddButton label="新增念头" onClick={onCompose} onIntent={onEditorIntent} />
+      {data.ideas.length > 0 && <AddButton label="新增念头" onClick={onCompose} onIntent={onEditorIntent} />}
     </div>
   )
 }

@@ -2,7 +2,7 @@
 // 改了 logo 的 SVG 之后跑一次：node scripts/export-logo.mjs
 // 依赖本机 Chrome/Chromium；也可用 CHROME_PATH 环境变量指定路径。
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -30,7 +30,7 @@ const svg = readFileSync(srcSvg, 'utf8')
 const viewBox = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number)
 const mark = inner(svg)
 // 系统自行裁切安装图标，沿用同一图案并把底色铺到边缘。
-const fullBleed = mark.replace(/<rect\b[^>]*>/, (rect) => rect.replace(/\s+rx="[^"]*"/, ''))
+const fullBleed = mark.replace(/<rect\b[^>]*>/g, (rect) => rect.replace(/\s+rx="[^"]*"/, ''))
 
 const tasks = [
   { name: 'favicon-32.png', size: 32, body: mark },
@@ -100,13 +100,12 @@ try {
   // 关键：把页面默认底色设为全透明，否则截图会带白底。
   await send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } }, sessionId)
 
-  const tmp = path.join(outDir, '_logo-export.html')
+  const { frameTree } = await send('Page.getFrameTree', {}, sessionId)
   for (const task of tasks) {
     const html = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}svg{display:block;width:${task.size}px;height:${task.size}px}</style><svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(' ')}">${task.body}</svg>`
-    writeFileSync(tmp, html)
 
     await send('Emulation.setDeviceMetricsOverride', { width: task.size, height: task.size, deviceScaleFactor: 1, mobile: false }, sessionId)
-    await send('Page.navigate', { url: 'file:///' + tmp.replace(/\\/g, '/') }, sessionId)
+    await send('Page.setDocumentContent', { frameId: frameTree.frame.id, html }, sessionId)
     await sleep(350)
 
     const shot = await send('Page.captureScreenshot', { format: 'png', omitBackground: true }, sessionId)
@@ -114,7 +113,6 @@ try {
     console.log(`✓ public/${task.name}  ${task.size}×${task.size}`)
   }
   ws.close()
-  rmSync(tmp, { force: true })
 } finally {
   chrome.kill()
 }

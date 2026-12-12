@@ -247,3 +247,12 @@
     --idea-editor-size: var(--fs-lead);
   }
 }
+
+@media (forced-colors: none) {
+  .idea-markdown-surface .milkdown .ProseMirror:focus-visible {
+    outline: none;
+  }
+  .idea-page:has(.ProseMirror:focus-visible) .idea-page-meta {
+    border-bottom-color: var(--accent);
+  }
+}

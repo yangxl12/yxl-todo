@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+import flight from '../assets/flight.webp'
+import summit from '../assets/summit.webp'
+import { Lens } from './Lens'
 import { Icon, type IconName } from './Icon'
 
 interface EmptyStateProps {
@@ -11,11 +14,19 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({ icon, title, body, children, compact }: EmptyStateProps) {
+  const artwork = !compact && (icon === 'notes' ? flight : icon === 'target' ? summit : null)
   return (
     <div className={compact ? 'empty-state empty-state-compact' : 'empty-state'}>
-      <span className="empty-mark" aria-hidden="true">
-        <Icon name={icon} size={24} />
-      </span>
+      {artwork ? (
+        <>
+          <Lens />
+          <img className="empty-art" src={artwork} alt="" draggable={false} />
+        </>
+      ) : (
+        <span className="empty-mark" aria-hidden="true">
+          <Icon name={icon} size={24} />
+        </span>
+      )}
       <div>
         <h2 className="empty-title">{title}</h2>
         <p className="empty-body">{body}</p>

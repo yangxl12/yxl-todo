@@ -75,8 +75,8 @@ export default defineConfig(() => {
           scope: base,
           display: 'standalone',
           orientation: 'any',
-          theme_color: '#f6f5f9',
-          background_color: '#f6f5f9',
+          theme_color: '#c9dcff',
+          background_color: '#c9dcff',
           categories: ['productivity', 'lifestyle'],
           icons: [
             {
@@ -119,7 +119,7 @@ export default defineConfig(() => {
         },
         workbox: {
           cleanupOutdatedCaches: true,
-          globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           // 页面不再由预缓存直接应答：每次导航先问网络，push 之后刷新就能
           // 看到新页面；网络不通或太慢时才回落到预缓存里的那一份。

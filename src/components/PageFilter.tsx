@@ -1,6 +1,4 @@
 import { useId, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { IconButton } from './Button'
 import { Sheet } from './Modal'
 import { Icon } from './Icon'
 import { cx } from '../lib/utils'
@@ -55,14 +53,12 @@ function ChoiceList<T extends FilterValue>({ selection, label, heading, onSelect
 }
 
 interface PageFilterProps<T extends FilterValue, S extends string> {
-  toolbar: HTMLElement | null
   title: string
   filter: Selection<T> & { label?: string }
   sort?: Selection<S>
 }
 
 export function PageFilter<T extends FilterValue, S extends string>({
-  toolbar,
   title,
   filter,
   sort,
@@ -74,17 +70,11 @@ export function PageFilter<T extends FilterValue, S extends string>({
 
   return (
     <>
-      {toolbar && createPortal(
-        <IconButton
-          icon="filter"
-          label={title}
-          className={active ? 'is-active' : undefined}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        />,
-        toolbar,
-      )}
+      <button type="button" className={cx('collection-filter', active && 'is-active')}
+        aria-label={title} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <Icon name="filter" size={17} />
+        <span>{active ? filter.options.find(option => option.value === filter.value)?.label : '筛选'}</span>
+      </button>
       <Sheet open={open} onClose={close} title={title} titleId={titleId} panelClassName="sheet-small">
         <ChoiceList selection={filter} label={filter.label ?? title} heading={Boolean(sort)} onSelect={close} />
         {sort ? <ChoiceList selection={sort} label="排序" heading onSelect={close} /> : null}

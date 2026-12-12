@@ -371,3 +371,23 @@ html:has(.app-column-chat) {
   border: 0;
   border-top: 1px solid var(--line);
 }
+
+.chat-empty {
+  align-content: center;
+  gap: 18px;
+  font-size: var(--fs-title);
+  color: var(--ink);
+  font-weight: 650;
+}
+.chat-empty svg {
+  color: white;
+  fill: currentColor;
+  padding: 16px;
+  border-radius: 36%;
+  background: var(--primary);
+  box-shadow: var(--glint), 0 8px 25px #375ae040;
+}
+.chat-form {
+  box-shadow: var(--depth);
+  border-color: var(--edge);
+}

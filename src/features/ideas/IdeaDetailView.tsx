@@ -369,8 +369,8 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
         ) : null}
 
         {!text.trim() ? (
-          <p className="field-hint field-hint-warn">
-            <Icon name="alert" size={13} />
+          <p className={cx('field-hint', !composing && 'field-hint-warn')}>
+            {!composing && <Icon name="alert" size={13} />}
             {composing ? '写下第一句，它就会自动收下。' : '至少写一句才会保存；或用下方删除这则念头。'}
           </p>
         ) : null}

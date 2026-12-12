@@ -114,6 +114,7 @@ export function ChatThread({
           </div>
         ) : (
           <div className="chat-empty">
+            <Icon name="ai" size={64} />
             <p>{missing ? '找不到这段对话' : '开始一段对话'}</p>
           </div>
         )}

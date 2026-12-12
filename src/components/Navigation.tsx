@@ -1,6 +1,6 @@
 import { Icon, type IconName } from './Icon'
 import { TABS, type TabKey } from '../lib/useHashRoute'
-import { Brand } from './Brand'
+import { Lens } from './Lens'
 
 const TAB_ICONS: Record<TabKey, IconName> = {
   ideas: 'notes',
@@ -16,6 +16,7 @@ interface NavigationProps {
 function Navigation({ active, onNavigate, className }: NavigationProps & { className: string }) {
   return (
     <nav className={className} aria-label="主导航">
+      <Lens />
       {TABS.map((tab) => (
         <button
           key={tab.key}
@@ -36,11 +37,6 @@ export function BottomNav(props: NavigationProps) {
   return <Navigation {...props} className="bottom-nav" />
 }
 
-export function SideRail(props: NavigationProps) {
-  return (
-    <aside className="side-rail">
-      <Brand />
-      <Navigation {...props} className="rail-nav" />
-    </aside>
-  )
+export function DesktopNav(props: NavigationProps) {
+  return <Navigation {...props} className="desktop-nav" />
 }

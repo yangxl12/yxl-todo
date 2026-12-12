@@ -208,7 +208,7 @@ class BrowserTest(unittest.TestCase):
                 expect(content).to_have_css("box-shadow", "none")
                 editor_box = editor.bounding_box()
                 self.assertAlmostEqual(
-                    editor_box["width"], page.locator(".idea-page").bounding_box()["width"], delta=2)
+                    editor_box["width"], content.bounding_box()["width"], delta=2)
 
                 meta = page.locator(".idea-page-meta")
                 meta_box = meta.bounding_box()
@@ -472,7 +472,7 @@ class BrowserTest(unittest.TestCase):
         editor.fill("点击完成后切页")
         self.page.get_by_role("button", name="完成", exact=True).click()
         expect(editor).not_to_be_visible()
-        self.page.locator(".rail-nav").get_by_role("button", name="目标").click()
+        self.page.locator(".desktop-nav").get_by_role("button", name="目标").click()
         self.page.reload()
         self.assertEqual(self.page.evaluate(READ_DB)["ideas"][0]["text"], "点击完成后切页")
 
@@ -559,12 +559,12 @@ class BrowserTest(unittest.TestCase):
         errors = []
         portable.on("pageerror", lambda error: errors.append(str(error)))
         portable.goto((ROOT / "shiyan.html").as_uri() + "#/goals")
-        expect(portable.locator(".topbar").get_by_role("button", name="目标筛选")).to_be_visible()
+        expect(portable.locator(".collection-header").get_by_role("button", name="目标筛选")).to_be_visible()
         portable.locator(".skip-link").focus()
         portable.keyboard.press("Enter")
         expect(portable.get_by_role("main")).to_be_focused()
         self.assertTrue(portable.url.endswith("#/goals"))
-        portable.locator(".rail-nav").get_by_role("button", name="念头").click()
+        portable.locator(".desktop-nav").get_by_role("button", name="念头").click()
         self.create_idea("便携版离线念头", portable)
         portable.reload()
         expect(portable.get_by_text("便携版离线念头")).to_be_visible()
@@ -738,7 +738,7 @@ class BrowserTest(unittest.TestCase):
             with self.subTest(deck=name):
                 deck = page.get_by_role("region", name=name, exact=True)
                 card = deck.locator('[data-slot="0"] .hero-card')
-                expect(card).to_have_css("background-color", "rgb(255, 255, 255)")
+                expect(card).to_have_css("background-color", "rgba(249, 252, 255, 0.8)")
                 expect(card).to_have_css("background-image", "none")
                 expect(deck.get_by_role("button", name="上一条", exact=True)).to_have_count(0)
                 expect(deck.get_by_role("button", name="下一条", exact=True)).to_have_count(0)
@@ -765,7 +765,7 @@ class BrowserTest(unittest.TestCase):
 
         page.get_by_role("button", name="切换到深色主题").click()
         for card in page.locator('.deck [data-slot="0"] .hero-card').all():
-            expect(card).to_have_css("background-color", "rgb(32, 28, 42)")
+            expect(card).to_have_css("background-color", "rgba(21, 34, 63, 0.84)")
             expect(card).to_have_css("background-image", "none")
 
     def test_fire_library_filters_search_and_pagination(self):
@@ -848,7 +848,7 @@ class BrowserTest(unittest.TestCase):
         self.page.clock.install(time="2026-11-27T23:55:00+08:00")
         self.open_app(tab="goals")
         for name, tab in (("目标", "goals"), ("火种", "fire"), ("念头", "ideas")):
-            self.page.locator(".rail-nav").get_by_role("button", name=name).click()
+            self.page.locator(".desktop-nav").get_by_role("button", name=name).click()
             self.page.locator(".skip-link").focus()
             self.page.keyboard.press("Enter")
             expect(self.page.get_by_role("main")).to_be_focused()
@@ -864,8 +864,8 @@ class BrowserTest(unittest.TestCase):
         self.page.clock.fast_forward(10 * 60 * 1000)
         # 首屏不再跟着日期换：看到哪一句，跨日之后还是哪一句。
         expect(quote).to_have_text(before)
-        expect(self.page.locator(".topbar-date")).to_contain_text("11月28日")
-        self.page.locator(".rail-nav").get_by_role("button", name="目标").click()
+        expect(self.page.locator(".collection-date")).to_contain_text("11月28日")
+        self.page.locator(".desktop-nav").get_by_role("button", name="目标").click()
         expect(self.page.locator(".task-due")).to_have_text("今天")
 
     def test_ai_rejects_partial_and_ignores_late_previous_run(self):
@@ -1134,7 +1134,8 @@ class BrowserTest(unittest.TestCase):
 
         dock = page.locator(".bottom-nav")
         expect(dock).to_be_visible()
-        expect(dock).to_have_css("backdrop-filter", "none")
+        expect(dock.locator(".lens feDisplacementMap")).to_have_count(1)
+        expect(dock.locator(".lens")).not_to_have_css("backdrop-filter", "none")
         for name, tab in (("目标", "goals"), ("火种", "fire"), ("念头", "ideas")):
             item = dock.get_by_role("button", name=name, exact=True)
             item.click()
@@ -1144,18 +1145,23 @@ class BrowserTest(unittest.TestCase):
             self.assertGreaterEqual(item.bounding_box()["height"], 44)
             self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
             expect(page.locator(".topbar")).to_be_visible()
-            expect(page.locator("main h1.sr-only")).to_have_count(1)
+            expect(page.locator("main h1")).to_have_text(name)
             expect(page.locator(".filter-strip, .fire-tabs")).to_have_count(0)
             actions = page.locator(".topbar-actions")
-            expect(actions.get_by_role("button").nth(0)).to_have_accessible_name(name + "筛选")
-            expect(actions.get_by_role("button").nth(1)).to_have_accessible_name("全局搜索")
+            expect(page.locator(".collection-filter")).to_have_accessible_name(name + "筛选")
+            expect(actions.get_by_role("button").first).to_have_accessible_name("全局搜索")
             add = page.get_by_role("button", name="新增" + name, exact=True)
             expect(add).to_be_visible()
-            expect(add).to_have_css("position", "fixed")
+            expect(add).to_have_css("position", "static" if tab == "goals" else "fixed")
             box = add.bounding_box()
             self.assertGreaterEqual(box["width"], 44)
-            self.assertGreater(box["x"], 240)
-            self.assertLess(box["y"] + box["height"], dock.bounding_box()["y"])
+            if tab != "goals":
+                self.assertGreater(box["x"], 240)
+                nav = dock.bounding_box()
+                self.assertLess(nav["x"] + nav["width"], box["x"])
+            else:
+                self.assertAlmostEqual(box["x"] + box["width"] / 2, 160, delta=2)
+                self.assertLess(box["y"] + box["height"], dock.bounding_box()["y"])
 
             if tab == "goals":
                 add.click()
@@ -1191,12 +1197,26 @@ class BrowserTest(unittest.TestCase):
         expect(current).to_have_css("outline-style", "solid")
         page.emulate_media(forced_colors="none")
         page.set_viewport_size({"width": 980, "height": 390})
-        rail = page.locator(".side-rail").get_by_role("navigation", name="主导航")
-        expect(rail.get_by_role("button", name="念头", exact=True)).to_have_attribute("aria-current", "page")
+        desktop = page.locator(".desktop-nav")
+        expect(desktop.get_by_role("button", name="念头", exact=True)).to_have_attribute("aria-current", "page")
         expect(dock).not_to_be_visible()
         desktop_add = page.get_by_role("button", name="新增念头", exact=True)
         expect(desktop_add).to_have_text("新增念头")
         expect(desktop_add).to_have_css("position", "fixed")
+
+    def test_empty_collection_art_and_transparency_preference(self):
+        page = self.page
+        page.set_viewport_size({"width": 375, "height": 740})
+        self.open_app()
+        lens = page.locator("main .lens")
+        expect(lens.locator("feDisplacementMap")).to_have_count(1)
+        self.assertTrue(page.locator(".empty-art").evaluate("img => img.naturalWidth > 0"))
+        expect(page.get_by_role("button", name="新增念头")).to_be_in_viewport()
+        session = self.context.new_cdp_session(page)
+        session.send("Emulation.setEmulatedMedia", {"features": [
+            {"name": "prefers-reduced-transparency", "value": "reduce"}]})
+        expect(lens).to_have_css("backdrop-filter", "none")
+        expect(lens).to_have_css("background-color", "rgb(255, 255, 255)")
 
     def test_editor_toolbar_tracks_the_visual_viewport(self):
         page = self.page

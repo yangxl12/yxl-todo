@@ -1,3 +1,4 @@
+import { CollectionHeader } from '../../components/CollectionHeader'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AddButton } from '../../components/AddButton'
 import { BackToTop } from '../../components/BackToTop'
@@ -368,8 +369,7 @@ const QuoteCard = memo(function QuoteCard({
 
 const BUILTIN_IDS = new Set(FIRE_ITEMS.map((item) => item.id))
 
-export default function FireView({ filterToolbar, item, onChat }: {
-  filterToolbar: HTMLElement | null
+export default function FireView({ item, onChat }: {
   item?: ItemLocation
   onChat: FireActions['onChat']
 }) {
@@ -485,12 +485,12 @@ export default function FireView({ filterToolbar, item, onChat }: {
 
   return (
     <div className="fire-view">
-      <h1 className="sr-only">火种</h1>
-      <PageFilter
-        toolbar={filterToolbar}
-        title="火种筛选"
-        filter={{ options: FILTERS, value: filter, onChange: setFilter }}
-      />
+      <CollectionHeader title="火种" count={(showMethods ? visibleMethodList.length : 0) + (showQuotes ? visibleQuoteList.length : 0)}>
+        <PageFilter
+          title="火种筛选"
+          filter={{ options: FILTERS, value: filter, onChange: setFilter }}
+        />
+      </CollectionHeader>
 
       {filter === 'all' && !nothingLeft && <div className="fire-decks">
         {method ? (

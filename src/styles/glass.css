@@ -1,0 +1,95 @@
+:root {
+  --mist: rgb(246 250 255 / 63%);
+  --pane: rgb(249 252 255 / 80%);
+  --selection: rgb(255 255 255 / 82%);
+  --edge: #ffffffad;
+  --glint: inset 0 1px 1px #ffffffd9, inset 0 -1px 1px #ffffff59;
+  --depth: 0 10px 34px -8px #213d792b, 0 1px 4px #2a498312;
+  --primary: linear-gradient(135deg, #1662da, #354fdc 56%, #683deb);
+}
+html[data-theme='dark'] {
+  --mist: rgb(22 36 70 / 69%);
+  --pane: rgb(21 34 63 / 84%);
+  --selection: rgb(107 152 242 / 28%);
+  --edge: #c3dbff4a;
+  --glint: inset 0 1px 1px #e3f3ff54, inset 0 -1px 1px #a6ceff18;
+  --depth: 0 12px 34px -9px #06091d85;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(#cadfff99, #fff2 55%, #8ba8ff22),
+    url('../assets/alpine.webp') center / cover;
+}
+html[data-theme='dark'] body::before {
+  background-image: linear-gradient(#050e34de, #1c184576 56%, #030e30b0), url('../assets/alpine.webp');
+}
+
+.lens {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(150deg, #fff2, transparent 42%, #a5caff12), var(--mist);
+  box-shadow: var(--glint), inset 0 0 0 1px var(--edge), var(--depth);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(135%);
+  backdrop-filter: blur(var(--blur)) saturate(135%);
+}
+.lens svg { position: absolute; }
+
+.idea-card, .goal-card, .fire-card, .hero-card, .collection-header,
+.empty-state, .idea-page, .chat-view, .modal {
+  border: 1px solid var(--edge);
+  background: var(--pane);
+  box-shadow: var(--glint), var(--depth);
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
+  backdrop-filter: blur(22px) saturate(125%);
+}
+.modal {
+  background: color-mix(in srgb, var(--sheet) 47%, var(--pane));
+  box-shadow: var(--glint), var(--shadow-float);
+}
+.modal::backdrop { backdrop-filter: blur(6px); }
+.sheet-foot, .sheet-head { background: transparent; }
+.btn, .back-to-top, .floating-add { border-radius: 99px; }
+.btn-primary, .floating-add, .btn-primary:not(:disabled):hover, .floating-add:hover {
+  color: white;
+  background: var(--primary);
+  box-shadow: var(--glint), 0 6px 18px -4px #374fdb85;
+  border-color: #ffffff52;
+}
+@media (hover:hover) {
+  .floating-add:hover:not(:active), .btn-primary:not(:disabled):hover:not(:active) {
+    transform: translateY(-2px);
+    filter: brightness(1.07);
+  }
+}
+.idea-page, .chat-view {
+  padding: clamp(14px, 3vw, 32px) clamp(14px, 3vw, 36px) 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+.idea-page { padding-bottom: var(--editor-keyboard-inset, 0px); }
+.idea-page-bar {
+  margin-inline: calc(-1 * clamp(14px, 3vw, 36px));
+  padding-inline: clamp(12px, 2vw, 22px);
+  background: var(--pane);
+  backdrop-filter: blur(20px);
+}
+.chat-view { padding-top: 0; }
+@media (max-width: 480px) {
+  .page-ai, .page-idea-detail { padding-inline: 0; }
+  .idea-page-bar { padding-inline: 5px; gap: 2px; }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root, html[data-theme='dark'] {
+    --mist: var(--sheet);
+    --pane: var(--sheet);
+    --selection: var(--accent-soft);
+    --edge: var(--line);
+  }
+  body::before { display: none; }
+  .lens { backdrop-filter: none !important; }
+}
