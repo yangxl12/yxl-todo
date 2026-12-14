@@ -386,6 +386,78 @@ class BrowserTest(unittest.TestCase):
         editor.press("Enter")
         expect(editor.locator(".milkdown-code-block")).to_be_visible()
 
+    def test_idea_markdown_clipboard_renders_at_end_of_existing_note(self):
+        page = self.page
+        self.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        self.seed(library(idea("已有正文")))
+        self.open_app()
+        page.get_by_role("button", name="打开念头：已有正文").click()
+        editor = page.get_by_role("textbox", name="念头正文")
+        editor.press("ControlOrMeta+End")
+        markdown = "## 检查结果\n\n**重点**和`行内代码`\n\n- 第一项\n- 第二项\n\n> 结论"
+        # Exercise native paste with both clipboard representations present.
+        page.evaluate("""text => navigator.clipboard.write([new ClipboardItem({
+          'text/plain': new Blob([text], {type: 'text/plain'}),
+          'text/html': new Blob(['<pre><code class="language-markdown">' + text + '</code></pre>'],
+                                {type: 'text/html'})
+        })])""", markdown)
+        editor.press("ControlOrMeta+v")
+        heading = editor.get_by_role("heading", name="检查结果", level=2)
+        expect(heading).to_be_visible()
+        expect(editor.locator("strong")).to_have_text("重点")
+        expect(editor.locator("code")).to_have_text("行内代码")
+        expect(editor.locator("li")).to_have_count(2)
+        expect(editor.locator("blockquote")).to_have_text("结论")
+        editor.press("ControlOrMeta+z")
+        expect(editor).to_have_text("已有正文")
+        editor.press("ControlOrMeta+Shift+z")
+        expect(heading).to_be_visible()
+        page.get_by_role("button", name="源码").click()
+        expect(editor).to_have_value("已有正文\n\n" + markdown)
+        page.get_by_role("button", name="完成", exact=True).click()
+        expect(page.locator(".idea-card h2")).to_have_text("检查结果")
+        page.reload()
+        page.locator(".idea-card-open").click()
+        expect(heading).to_be_visible()
+
+    def test_idea_markdown_paste_formats_and_literal_code(self):
+        page = self.page
+        self.open_app()
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        editor = page.get_by_role("textbox", name="念头正文")
+        expect(editor).to_be_focused()
+
+        def paste(formats):
+            editor.evaluate("""(element, formats) => {
+              const clipboardData = new DataTransfer();
+              for (const [type, value] of Object.entries(formats)) clipboardData.setData(type, value);
+              element.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles: true, cancelable: true}));
+            }""", formats)
+
+        paste({"text/plain": "## 标题\n\n**要点**", "text/html": "<div>## 标题</div><div>**要点**</div>"})
+        expect(editor.locator("h2")).to_have_text("标题")
+        expect(editor.locator("strong")).to_have_text("要点")
+        paste({"text/plain": "# 新章节"})
+        expect(editor.locator("h1")).to_have_text("新章节")
+        editor.press("Enter")
+        paste({"text/plain": "普通文字", "text/markdown": "### 专用格式"})
+        expect(editor.locator("h3")).to_have_text("专用格式")
+        editor.press("Enter")
+        paste({"text/plain": "### 小标题\n\n**说明**", "text/html": "<div>小标题</div><strong>说明</strong>"})
+        expect(editor.get_by_role("heading", name="小标题", level=3)).to_be_visible()
+        editor.press("Enter")
+        paste({"text/plain": "富文本", "text/html": "<p><em>富文本</em></p>"})
+        expect(editor.locator("em")).to_have_text("富文本")
+        editor.press("Enter")
+        page.keyboard.insert_text("## 整段 **输入**")
+        expect(editor.locator("h2 strong")).to_have_text("输入")
+        editor.press("Enter")
+        paste({"text/plain": "```markdown\n## 外层包装\n\n```\n"})
+        expect(editor.get_by_role("heading", name="外层包装")).to_be_visible()
+        editor.press("Enter")
+        paste({"text/plain": "# 注释", "text/html": '<pre><code class="language-python"># 注释</code></pre>'})
+        expect(editor.locator(".cm-content")).to_have_text("# 注释")
+
     def test_boot_read_failure_leaves_legacy_data_untouched(self):
         text = "火" * 50001
         initial = library(idea(text))

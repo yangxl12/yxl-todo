@@ -17,6 +17,7 @@ import { Selection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import type { Parser, Serializer } from '@milkdown/kit/transformer'
 import { $inputRule } from '@milkdown/kit/utils'
+import { markdownInput } from './ideaMarkdownInput'
 import '../../styles/idea-editor-vendor.css'
 
 const languages = [
@@ -130,6 +131,7 @@ export function createIdeaEditor(root: HTMLElement, markdown: string, hint: stri
     ctx.set(listenerConfigCtx, { debounce: 0 })
     ctx.update(editorViewOptionsCtx, (options) => ({
       ...options,
+      ...markdownInput(() => ctx.get(parserCtx)),
       handleKeyDown: (view, event) => finishMarkdownBlock(view, event, ctx.get(parserCtx), ctx.get(serializerCtx)),
       attributes: {
         role: 'textbox',
