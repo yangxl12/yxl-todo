@@ -35,8 +35,8 @@ const contrast = (a, b) => {
   return (x + 0.05) / (y + 0.05);
 };
 const parseRgba = (raw) => {
-  const m = raw.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?\s*\)/);
-  return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null;
+  const m = raw.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+)(%)?)?\s*\)/);
+  return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4] / (m[5] ? 100 : 1)] : null;
 };
 // 把半透明边框压到背景上，得到它真实的观感色。
 const over = ([r, g, b, a], bgHex) => {

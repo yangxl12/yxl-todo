@@ -1,12 +1,11 @@
-import { useCalendarDay } from '../../lib/calendarDay'
 import { useRef, useState } from 'react'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Modal'
 import { DOMAIN_MAP, PRIORITIES } from '../../lib/domains'
 import type { Goal, Priority, Task } from '../../lib/types'
-import { addDays, toDateKey } from '../../lib/date'
 import { cx } from '../../lib/utils'
 import { useApp } from '../../lib/store'
+import { DateField } from './DateField'
 
 interface TaskEditorSheetProps {
   open: boolean
@@ -29,7 +28,6 @@ export function TaskEditorSheet({
   const [title, setTitle] = useState(task?.title ?? '')
   const [dueDate, setDueDate] = useState<string | null>(task?.dueDate ?? null)
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'normal')
-  const today = useCalendarDay()
   const [error, setError] = useState('')
   const titleRef = useRef<HTMLInputElement>(null)
   const initial = useRef(task)
@@ -39,7 +37,7 @@ export function TaskEditorSheet({
 
   const handleSave = () => {
     if (!title.trim()) {
-      setError('这一步总得有个名字。')
+      setError('请输入任务名称。')
       titleRef.current?.focus()
       return
     }
@@ -64,7 +62,7 @@ export function TaskEditorSheet({
       initialFocusRef={titleRef}
       footer={
         <div className="sheet-foot-split">
-          <Button variant="ghost" icon="trash" onClick={async () => setError(await onRequestDelete(goal, task) ?? '')}>
+          <Button variant="ghost" className="delete-action" icon="trash" onClick={async () => setError(await onRequestDelete(goal, task) ?? '')}>
             删除
           </Button>
           <Button variant="primary" icon="check" onClick={handleSave}>
@@ -86,10 +84,14 @@ export function TaskEditorSheet({
             setTitle(event.target.value)
             if (error) setError('')
           }}
-          placeholder="尽量写成今天能开始的动作"
+          placeholder="例如，整理上周拍的照片"
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) handleSave()
+          }}
+          aria-invalid={Boolean(error)}
           maxLength={300}
         />
-        {error ? <p className="field-error">{error}</p> : null}
+        {error && <p className="field-error" role="alert">{error}</p>}
       </div>
 
       <div className="form-field">
@@ -110,37 +112,7 @@ export function TaskEditorSheet({
         </div>
       </div>
 
-      <div className="form-field">
-        <label className="field-label" htmlFor="task-due">
-          哪一天做
-          <span className="field-optional">可选</span>
-        </label>
-        <div className="date-row">
-          <input
-            id="task-due"
-            type="date"
-            className="date-field"
-            value={dueDate ?? ''}
-            onChange={(event) => setDueDate(event.target.value || null)}
-          />
-          <button type="button" className="mini-action" onClick={() => setDueDate(toDateKey(today))}>
-            今天
-          </button>
-          <button
-            type="button"
-            className="mini-action"
-            onClick={() => setDueDate(toDateKey(addDays(today, 1)))}
-          >
-            明天
-          </button>
-          {dueDate ? (
-            <button type="button" className="mini-action is-muted" onClick={() => setDueDate(null)}>
-              清除
-            </button>
-          ) : null}
-        </div>
-      </div>
-
+      <DateField id="task-due" label="任务日期" value={dueDate} onChange={setDueDate} />
     </Sheet>
   )
 }

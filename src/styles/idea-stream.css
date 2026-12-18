@@ -1,0 +1,152 @@
+.idea-layout { display: none; }
+.idea-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--card-gap);
+}
+@media (min-width: 741px) {
+  .idea-layout {
+    display: flex;
+    gap: 2px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 3px;
+    box-shadow: var(--shadow-xs);
+    background: var(--paper-raised);
+  }
+  .idea-layout .icon-btn { width: 36px; height: 32px; border-radius: 7px; }
+  .idea-layout [aria-pressed='true'] { color: var(--accent-text); background: var(--accent-soft); }
+  .idea-grid[data-layout='grid']:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .idea-grid[data-layout='list'] { gap: 14px; }
+}
+
+.idea-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 23px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card-solid);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: border-color var(--dur-base), box-shadow var(--dur-base);
+}
+.idea-card.is-pinned {
+  border-color: var(--accent-line);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 50%, transparent), transparent 68%);
+}
+.idea-card.is-new { animation: ideaArrive 1.4s var(--ease-out); }
+@keyframes ideaArrive { from { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); } }
+
+.idea-card-meta,
+.pin-mark,
+.idea-card-foot,
+.idea-card-tags,
+.idea-card-actions,
+.idea-card-open { display: flex; align-items: center; }
+.idea-card-meta {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--ink-faint);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: var(--lh-ui);
+}
+.pin-mark { gap: 3px; color: var(--accent-text); font-weight: 630; }
+.pin-mark svg { transform: rotate(24deg); }
+.idea-preview {
+  position: relative;
+  min-width: 0;
+  overflow: clip;
+  overflow-wrap: anywhere;
+  max-block-size: 6lh;
+  line-height: var(--lh-body);
+  font-size: var(--fs-body);
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.idea-preview.is-clipped::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1.25lh;
+  background: linear-gradient(transparent, var(--card-solid));
+  pointer-events: none;
+  z-index: 2;
+}
+.idea-card-foot {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: auto -9px 0 0;
+  padding-top: 3px;
+}
+.idea-card-tags { flex-wrap: wrap; gap: 6px; min-width: 0; }
+.idea-card-tags .tag-chip {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  text-align: left;
+  border-radius: 7px;
+  gap: 3px;
+  padding: 4px 9px;
+  font-weight: 520;
+  color: var(--ink-faint);
+  font-size: var(--fs-label);
+}
+.idea-card-tags .tag-chip [aria-hidden] { opacity: .8; }
+.idea-card-tags .tag-name { overflow: hidden; max-width: 8em; text-overflow: ellipsis; }
+.idea-card-tags:not(.is-expanded):has(.more-tags) .tag-chip { max-width: calc((100% - 6px) / 2); }
+.idea-card-tags.is-expanded .tag-name { max-width: none; white-space: normal; overflow-wrap: anywhere; }
+.idea-card-tags .more-tags { color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.idea-card-tags .tag-chip:is(:hover, [aria-pressed='true']) {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.idea-card-tags .tag-chip[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--accent-line); }
+.idea-card-actions { flex: none; margin-left: auto; }
+.idea-card-action,
+.idea-card-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-width: 36px;
+  border-radius: var(--radius-inner);
+  color: var(--ink-ghost);
+  font-size: var(--fs-label);
+  transition: color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast);
+}
+.idea-card-action { position: relative; z-index: 2; }
+.idea-card-action:active { transform: scale(.93); }
+.idea-card-open:has(span) { padding: 0 4px 0 8px; color: var(--accent-text); }
+/* Extend the open target under the other actions, interactive tags and links. */
+.idea-card-open::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-card); }
+.idea-card-open:focus-visible { outline: none; }
+.idea-card:has(.idea-card-open:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.idea-card-open svg { transition: transform var(--dur-base) var(--ease-out); }
+
+@media (hover: hover) {
+  .idea-card:hover { border-color: var(--accent-line); box-shadow: var(--shadow-md); }
+  .idea-card-trash:hover { color: var(--danger); background: var(--danger-soft); }
+  .idea-card-copy:hover { color: var(--accent-text); background: var(--accent-soft); }
+  .idea-card:hover .idea-card-open { color: var(--accent-text); }
+  .idea-card:hover .idea-card-open svg { transform: translateX(2px); }
+}
+@media (max-width: 740px) {
+  .idea-card { gap: 9px; padding: 16px 17px 10px; }
+  .idea-card-meta { font-size: var(--fs-micro); }
+}
+@media (pointer: coarse) {
+  .idea-card-action { width: 42px; }
+  .idea-card-action::after { content: ''; position: absolute; inset: -4px 0; }
+  .idea-card-tags .tag-chip { min-height: 32px; }
+}
+@media (forced-colors: active) {
+  .idea-layout [aria-pressed='true'], .idea-card-tags [aria-pressed='true'] { outline: 2px solid Highlight; }
+}

@@ -10,7 +10,7 @@ import { focusItem, taskElementId } from '../../lib/itemFocus'
 import { useApp } from '../../lib/store'
 import { useProgressiveCount } from '../../lib/useProgressiveCount'
 import { useTrashAction } from '../../lib/useTrashAction'
-import { newId } from '../../lib/utils'
+import { cx, newId } from '../../lib/utils'
 import type { DomainKey, Goal, Task } from '../../lib/types'
 import type { ItemLocation } from '../../lib/useHashRoute'
 import { GoalCard } from './GoalCard'
@@ -19,7 +19,6 @@ import { SortableGoalList } from './SortableGoalList'
 import { TaskEditorSheet } from './TaskEditorSheet'
 import { groupGoals } from './taskUtils'
 import { useTaskInputViewport } from './useTaskInputViewport'
-import { cx } from '../../lib/utils'
 
 type GoalEditorState = { mode: 'create' } | { mode: 'edit'; goal: Goal } | null
 type TaskEditorState = { goal: Goal; task: Task } | null
@@ -282,14 +281,14 @@ export default function GoalsView({ item, addRef }: { item?: ItemLocation; addRe
             value: domainFilter,
             onChange: chooseDomain,
           }}
-          sort={data.goals.length ? {
+          sort={{
             options: GOAL_SORTS,
             value: data.prefs.goalSort,
             onChange: (value) => {
               dispatch({ type: 'prefs/update', patch: { goalSort: value } })
               if (value === 'manual') showToast('长按或拖动卡片调整顺序', { duration: 3600 })
             },
-          } : undefined}
+          }}
         />
       </CollectionHeader>
 

@@ -6,10 +6,11 @@ import { UpdateSettings } from './UpdateSettings'
 
 interface SettingsSheetProps {
   open: boolean
+  configureAi: boolean
   onClose: () => void
 }
 
-export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
+export default function SettingsSheet({ open, onClose, configureAi }: SettingsSheetProps) {
   return (
     <Sheet
       open={open}
@@ -19,8 +20,9 @@ export default function SettingsSheet({ open, onClose }: SettingsSheetProps) {
       panelClassName="settings-sheet"
       bodyClassName="settings-body"
     >
-      <AiSettings open={open} />
+      {configureAi && <AiSettings open={open} />}
       <ThemeSettings />
+      {!configureAi && <AiSettings open={open} />}
       <DataSettings open={open} />
       <InstallSettings />
       <UpdateSettings />

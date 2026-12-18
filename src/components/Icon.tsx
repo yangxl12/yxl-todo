@@ -2,6 +2,11 @@ import type { ReactNode, SVGProps } from 'react'
 
 export type IconName =
   | 'spark'
+  | 'flame'
+  | 'grid'
+  | 'list'
+  | 'arrowDown'
+  | 'chevronLeft'
   | 'ai'
   | 'history'
   | 'stop'
@@ -53,8 +58,13 @@ export type IconName =
 const paths: Record<IconName, ReactNode> = {
   code: <path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-13-4 16" />,
   spark: <path d="M11 2.5c0 5-3 8-8 8 5 0 8 3 8 8 0-5 3-8 8-8-5 0-8-3-8-8ZM19 15v6m-3-3h6" />,
-  ai: <path d="M12 3c.8 5.1 3.9 8.2 9 9-5.1.8-8.2 3.9-9 9-.8-5.1-3.9-8.2-9-9 5.1-.8 8.2-3.9 9-9Z" />,
-  history: <path d="M4 5h16M4 12h16M4 19h10" />,
+  flame: <path d="M12.6 2c.6 5.6-6 6.3-4.5 11.6-1.7-.8-2.6-2.4-2.6-4.1C.8 16.6 6.5 22 12 22c5 0 8.7-3.8 7.7-9.7-.7-4.1-3.1-7.3-7.1-10.3Zm.3 10.3c.3 2.8-3.2 3.9-3.2 6.8a2.7 2.7 0 0 0 5.4.1c.7-2.8-.6-5.1-2.2-6.9Z" />,
+  ai: <path d="M10 4.5C11 10 12.5 12 18 13c-5.5 1-7 3-8 8.5C9 16 7.5 14 2 13c5.5-1 7-3 8-8.5Zm8.8-2.3v6m-3-3h6" />,
+  grid: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
+  list: <path d="M4 5h1M4 12h1M4 19h1M9 5h11M9 12h11M9 19h11" />,
+  arrowDown: <path d="M12 4v15m-6-6 6 6 6-6" />,
+  chevronLeft: <path d="m15 6-6 6 6 6" />,
+  history: <path d="M3 11a9 9 0 1 1 2.6 7.5M3 5v6h6m3-4v5l3.5 2" />,
   stop: <rect x="6.5" y="6.5" width="11" height="11" rx="1.4" fill="currentColor" stroke="none" />,
   notes: <path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm1 0v16M12 9h4m-4 4h4" />,
   target: (
@@ -65,7 +75,7 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
-  filter: <path d="M4 5h16l-6 7v5l-4 2v-7Z" />,
+  filter: <path d="M3 7h9m4 0h5M3 17h5m4 0h9M16 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM12 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />,
   search: (
     <>
       <circle cx="10.8" cy="10.8" r="6.3" />
@@ -75,9 +85,8 @@ const paths: Record<IconName, ReactNode> = {
   close: <path d="M6 6l12 12M18 6 6 18" />,
   settings: (
     <>
-      <path d="M4 7h8M16 7h4M4 17h3M11 17h9" />
-      <circle cx="14" cy="7" r="2.2" />
-      <circle cx="9" cy="17" r="2.2" />
+      <path d="M10.1 2h3.8l.8 2.3 2.1 1.2 2.4-.4 1.9 3.4-1.6 1.9v3.2l1.6 1.9-1.9 3.4-2.4-.4-2.1 1.2-.8 2.3h-3.8l-.8-2.3-2.1-1.2-2.4.4-1.9-3.4 1.6-1.9v-3.2L2.9 8.5l1.9-3.4 2.4.4 2.1-1.2Z" />
+      <circle cx="12" cy="12" r="3.3" />
     </>
   ),
   sun: (

@@ -1,11 +1,11 @@
-import { useCalendarDay } from '../../lib/calendarDay'
 import { useRef, useState } from 'react'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Modal'
 import type { DomainKey, Goal } from '../../lib/types'
-import { toDateKey, addDays, formatDueDate } from '../../lib/date'
+import { DOMAINS } from '../../lib/domains'
 import { cx } from '../../lib/utils'
 import { useApp } from '../../lib/store'
+import { DateField } from './DateField'
 
 interface GoalEditorSheetProps {
   open: boolean
@@ -30,13 +30,10 @@ export function GoalEditorSheet({
   // blank draft) is already in state before the dialog takes focus.
   const [title, setTitle] = useState(mode === 'edit' && goal ? goal.title : '')
   const [why, setWhy] = useState(mode === 'edit' && goal ? goal.why : '')
-  // The category is no longer something people pick here; it keeps whatever
-  // the goal already had, or follows the filter it was created from.
-  const domain: DomainKey = mode === 'edit' && goal ? goal.domain : initialDomain
+  const [domain, setDomain] = useState<DomainKey>(mode === 'edit' && goal ? goal.domain : initialDomain)
   const [dueDate, setDueDate] = useState<string | null>(
     mode === 'edit' && goal ? goal.dueDate : null,
   )
-  const today = useCalendarDay()
   const [error, setError] = useState('')
   const titleRef = useRef<HTMLInputElement>(null)
   const initial = useRef(goal)
@@ -45,7 +42,7 @@ export function GoalEditorSheet({
   const handleSave = () => {
     const cleaned = title.trim()
     if (!cleaned) {
-      setError('先给这件事一个名字。')
+      setError('请输入目标名称。')
       titleRef.current?.focus()
       return
     }
@@ -61,8 +58,6 @@ export function GoalEditorSheet({
     onSave({ title: cleaned, why: why.trim(), domain, dueDate })
   }
 
-  const tomorrow = toDateKey(addDays(today, 1))
-
   return (
     <Sheet
       open={open}
@@ -74,15 +69,15 @@ export function GoalEditorSheet({
       footer={
         <div className="sheet-foot-split">
           {mode === 'edit' && goal && onRequestDelete ? (
-            <Button variant="ghost" icon="trash" onClick={async () => setError(await onRequestDelete(goal) ?? '')}>
+            <Button variant="ghost" className="delete-action" icon="trash" onClick={async () => setError(await onRequestDelete(goal) ?? '')}>
               删除目标
             </Button>
           ) : (
             <span />
           )}
           <div className="footer-button-group">
-            <Button variant="ghost" onClick={onClose}>
-              先不
+            <Button variant="ghost" className="goal-cancel" onClick={onClose}>
+              取消
             </Button>
             <Button variant="primary" icon={mode === 'create' ? 'target' : 'check'} onClick={handleSave}>
               {mode === 'create' ? '立下目标' : '保存修改'}
@@ -104,49 +99,29 @@ export function GoalEditorSheet({
             setTitle(event.target.value)
             if (error) setError('')
           }}
-          placeholder="例如：把身体重新练回有力量的状态"
+          placeholder="例如，做一本冬日摄影集"
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) handleSave()
+          }}
+          aria-invalid={Boolean(error)}
           maxLength={120}
         />
-        {error ? <p className="field-error">{error}</p> : null}
+        {error && <p className="field-error" role="alert">{error}</p>}
       </div>
 
       <div className="form-field">
-        <label className="field-label" htmlFor="goal-due">
-          想到哪一天
-          <span className="field-optional">可选</span>
-        </label>
-        <div className="date-row">
-          <input
-            id="goal-due"
-            type="date"
-            className="date-field"
-            value={dueDate ?? ''}
-            onChange={(event) => setDueDate(event.target.value || null)}
-          />
-          <button
-            type="button"
-            className="mini-action"
-            onClick={() => setDueDate(toDateKey(today))}
-          >
-            今天
-          </button>
-          <button
-            type="button"
-            className="mini-action"
-            onClick={() => setDueDate(tomorrow)}
-          >
-            明天
-          </button>
-          {dueDate ? (
-            <button type="button" className="mini-action is-muted" onClick={() => setDueDate(null)}>
-              不设
+        <span className="field-label">分类</span>
+        <div role="group" className="domain-picker" aria-label="目标分类">
+          {DOMAINS.map(item => (
+            <button key={item.key} type="button" aria-pressed={item.key === domain}
+              className={`domain-${item.key}`} onClick={() => setDomain(item.key)}>
+              <span className="domain-dot" />{item.label}
             </button>
-          ) : null}
+          ))}
         </div>
-        <p className="field-hint">
-          {dueDate ? `这件事想在 ${formatDueDate(dueDate, today)} 之前收口。` : '不设期限也可以，先把第一步走起来。'}
-        </p>
       </div>
+
+      <DateField id="goal-due" label="截止日期" value={dueDate} onChange={setDueDate} />
 
       <div className="form-field">
         <label className="field-label" htmlFor="goal-why">
@@ -158,7 +133,8 @@ export function GoalEditorSheet({
           className="textarea-field"
           value={why}
           onChange={(event) => setWhy(event.target.value)}
-          rows={3}
+          placeholder="写下一句想提醒自己的话"
+          rows={2}
           maxLength={1000}
         />
       </div>

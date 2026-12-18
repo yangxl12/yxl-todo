@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useCalendarDay } from '../lib/calendarDay'
-import { formatFullDate, toDateKey } from '../lib/date'
+import { formatMonthDayWithWeekday, toDateKey } from '../lib/date'
 import { Icon } from './Icon'
 
 interface CollectionHeaderProps {
@@ -18,10 +18,10 @@ export function CollectionHeader({ title, count, children }: CollectionHeaderPro
         <span className="collection-count">{count}</span>
         <time className="collection-date" dateTime={toDateKey(today)}>
           <Icon name="calendar" size={16} />
-          {formatFullDate(today)}
+          <span><span className="collection-year">{today.getFullYear()}年</span>{formatMonthDayWithWeekday(today)}</span>
         </time>
       </div>
-      {children}
+      <div className="collection-actions">{children}</div>
     </header>
   )
 }

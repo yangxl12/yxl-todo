@@ -1,0 +1,61 @@
+.saved-filter {
+  justify-content: center;
+  height: 40px;
+  padding-inline: 12px 15px;
+  gap: 7px;
+  border-radius: 11px;
+  color: var(--ink-soft);
+  font-size: var(--fs-body-s);
+  font-weight: 560;
+}
+.saved-filter:hover { background: var(--ember-soft); color: var(--ember-text); }
+.fire-restore { margin-block: 12px; color: var(--ink-faint); font-size: var(--fs-label); }
+.fire-restore button { margin-left: 6px; color: var(--accent-text); font-weight: 600; min-height: 36px; }
+.fire-section + .fire-section { margin-top: 34px; }
+.fire-section-head { gap: 9px; margin-bottom: 16px; }
+.fire-section-head svg { color: var(--moss); }
+.fire-section-head:has(#fire-quotes-title) svg { color: var(--ember-text); }
+.fire-section-head h2 { font-size: var(--fs-title); font-weight: 680; }
+.fire-section-head span { color: var(--ink-faint); font-size: var(--fs-ui); }
+.fire-grid, .quote-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--card-gap); }
+.fire-card {
+  gap: 14px;
+  padding: 15px 22px 21px;
+  border: 1px solid var(--line);
+  background: var(--card-solid);
+  box-shadow: var(--shadow-sm);
+}
+.fire-card-top { margin-right: -10px; }
+.theme-tag {
+  color: var(--tone);
+  background: var(--tint);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  padding: 4px 10px;
+  margin-right: auto;
+  border-radius: 8px;
+}
+.fire-card-title { font-size: var(--fs-title-s); line-height: var(--lh-ui); text-wrap: pretty; }
+.fire-card-summary { font-size: var(--fs-body-s); margin-top: 5px; }
+.fire-card .practice-box { margin-top: 0; background: var(--tint); }
+.fire-card .science-evidence { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.card-steps ol { padding-left: 1.4em; list-style-type: decimal; font-size: var(--fs-body-s); line-height: var(--lh-body); color: var(--ink-soft); }
+.card-steps li::marker { color: var(--moss); font-weight: 600; }
+.fire-quote { font-size: var(--fs-title-s); }
+.quote-card .quote-note { margin: 0; }
+.fire-quote-footer { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+@media (min-width: 800px) {
+  .fire-grid, .quote-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 740px) {
+  .saved-filter { height: 44px; width: 44px; padding: 0; }
+  .saved-filter span { display: none; }
+}
+@media (max-width: 620px) {
+  .fire-card { padding: 9px 17px 17px; gap: 10px; }
+  .fire-section-head { margin-bottom: 13px; }
+  .fire-section-head h2 { font-size: var(--fs-title-s); }
+}
+@media (max-width: 380px) {
+  .saved-filter:has(+ .collection-filter.is-active) { display: none; }
+}

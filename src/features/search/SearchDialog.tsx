@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Button, IconButton } from '../../components/Button'
+import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { Modal } from '../../components/Modal'
-import type { SearchLimits, SearchPage, SearchTarget } from './searchIndex'
+import type { SearchLimits, SearchTarget } from './searchIndex'
+import { RecentEdits, SearchGroup } from './SearchResults'
 import { useLibrarySearch } from './useLibrarySearch'
 
 const GROUPS = [
@@ -12,43 +13,6 @@ const GROUPS = [
 ] as const
 const PAGE_SIZE = 8
 const INITIAL_LIMITS: SearchLimits = { ideas: PAGE_SIZE, goals: PAGE_SIZE, fire: PAGE_SIZE }
-
-function SearchGroup({ label, group: { results, total }, onMore, onSelect }: {
-  label: string
-  group: SearchPage[keyof SearchPage]
-  onMore: () => void
-  onSelect: (target: SearchTarget) => void
-}) {
-  if (!results.length) return null
-
-  return (
-    <section className="search-group" aria-label={label}>
-      <h3>{label}</h3>
-      <ul>
-        {results.map(({ target, title, context, excerpt }) => (
-          <li key={JSON.stringify(target)}>
-            <button type="button" className="search-result" onClick={() => onSelect(target)}>
-              <span className="search-result-copy">
-                <span className="search-result-title">{title}</span>
-                {context || excerpt ? (
-                  <span className="search-result-context">
-                    {target.kind === 'task' ? '任务 · ' : ''}{[context, excerpt].filter(Boolean).join(' · ')}
-                  </span>
-                ) : null}
-              </span>
-              <Icon name="arrowRight" size={15} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {results.length < total ? (
-        <Button variant="ghost" iconAfter="chevronDown" onClick={onMore}>
-          显示更多{label}
-        </Button>
-      ) : null}
-    </section>
-  )
-}
 
 interface SearchDialogProps {
   open: boolean
@@ -113,7 +77,7 @@ export function SearchDialog({ open, onClose, onFinish }: SearchDialogProps) {
     const current = buttons.findIndex((button) => button === event.target)
     if (!buttons.length || (!inInput && current === -1)) return
 
-    if (event.key === 'Enter' && inInput) {
+    if (event.key === 'Enter' && inInput && term) {
       event.preventDefault()
       buttons[0].click()
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -134,7 +98,7 @@ export function SearchDialog({ open, onClose, onFinish }: SearchDialogProps) {
           <div className="search-field">
             <Icon name="search" size={20} />
             <input ref={input} type="search" autoComplete="off" enterKeyHint="search"
-              aria-label="搜索全部内容" placeholder="搜索全部内容"
+              aria-label="搜索全部内容" placeholder="搜索念头、目标、任务和火种"
               value={query} onChange={(event) => {
                 pendingKey.current = null
                 setPagination(undefined)
@@ -155,17 +119,20 @@ export function SearchDialog({ open, onClose, onFinish }: SearchDialogProps) {
         <p className="sr-only" role="status">
           {groups ? (total ? `找到 ${total} 条结果` : '没有匹配的内容') : ''}
         </p>
-        {term ? (
-          <div className="search-results" ref={results} aria-busy={groups === undefined}>
+        <div className="search-results" ref={results} aria-busy={Boolean(term) && groups === undefined}>
+          {!term ? <RecentEdits onSelect={select} /> : (<>
             {groups === undefined ? <p className="search-empty">正在搜索…</p> : null}
             {groups === null ? <p className="search-empty" role="status">搜索未能加载，请刷新后重试。</p> : null}
             {groups && total === 0 ? <p className="search-empty" aria-hidden="true">没有匹配的内容</p> : null}
             {groups && GROUPS.map(({ key, label }) => (
-              <SearchGroup key={key} label={label} group={groups[key]} onSelect={select}
+              <SearchGroup key={key} label={label} term={term} group={groups[key]} onSelect={select}
                 onMore={() => setPagination({ term, limits: { ...limits, [key]: limits[key] + PAGE_SIZE } })} />
             ))}
-          </div>
-        ) : null}
+          </>)}
+        </div>
+        <div className="search-tips" aria-hidden="true">
+          <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span>
+        </div>
       </div>
     </Modal>
   )

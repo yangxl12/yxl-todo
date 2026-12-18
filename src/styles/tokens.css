@@ -1,217 +1,168 @@
-/* 拾焰的色彩、排版与组件尺度。 */
+/* 拾焰 · 日光与夜色 */
 :root {
-  /* —— 字体 —— */
-  --font-sans: "DM Sans Variable", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC",
-    "Microsoft YaHei", system-ui, sans-serif;
-  --font-serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-sans: 'DM Sans Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC',
+    'Microsoft YaHei', system-ui, sans-serif;
+  --font-serif: 'Songti SC', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 
-  /* —— 字号：1.25 模数，标题收紧、正文放松 —— */
   --fs-micro: 12px;
   --fs-label: 13px;
   --fs-body-s: 14px;
+  --fs-ui: 15px;
   --fs-body: 16px;
-  --fs-lead: 17px;
   --fs-title-s: 18px;
-  --fs-title: 22px;
-  --fs-title-l: 28px;
-  --fs-display: clamp(30px, 4.6vw, 40px);
-
-  /* —— 行高 —— */
-  --lh-tight: 1.25;
-  --lh-title: 1.32;
+  --fs-title: clamp(20px, 2.2vw, 22px);
+  --fs-display: clamp(26px, 3.6vw, 34px);
+  --lh-tight: 1.28;
+  --lh-title: 1.35;
   --lh-ui: 1.45;
   --lh-snug: 1.6;
-  --lh-body: 1.75;
-
-  /* —— 字距 —— */
+  --lh-body: 1.8;
   --tracking-tight: -0.018em;
   --tracking-snug: -0.006em;
-  --tracking-normal: 0;
   --tracking-wide: 0.02em;
   --tracking-caps: 0.09em;
 
-  /* —— 浅色表面 —— */
-  --paper: #edf4ff;
-  --paper-raised: #ffffff;
-  --paper-deep: #d6e3f8;
-  --paper-wash: #e6eefb;
-  --card-solid: #ffffff;
-  --card-deep: #f5f8ff;
-  --sheet: #ffffff;
+  --paper: #f6f8fc;
+  --paper-raised: #fff;
+  --paper-deep: #e7ecf5;
+  --paper-wash: #eff3fa;
+  --card-solid: #fff;
+  --card-deep: #f6f8fc;
+  --sheet: #fff;
+  --ink: #192942;
+  --ink-soft: #354661;
+  --ink-faint: #586985;
+  --ink-ghost: #596a84;
+  --line: rgb(39 67 119 / 12%);
+  --line-soft: rgb(39 67 119 / 6%);
+  --line-strong: rgb(39 67 119 / 20%);
+  --line-control: rgb(39 67 119 / 58%);
+  --accent: #315fe7;
+  --accent-hover: #214dce;
+  --accent-text: #2654cf;
+  --accent-ink: #fff;
+  --accent-soft: #eaf0ff;
+  --accent-line: #b8ceff;
+  --focus-ring: #305fe7;
 
-  /* —— 正文与辅助文字 —— */
-  --ink: #142346;
-  --ink-soft: #2c4067;
-  --ink-faint: #405477;
-  --ink-ghost: #516384;
+  --ember-text: #9d4c0e;
+  --ember-soft: #fff1df;
+  --ember-line: #f5d9b5;
+  --danger: #c13049;
+  --danger-soft: #fff0f2;
+  --danger-ink: #fff;
+  --moss: #14705c;
+  --moss-soft: #e4f6f1;
+  --brass: #945300;
+  --brass-soft: #fff3d9;
+  --method-bg: #e9f6f4;
+  --quote-bg: #fff4e6;
 
-  /* —— 线 —— */
-  --line: rgba(26, 51, 109, 0.12);
-  --line-soft: rgba(26, 51, 109, 0.06);
-  --line-strong: rgba(26, 51, 109, 0.22);
-  --line-control: rgba(26, 51, 109, 0.4);
+  --shadow-xs: 0 1px 2px rgb(30 57 100 / 4%);
+  --shadow-sm: 0 2px 4px -2px rgb(32 58 105 / 5%), 0 4px 14px -6px rgb(32 58 105 / 5%);
+  --shadow-md: 0 2px 6px -2px rgb(28 52 94 / 6%), 0 12px 32px -10px rgb(28 52 94 / 14%);
+  --shadow-lg: 0 6px 16px -6px rgb(28 52 94 / 6%), 0 24px 64px -16px rgb(28 52 94 / 22%);
+  --shadow-float: 0 10px 30px -8px rgb(26 46 83 / 14%), 0 36px 100px -16px rgb(26 46 83 / 20%);
+  --shadow-action: 0 2px 4px rgb(28 69 193 / 9%), 0 8px 22px -6px rgb(30 81 225 / 34%);
+  --scrim: rgb(18 32 58 / 34%);
+  --toast-bg: #1a2a45;
+  --toast-text: #fff;
+  --toast-muted: #d3dff3;
+  --toast-accent: #d1e2ff;
+  --toast-action: #172842;
 
-  /* —— 品牌色与交互状态 —— */
-  --accent: #395de0;
-  --accent-hover: #264bc1;
-  --accent-text: #2347bc;
-  --accent-ink: #ffffff;
-  --accent-soft: #e1eaff;
-  --accent-line: #afc6ff;
+  --domain-work: #305ace;
+  --domain-study: #774cbe;
+  --domain-health: #14705c;
+  --domain-life: #a05713;
+  --domain-create: #ae3e72;
 
-  /* —— 火种与收藏 —— */
-  --ember: #9a652e;
-  --ember-text: #825426;
-  --ember-soft: #f6eee3;
-  --ember-line: #e4d1b9;
-  --ember-glow: rgba(154, 101, 46, 0.26);
-
-  /* —— 语义色 —— */
-  --danger: #a81f45;
-  --danger-soft: #fdecf1;
-  --danger-ink: #ffffff;
-  --moss: #2f6a45;
-  --moss-soft: #e9f5ec;
-  --brass: #7a4f12;
-  --brass-soft: #fbf1dc;
-  --focus-ring: #2347bc;
-
-  --method-bg: #eef3ef;
-  --quote-bg: #f8f1e9;
-
-  /* —— 表面层次 —— */
-  --shadow-xs: 0 1px 2px rgba(33, 25, 54, 0.045);
-  --shadow-sm: 0 1px 2px rgba(33, 25, 54, 0.045);
-  --shadow-md: 0 2px 4px rgba(33, 25, 54, 0.04), 0 12px 28px -8px rgba(33, 25, 54, 0.13);
-  --shadow-lg: 0 4px 10px rgba(33, 25, 54, 0.04), 0 24px 48px -14px rgba(33, 25, 54, 0.2);
-  --shadow-float: 0 8px 18px -6px rgba(33, 25, 54, 0.07), 0 32px 64px -18px rgba(33, 25, 54, 0.26);
-  --shadow-ember: 0 1px 2px rgba(154, 101, 46, 0.28), 0 10px 22px -8px rgba(154, 101, 46, 0.4);
-  --inset-edge: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-
-  --scrim: rgba(14, 30, 72, 0.34);
-  --toast-bg: #292136;
-  --toast-text: #ffffff;
-  --toast-muted: #ded4ec;
-  --toast-accent: #e6d8ff;
-  --toast-action: #292136;
-
-  /* —— 领域色 —— */
-  --domain-work: #3f55d0;
-  --domain-study: #6f4bb0;
-  --domain-health: #3f7a35;
-  --domain-life: #9a5a16;
-  --domain-create: #a1466f;
-
-  /* —— 圆角：全站只有这五档 —— */
   --radius-tight: 6px;
-  --radius-inner: 13px;
-  --radius-control: 16px;
-  --radius-card: 26px;
-  --radius-sheet-mobile: 30px;
-  --radius-sheet-desktop: 30px;
+  --radius-inner: 9px;
+  --radius-control: 12px;
+  --radius-card: 18px;
+  --radius-sheet-mobile: 24px;
+  --radius-sheet-desktop: 22px;
   --radius-pill: 999px;
-
-  /* —— 动效 —— */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
   --ease-spring: cubic-bezier(.28, 1.24, .5, 1);
   --ease-settle: cubic-bezier(.22, .82, .26, 1);
-  --dur-arrive: 280ms;
+  --dur-arrive: 240ms;
   --dur-instant: 90ms;
   --dur-fast: 150ms;
-  --dur-base: 220ms;
-  --dur-slow: 360ms;
-  --dur-slower: 560ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
 
-  /* —— 尺度 —— */
   --card-gap: 14px;
-  --dock-height: 86px;
+  --dock-height: 74px;
   --dock-bottom: env(safe-area-inset-bottom);
   --dock-clearance: calc(var(--dock-bottom) + var(--dock-height));
-  --floating-right: calc(16px + env(safe-area-inset-right));
-  --floating-bottom: calc(var(--dock-clearance) + 12px);
-  --floating-size: 50px;
-  --floating-gap: 10px;
-  --floating-clearance: calc(var(--floating-bottom) + var(--floating-size) + var(--floating-gap));
+  --floating-right: max(18px, env(safe-area-inset-right), 50% - 248px);
+  --floating-size: 48px;
+  --floating-bottom: calc(var(--dock-bottom) + (var(--dock-height) - var(--floating-size)) / 2);
+  --floating-clearance: calc(var(--dock-clearance) + 20px);
   --editor-bar-padding: 10px;
-  --editor-clearance: calc(
-    var(--floating-size) + 2 * var(--editor-bar-padding) + 1px + env(safe-area-inset-bottom)
-  );
-  --notice-bottom: var(--floating-bottom);
-  --topbar-height: 78px;
+  --editor-clearance: calc(var(--floating-size) + 2 * var(--editor-bar-padding) + 1px + env(safe-area-inset-bottom));
+  --notice-bottom: calc(var(--dock-clearance) + 10px);
+  --topbar-height: 62px;
   --page-max: 1000px;
-  --page-gutter: clamp(16px, 4.4vw, 48px);
+  --page-gutter: clamp(16px, 5vw, 48px);
 }
 
 html:has(.main-content-detail) {
   --notice-bottom: calc(var(--editor-clearance) + 8px);
 }
 
-/* —— 深色：墨纸 —— */
 html[data-theme='dark'] {
-  --paper: #101a38;
-  --paper-raised: #162441;
-  --paper-deep: #1c2d51;
-  --paper-wash: #203358;
-  --card-solid: #192947;
-  --card-deep: #223656;
-  --sheet: #162441;
-
-  --ink: #f3f7ff;
-  --ink-soft: #d6e5ff;
-  --ink-faint: #b8cced;
-  --ink-ghost: #abc0e4;
-
-  --line: rgba(203, 223, 255, 0.115);
-  --line-soft: rgba(203, 223, 255, 0.066);
-  --line-strong: rgba(203, 223, 255, 0.22);
-  --line-control: rgba(203, 223, 255, 0.4);
-
-  --accent: #a9caff;
-  --accent-hover: #c1ddff;
-  --accent-text: #b4d3ff;
-  --accent-ink: #0c1d46;
-  --accent-soft: #243e6c;
-  --accent-line: #47659c;
-
-  --ember: #f0b45c;
-  --ember-text: #f5bf72;
-  --ember-soft: #36291a;
-  --ember-line: #66491f;
-  --ember-glow: rgba(240, 180, 92, 0.26);
-
-  --danger: #ff8fa3;
-  --danger-soft: #3d1f2b;
+  --paper: #101828;
+  --paper-raised: #172237;
+  --paper-deep: #293953;
+  --paper-wash: #202e46;
+  --card-solid: #19253b;
+  --card-deep: #202e46;
+  --sheet: #19253b;
+  --ink: #eff4ff;
+  --ink-soft: #d2def3;
+  --ink-faint: #aebfdb;
+  --ink-ghost: #9aaccc;
+  --line: rgb(180 205 255 / 13%);
+  --line-soft: rgb(180 205 255 / 7%);
+  --line-strong: rgb(180 205 255 / 23%);
+  --line-control: rgb(180 205 255 / 50%);
+  --accent: #91b5ff;
+  --accent-hover: #b2caff;
+  --accent-text: #a2c2ff;
+  --accent-ink: #0d2048;
+  --accent-soft: #223961;
+  --accent-line: #415f94;
+  --focus-ring: #9fc1ff;
+  --ember-text: #ffca94;
+  --ember-soft: #463225;
+  --ember-line: #805231;
+  --danger: #ff92a6;
+  --danger-soft: #442733;
   --danger-ink: #3d0a1c;
-  --moss: #a8d8a0;
-  --moss-soft: #22372d;
-  --brass: #e7c388;
-  --brass-soft: #382e24;
-  --focus-ring: #a9caff;
-
-  --method-bg: #273831;
-  --quote-bg: #342a26;
-
-
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.14);
-  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 28px -8px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.34), 0 24px 48px -14px rgba(0, 0, 0, 0.6);
-  --shadow-float: 0 8px 18px -6px rgba(0, 0, 0, 0.42), 0 32px 64px -18px rgba(0, 0, 0, 0.72);
-  --shadow-ember: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px -8px rgba(240, 180, 92, 0.42);
-  --inset-edge: inset 0 1px 0 rgba(255, 255, 255, 0.055);
-
-  --scrim: rgba(10, 8, 15, 0.72);
-  --toast-bg: #35294a;
-  --toast-muted: #e0d4ee;
-  --toast-accent: #e6d8ff;
-
-  --domain-work: #a5b6ff;
+  --moss: #7dddc3;
+  --moss-soft: #193c39;
+  --brass: #ffca83;
+  --brass-soft: #443423;
+  --method-bg: #173336;
+  --quote-bg: #372d2a;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 15%);
+  --shadow-sm: 0 4px 14px -8px rgb(0 0 0 / 30%);
+  --shadow-md: 0 10px 34px -10px rgb(0 0 0 / 36%);
+  --shadow-lg: 0 20px 52px -12px rgb(0 0 0 / 48%);
+  --shadow-float: 0 32px 64px -16px rgb(0 0 0 / 65%);
+  --shadow-action: 0 6px 24px -8px rgb(78 124 241 / 34%);
+  --scrim: rgb(2 7 17 / 65%);
+  --toast-bg: #304361;
+  --domain-work: #9dbbff;
   --domain-study: #c8adff;
-  --domain-health: #a8d8a0;
-  --domain-life: #ecbb80;
-  --domain-create: #f0a3c8;
+  --domain-health: #7dddc3;
+  --domain-life: #ffc783;
+  --domain-create: #ffaed6;
 }
 
 .domain-work { --domain-color: var(--domain-work); }
@@ -222,17 +173,12 @@ html[data-theme='dark'] {
 
 @media (min-width: 980px) {
   :root {
-    --card-gap: 18px;
+    --card-gap: 20px;
     --dock-clearance: 0px;
-    --floating-right: 26px;
-    --floating-bottom: 26px;
+    --floating-right: max(28px, 50% - 670px);
+    --floating-bottom: 28px;
+    --floating-clearance: calc(var(--floating-size) + var(--floating-bottom) + 22px);
     --notice-bottom: 24px;
-    --topbar-height: 108px;
-  }
-}
-
-@media (max-width: 619px) {
-  :root {
-    --fs-display: 30px;
+    --topbar-height: 76px;
   }
 }

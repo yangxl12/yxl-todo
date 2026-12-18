@@ -23,10 +23,17 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
   const { showToast } = useToast()
   const [removeId, setRemoveId] = useState<string>()
   const root = useRef<HTMLDivElement>(null)
+  const deletedFromHistory = useRef<string>(undefined)
+  const removing = data.chats.find(chat => chat.id === removeId)
   const current = data.chats.find((chat) => chat.id === id)
   const connected = Boolean(data.prefs.apiKey.trim())
   const savedIdeas = useMemo(() => new Set(data.ideas.map((idea) => idea.id)), [data.ideas])
   const ideaExists = useCallback((messageId: string) => savedIdeas.has(`ai-${messageId}`), [savedIdeas])
+
+  // Back from history may point at the conversation just removed on that page.
+  useLayoutEffect(() => {
+    if (!historyOpen && id && id === deletedFromHistory.current && !current) onSelect()
+  }, [current, historyOpen, id, onSelect])
 
   useLayoutEffect(() => {
     const column = root.current?.closest<HTMLElement>('.app-column')
@@ -84,8 +91,11 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
       showToast('对话未能删除，请重试。', { tone: 'error' })
       return false
     }
-    if (id === removeId) onSelect()
-    await flushSave()
+    if (id === removeId) {
+      if (historyOpen) deletedFromHistory.current = id
+      else onSelect()
+    }
+    if (!(await flushSave())) showToast('删除操作未能保存，请重试。', { tone: 'error' })
   }
 
   return (
@@ -95,10 +105,12 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
         <IconButton icon="trash" label="删除当前对话" aria-haspopup="dialog" onClick={() => setRemoveId(current.id)} />,
         backActions,
       ) : null}
-      {historyOpen ? <ChatHistory chats={data.chats} currentId={id} onSelect={onSelect} /> : null}
+      {historyOpen ? <ChatHistory chats={data.chats} currentId={id} onSelect={onSelect} onRemove={setRemoveId} /> : null}
       <Activity mode={historyOpen ? 'hidden' : 'visible'}>
         <ChatThread
-          key={id ?? 'new'}
+          key={id ? `chat-${id}` : 'new'}
+          id={id}
+          drafts={session.drafts}
           chat={current}
           missing={Boolean(id && !current)}
           connected={connected}
@@ -114,7 +126,12 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
       <ConfirmSheet
         open={Boolean(removeId)}
         title="删除这段对话？"
-        description="这段对话及其消息将从本机移除。"
+        description={
+          <div className="delete-preview">
+            <p>{(removing?.source?.title ?? removing?.messages[0].content)?.slice(0, 140)}</p>
+            <small>对话将从本机永久删除，已保存的念头会保留。</small>
+          </div>
+        }
         confirmLabel="删除对话"
         onConfirm={remove}
         onClose={() => setRemoveId(undefined)}

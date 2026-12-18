@@ -28,10 +28,12 @@ type Notice = { tone: 'ok' | 'error'; text: string } | null
 export function TrashSheet({ open, onClose }: TrashSheetProps) {
   const today = useCalendarDay()
   const { data, dispatch, flushSave, restoreRecord } = useApp()
-  const [clearOpen, setClearOpen] = useState(false)
+  const [removal, setRemoval] = useState<TrashEntry | 'all' | null>(null)
+  const [limit, setLimit] = useState(30)
   const [notice, setNotice] = useState<Notice>(null)
   const entries = data.trash
   const used = trashBytes(entries)
+  const removingAll = removal === 'all'
   const ratio = Math.min(1, used / TRASH_LIMIT_BYTES)
   const goalIds = new Set(data.goals.map((goal) => goal.id))
 
@@ -48,14 +50,17 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
   }, [notice])
 
   useEffect(() => {
-    if (!open) setNotice(null)
+    if (open) {
+      setNotice(null)
+      setLimit(30)
+    }
   }, [open])
 
   const restore = async (entry: TrashEntry) => {
     const status = await restoreRecord(entry.id)
     if (status === 'missing') return
     if (status === 'restored') {
-      setNotice({ tone: 'ok', text: '已经放回去了' })
+      setNotice({ tone: 'ok', text: '已恢复' })
       return
     }
     const messages = {
@@ -73,7 +78,7 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
         open={open}
         onClose={onClose}
         title="最近删除"
-        subtitle={`删掉的东西先落在这里，最多留 ${formatBytes(TRASH_LIMIT_BYTES)}。`}
+        subtitle={`最多保留 ${formatBytes(TRASH_LIMIT_BYTES)}，满后从最旧的记录开始清理。`}
         titleId="trash-title"
         panelClassName="trash-sheet"
         bodyClassName="trash-body"
@@ -83,7 +88,7 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
               <span className="trash-usage">
                 已用 {formatBytes(used)} / {formatBytes(TRASH_LIMIT_BYTES)}
               </span>
-              <Button variant="danger" icon="trash" onClick={() => setClearOpen(true)}>
+              <Button size="small" variant="danger" icon="trash" onClick={() => setRemoval('all')}>
                 彻底删除全部
               </Button>
             </div>
@@ -92,7 +97,8 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
           )
         }
       >
-        <div className="trash-meter" aria-hidden="true">
+        <div className="trash-meter" role="meter" aria-label="最近删除占用空间" aria-valuenow={used}
+          aria-valuemin={0} aria-valuemax={TRASH_LIMIT_BYTES} aria-valuetext={formatBytes(used)}>
           <span style={{ transform: `scaleX(${ratio})` }} />
         </div>
 
@@ -105,21 +111,18 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
 
         {entries.length ? (
           <>
-            <p className="trash-hint">
-              超过 {formatBytes(TRASH_LIMIT_BYTES)} 之后，最旧的记录会被自动清掉。想留住哪一条，就早点恢复它。
-            </p>
             <ul className="trash-list">
-              {entries.map((entry) => (
+              {entries.slice(0, limit).map((entry) => (
                 <li className="trash-item" key={entry.id}>
                   <div className="trash-item-main">
                     <span className={cx('trash-kind', `trash-kind-${entry.kind}`)}>
                       {TRASH_KIND_LABEL[entry.kind]}
                     </span>
-                    <p className="trash-text">{trashTitle(entry)}</p>
+                    <p className="trash-text">{trashTitle(entry).slice(0, 200)}</p>
                     <p className="trash-meta">
                       {formatNoteTime(entry.deletedAt, today)} 删除
                       {trashNote(entry) ? ` · ${trashNote(entry)}` : ''}
-                      {canRestore(entry) ? '' : ' · 原目标已不在'}
+                      {canRestore(entry) ? '' : ' · 请先恢复原目标'}
                     </p>
                   </div>
                   <div className="trash-item-actions">
@@ -136,44 +139,44 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
                       icon="trash"
                       size={15}
                       subtle
-                      onClick={async () => {
-                        if (dispatch({ type: 'trash/purge', entryId: entry.id }) && !(await flushSave())) {
-                          setNotice({ tone: 'error', text: '彻底删除还未写入本地库。' })
-                        }
-                      }}
+                      onClick={() => setRemoval(entry)}
                     />
                   </div>
                 </li>
               ))}
             </ul>
+            {limit < entries.length && (
+              <Button variant="ghost" full onClick={() => setLimit(count => count + 30)}>查看更多记录</Button>
+            )}
           </>
         ) : (
           <EmptyState
             icon="trash"
-            title="这里空着"
-            body="删掉的念头、目标和步骤会先落到这里，反悔了还能拿回去。"
+            title="暂无删除记录"
+            body="删除的念头、目标和任务可以在这里恢复。"
             compact
           />
         )}
       </Sheet>
 
       <ConfirmSheet
-        open={clearOpen}
-        onClose={() => setClearOpen(false)}
+        open={removal !== null}
+        onClose={() => setRemoval(null)}
         onConfirm={async () => {
-          dispatch({ type: 'trash/clear' })
-          if (!(await flushSave())) {
-            setNotice({ tone: 'error', text: '清空最近删除还未写入本地库。' })
+          if (!removal) return
+          const changed = dispatch(removingAll ? { type: 'trash/clear' } : { type: 'trash/purge', entryId: removal.id })
+          if (!changed || !(await flushSave())) {
+            setNotice({ tone: 'error', text: '删除操作未能保存，请重试。' })
             return
           }
-          setNotice({ tone: 'ok', text: '最近删除已清空' })
+          setNotice({ tone: 'ok', text: removingAll ? '最近删除已清空' : '已彻底删除' })
         }}
-        title="要把这些都彻底删掉吗？"
+        title={removingAll ? '清空最近删除？' : '彻底删除这条记录？'}
         confirmLabel="彻底删除"
         description={
           <div className="delete-preview">
-            <p>{entries.length} 条记录会从这台设备上消失。</p>
-            <small>清掉之后就找不回来了，建议先确认没有还要留下的。</small>
+            <p>{removingAll ? `共 ${entries.length} 条记录` : removal && trashTitle(removal).slice(0, 140)}</p>
+            <small>彻底删除后无法恢复。</small>
           </div>
         }
       />

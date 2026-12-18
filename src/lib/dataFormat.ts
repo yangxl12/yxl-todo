@@ -219,6 +219,7 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     model: (v) => v === POLISH_MODEL.id || v === 'deepseek-v4-pro',
     theme: (v) => v === 'system' || v === 'light' || v === 'dark',
     ideaSort: (v) => v === 'recent' || v === 'oldest',
+    ideaLayout: (v) => v === undefined || v === 'grid' || v === 'list',
     goalSort: (v) => v === 'due' || v === 'newest' || v === 'progress' || v === 'manual',
   })
   // Keep the v1 snapshot shape and migrate the previous selectable model in place.

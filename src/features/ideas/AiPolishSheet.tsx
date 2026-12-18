@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import type { DeepSeekError, TokenUsage } from '../../lib/deepseek'
+import { useEffect, useState } from 'react'
+import type { DeepSeekError } from '../../lib/deepseek'
 import type { PolishMode, PolishStyle } from '../../lib/polishPrompts'
 import { POLISH_MODEL } from '../../lib/models'
 import { usePolishRun } from './usePolishRun'
 import { useApp } from '../../lib/store'
-import { Button, IconButton } from '../../components/Button'
+import { PolishResult } from './PolishResult'
+import { PolishOptions } from './PolishOptions'
+import { SecretInput } from '../../components/SecretInput'
+import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Modal'
 import { Icon } from '../../components/Icon'
-import { writeClipboard } from '../../lib/clipboard'
-import { cx, formatNumber } from '../../lib/utils'
+import { cx } from '../../lib/utils'
 
 interface AiPolishSheetProps {
   open: boolean
@@ -16,37 +18,6 @@ interface AiPolishSheetProps {
   onAfterClose: () => void
   sourceText: string
   onApply: (text: string) => void
-  contextLabel?: string
-}
-
-const MODES: Array<{ value: PolishMode; label: string; hint: string }> = [
-  { value: 'clear', label: '理顺', hint: '顺句子，留原声' },
-  { value: 'concise', label: '收紧', hint: '删重复，留细节' },
-  { value: 'literary', label: '文气', hint: '调措辞和节奏' },
-]
-
-const STYLES: Array<{ value: PolishStyle; label: string; hint: string }> = [
-  { value: 'cold', label: '冷硬', hint: '短句直接' },
-  { value: 'plain', label: '极简', hint: '用词简省' },
-  { value: 'own', label: '本色', hint: '保留口气' },
-]
-
-function modeName(mode: PolishMode): string {
-  return MODES.find((item) => item.value === mode)?.label ?? '理顺'
-}
-
-function styleName(style: PolishStyle): string {
-  return STYLES.find((item) => item.value === style)?.label ?? '冷硬'
-}
-
-function usageLine(usage: TokenUsage | null): string | null {
-  if (!usage) return null
-  const parts = [`${formatNumber(usage.totalTokens)} tokens`]
-  if (usage.reasoningTokens) parts.push(`思考 ${formatNumber(usage.reasoningTokens)}`)
-  if (usage.promptTokens > 0 && usage.cacheHitTokens > 0) {
-    parts.push(`缓存 ${Math.round((usage.cacheHitTokens / usage.promptTokens) * 100)}%`)
-  }
-  return parts.join(' · ')
 }
 
 export function AiPolishSheet({
@@ -55,25 +26,19 @@ export function AiPolishSheet({
   onAfterClose,
   sourceText,
   onApply,
-  contextLabel = '正在润色这则念头',
 }: AiPolishSheetProps) {
   const { data, dispatch } = useApp()
   const [mode, setMode] = useState<PolishMode>('clear')
   const [style, setStyle] = useState<PolishStyle>('cold')
   const [thinking, setThinking] = useState(false)
   const { output, start: run, stop, cancel } = usePolishRun(open)
-  const { state: runState, content, reasoning, usage, input } = output
-  const [localError, setError] = useState<string | null>(null)
+  const { state: runState, content, input } = output
   const [dismissedError, setDismissedError] = useState<DeepSeekError | null>(null)
   const [keyDraft, setKeyDraft] = useState('')
   const [keyEditing, setKeyEditing] = useState(false)
-  const [showKey, setShowKey] = useState(false)
-  const [showReasoning, setShowReasoning] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [showOriginal, setShowOriginal] = useState(false)
-  const outputRef = useRef<HTMLDivElement>(null)
   const requestError = output.error !== dismissedError ? output.error : null
-  const error = localError ?? requestError?.message
+  const error = requestError?.message
   const errorKind = requestError?.kind
   const apiKey = data.prefs.apiKey
   const hasKey = Boolean(apiKey)
@@ -85,21 +50,9 @@ export function AiPolishSheet({
     setThinking(false)
     setKeyDraft('')
     setKeyEditing(false)
-    setShowKey(false)
-    setShowReasoning(false)
-    setCopied(false)
     setShowOriginal(false)
-    setError(null)
     setDismissedError(null)
   }, [open])
-
-  useEffect(() => {
-    if (runState !== 'running') return
-    const node = outputRef.current
-    if (!node) return
-    const nearBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 100
-    if (nearBottom) node.scrollTop = node.scrollHeight
-  }, [content, runState])
 
   const isRunning = runState === 'running'
   const editingKey = !hasKey || keyEditing
@@ -110,10 +63,7 @@ export function AiPolishSheet({
     if (!canStart) return
     if (key !== apiKey) dispatch({ type: 'prefs/update', patch: { apiKey: key } })
     setKeyEditing(false)
-    setError(null)
     setDismissedError(null)
-    setCopied(false)
-    setShowReasoning(false)
     void run({ apiKey: key, mode, style, text: sourceText, thinking })
   }
 
@@ -125,15 +75,6 @@ export function AiPolishSheet({
     onClose()
   }
 
-  const handleCopy = async () => {
-    const success = await writeClipboard(content)
-    setCopied(success)
-    if (!success) setError('复制没有成功，可以手动选中这段文字。')
-    window.setTimeout(() => setCopied(false), 1800)
-  }
-
-  const noKeyMessage = 'AI 润色会把这段念头发送给 DeepSeek，并把 Key 留在本设备。'
-
   return (
     <Sheet
       open={open}
@@ -143,7 +84,7 @@ export function AiPolishSheet({
       }}
       onAfterClose={onAfterClose}
       title="让文字更靠近你"
-      subtitle={contextLabel}
+      subtitle="开始润色时，原文将发送给 DeepSeek。"
       titleId="ai-polish-title"
       panelClassName="ai-sheet"
       bodyClassName="ai-sheet-body"
@@ -166,7 +107,7 @@ export function AiPolishSheet({
                 <i />
                 <i />
               </span>
-              {thinking ? '正在多想几步…' : '正在落笔…'}
+              {thinking ? '正在思考…' : '正在润色…'}
             </span>
             <Button variant="secondary" onClick={stop}>
               停下
@@ -174,7 +115,7 @@ export function AiPolishSheet({
           </>
         ) : (
           <>
-            <span className="ai-footer-hint">{hasKey && !editingKey ? '密钥只在本机' : '尚未连接 DeepSeek'}</span>
+            <span className="ai-footer-hint">{hasKey && !editingKey ? POLISH_MODEL.name : '请填写 API Key'}</span>
             <Button
               variant="primary"
               icon="spark"
@@ -196,7 +137,7 @@ export function AiPolishSheet({
           aria-expanded={showOriginal}
         >
           <span>
-            <Icon name="notes" size={14} /> 原念
+            <Icon name="notes" size={14} /> 查看原文
           </span>
           <span className="ai-context-date">{sourceText.trim().length} 字</span>
           <Icon name="chevronDown" size={14} className={cx('chevron', showOriginal && 'is-up')} />
@@ -209,35 +150,21 @@ export function AiPolishSheet({
           <div className="ai-key-copy">
             <p className="ai-key-title">
               <Icon name="key" size={15} />
-              {hasKey ? '换一把 DeepSeek 密钥' : '接上你的 DeepSeek'}
+              {hasKey ? '更换 DeepSeek 密钥' : 'DeepSeek API Key'}
             </p>
-            <p>{noKeyMessage}</p>
+            <p>开始润色后，密钥仅保存在本机。</p>
           </div>
-          <div className="secret-field">
-            <input
-              type={showKey ? 'text' : 'password'}
-              value={keyDraft}
-              onChange={(event) => {
-                setKeyDraft(event.target.value)
-                if (errorKind === 'auth') setDismissedError(requestError)
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing && canStart) {
-                  event.preventDefault()
-                  start()
-                }
-              }}
-              placeholder="sk-... 粘贴 API Key"
-              autoComplete="off"
-              spellCheck={false}
-              aria-label="DeepSeek API Key"
-            />
-            <IconButton
-              label={showKey ? '隐藏密钥' : '显示密钥'}
-              icon={showKey ? 'eyeOff' : 'eye'}
-              onClick={() => setShowKey((value) => !value)}
-            />
-          </div>
+          <SecretInput aria-label="DeepSeek API Key" value={keyDraft}
+            onChange={event => {
+              setKeyDraft(event.target.value)
+              if (errorKind === 'auth') setDismissedError(requestError)
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && canStart) {
+                event.preventDefault()
+                start()
+              }
+            }} />
           <div className="ai-key-actions">
             <a
               className="text-link"
@@ -245,7 +172,7 @@ export function AiPolishSheet({
               target="_blank"
               rel="noreferrer"
             >
-              去 DeepSeek 获取 Key
+              获取密钥
               <Icon name="external" size={13} />
             </a>
             {hasKey ? (
@@ -265,144 +192,16 @@ export function AiPolishSheet({
         </div>
       ) : null}
 
-      <div className="ai-controls">
-        <fieldset className="control-group">
-          <legend className="field-label">怎么润</legend>
-          <div className="mode-grid" role="group" aria-label="润色方式">
-            {MODES.map((item) => (
-              <button
-                type="button"
-                aria-pressed={mode === item.value}
-                key={item.value}
-                className={cx('mode-card', mode === item.value && 'is-selected')}
-                onClick={() => setMode(item.value)}
-                disabled={isRunning}
-              >
-                <span className="mode-name">{item.label}</span>
-                <span className="mode-hint">{item.hint}</span>
-              </button>
-            ))}
-          </div>
-          {mode === 'literary' ? (
-            <div className="style-row" role="group" aria-label="文风">
-              {STYLES.map((item) => (
-                <button
-                  type="button"
-                  aria-pressed={style === item.value}
-                  key={item.value}
-                  className={cx('style-chip', style === item.value && 'is-selected')}
-                  onClick={() => setStyle(item.value)}
-                  disabled={isRunning}
-                >
-                  <span className="style-name">{item.label}</span>
-                  <span className="style-master">{item.hint}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </fieldset>
+      <PolishOptions mode={mode} style={style} thinking={thinking} disabled={isRunning}
+        onMode={setMode} onStyle={setStyle} onThinking={setThinking} />
+      {hasKey && !editingKey && !isRunning && errorKind !== 'auth' && (
+        <button type="button" className="ai-key-change" onClick={() => {
+          setKeyEditing(true)
+          setKeyDraft('')
+        }}>更换密钥</button>
+      )}
 
-        <label className={cx('think-toggle', thinking && 'is-on')}>
-          <span className="think-toggle-copy">
-            <span className="think-toggle-title">
-              <Icon name="spark" size={15} />
-              深思
-            </span>
-            <span className="think-toggle-hint">先想清楚再落笔，慢一些</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={thinking}
-            onChange={(event) => setThinking(event.target.checked)}
-            disabled={isRunning}
-          />
-          <span className="switch" aria-hidden="true" />
-        </label>
-        <p className="model-hint">
-          {POLISH_MODEL.name}
-          {hasKey && !editingKey && !isRunning ? (
-            <button
-              type="button"
-              className="ai-key-change"
-              onClick={() => {
-                setKeyEditing(true)
-                setKeyDraft('')
-                setShowKey(false)
-              }}
-            >
-              更换密钥
-            </button>
-          ) : null}
-        </p>
-      </div>
-
-      {input && (isRunning || content.trim() || runState === 'stopped') ? (
-        <div className="ai-result-block">
-          <div className="ai-result-head">
-            <span className="field-label">
-              落笔 · {modeName(input.mode)}
-              {input.mode === 'literary' ? ` · ${styleName(input.style ?? 'cold')}` : ''}
-            </span>
-            {runState === 'done' ? (
-              <span className="ai-done-mark">
-                <Icon name="checkCircle" size={14} /> 完成
-              </span>
-            ) : runState === 'stopped' ? (
-              <span className="ai-done-mark is-muted">已停下</span>
-            ) : null}
-          </div>
-
-          {reasoning ? (
-            <div className={cx('reasoning-box', showReasoning && 'is-open')}>
-              <button
-                type="button"
-                className="reasoning-toggle"
-                onClick={() => setShowReasoning((value) => !value)}
-                aria-expanded={showReasoning}
-              >
-                <span>
-                  <Icon name="bulb" size={14} />
-                  {isRunning && !content ? '正在思考' : '思考过程'}
-                  <span className="reasoning-count">{reasoning.length} 字</span>
-                </span>
-                <Icon name="chevronDown" size={14} className={cx('chevron', showReasoning && 'is-up')} />
-              </button>
-              {showReasoning ? <div className="reasoning-text">{reasoning}</div> : null}
-            </div>
-          ) : null}
-
-          {content || isRunning ? <div className="ai-output" ref={outputRef}>
-            {content ? (
-              <p className="ai-output-text">{content}</p>
-            ) : (
-              <div className="ai-writing-state" aria-hidden="true">
-                <span className="ink-line" />
-                <span className="ink-line ink-line-short" />
-                <span className="ink-line ink-line-mid" />
-              </div>
-            )}
-            {isRunning && content ? <span className="typing-caret" aria-hidden="true" /> : null}
-          </div> : null}
-
-          {unchanged ? <p className="inline-note">这次润色保留了原来的写法。</p> : null}
-
-          {runState === 'truncated' ? (
-            <p className="inline-note">
-              只收到部分文字。可以复制片段，或重新润色。
-            </p>
-          ) : null}
-
-          {!isRunning && content.trim() ? (
-            <div className="ai-result-meta">
-              <span>{usageLine(usage) ?? (runState === 'done' ? 'DeepSeek 已完成这次润色' : '润色片段')}</span>
-              <button type="button" className="text-action" onClick={handleCopy}>
-                <Icon name="copy" size={14} />
-                {copied ? '已复制' : '复制'}
-              </button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+      <PolishResult output={output} unchanged={unchanged} />
 
       {error ? (
         <div className="ai-error" role="alert">

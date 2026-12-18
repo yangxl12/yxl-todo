@@ -12,7 +12,7 @@ import { useApp } from '../../lib/store'
 import { cx } from '../../lib/utils'
 
 const IMPORT_GROUPS = {
-  ideas: '念头', goals: '目标', tasks: '步骤', favorites: '收藏', trash: '最近删除',
+  ideas: '念头', goals: '目标', tasks: '任务', favorites: '收藏', trash: '最近删除',
   fireCards: '火种卡', fireHidden: '火种移走记录', chats: 'AI 对话', preferences: '偏好设置',
 }
 
@@ -22,20 +22,28 @@ export function DataSettings({ open }: { open: boolean }) {
   const { data, replaceData } = useApp()
   const [dataNotice, setDataNotice] = useState<Notice>(null)
   const [pendingImport, setPendingImport] = useState<ImportedBackup | null>(null)
+  const [imported, setImported] = useState(false)
   const [archived, setArchived] = useState<AppData | null>(null)
   const [clearOpen, setClearOpen] = useState(false)
   const [trashOpen, setTrashOpen] = useState(false)
   const [replacing, setReplacing] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const importRequest = useRef(0)
+  const review = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (pendingImport) review.current?.focus()
+  }, [pendingImport])
   const stats = useMemo(() => goalTaskCounts(data.goals), [data.goals])
-  const trashed = useMemo(() => trashBytes(data.trash), [data.trash])
+  const trashTotal = useMemo(() => data.trash.length
+    ? `${data.trash.length} 条 · ${formatBytes(trashBytes(data.trash))}`
+    : '空', [data.trash])
 
   useEffect(() => {
     if (!open) return
     let active = true
     setDataNotice(null)
     setPendingImport(null)
+    setImported(false)
     setClearOpen(false)
     setTrashOpen(false)
     void loadArchivedCopy().then((data) => { if (active) setArchived(data) })
@@ -59,8 +67,11 @@ export function DataSettings({ open }: { open: boolean }) {
     const request = ++importRequest.current
     try {
       const text = await file.text()
-      const imported = parseBackup(text)
-      if (request === importRequest.current) setPendingImport(imported)
+      const backup = parseBackup(text)
+      if (request === importRequest.current) {
+        setImported(false)
+        setPendingImport(backup)
+      }
     } catch (error) {
       if (request !== importRequest.current) return
       setPendingImport(null)
@@ -74,7 +85,7 @@ export function DataSettings({ open }: { open: boolean }) {
   }
 
   const applyImport = async () => {
-    if (!pendingImport || replacing) return
+    if (!pendingImport || replacing || imported) return
     setReplacing(true)
     const saved = await replaceData(pendingImport.data)
     setReplacing(false)
@@ -83,7 +94,8 @@ export function DataSettings({ open }: { open: boolean }) {
         tone: 'ok',
         text: `已导入 ${pendingImport.data.ideas.length} 则念头、${pendingImport.data.goals.length} 个目标。`,
       })
-      setPendingImport(null)
+      // Keep the summary in place. A second tap must not hit the next settings row.
+      setImported(true)
     } else {
       setDataNotice({ tone: 'error', text: '导入未完成，当前数据已保留。' })
     }
@@ -113,12 +125,16 @@ export function DataSettings({ open }: { open: boolean }) {
           </span>
           <h3 id="settings-data-title">本地数据</h3>
         </div>
-        <p className="settings-description">
-          {data.ideas.length} 则念头、{data.goals.length} 个目标和 {stats.total} 个步骤都在本机。
-          没有账号，也没有云端副本。换设备或清理浏览器前，记得导出一份备份。
-        </p>
+        <dl className="data-counts">
+          <div><dt>念头</dt><dd>{data.ideas.length}</dd></div>
+          <div><dt>目标</dt><dd>{data.goals.length}</dd></div>
+          <div><dt>任务</dt><dd>{stats.total}</dd></div>
+          <div><dt>自添火种</dt><dd>{data.fireCards.length}</dd></div>
+          <div><dt>对话</dt><dd>{data.chats.length}</dd></div>
+        </dl>
+        <p className="settings-description">数据仅存本机。换机或清理浏览器前请先备份。</p>
 
-        <div className="data-actions">
+        <div className="data-actions backup-actions">
           <Button variant="secondary" icon="download" onClick={exportData}>
             导出备份
           </Button>
@@ -134,7 +150,8 @@ export function DataSettings({ open }: { open: boolean }) {
             ref={fileRef}
             type="file"
             accept="application/json,.json"
-            className="sr-only"
+            hidden
+            aria-label="选择备份文件"
             onChange={(event) => {
               const file = event.target.files?.[0]
               if (file) void readImport(file)
@@ -143,19 +160,19 @@ export function DataSettings({ open }: { open: boolean }) {
         </div>
 
         {pendingImport ? (
-          <div className="import-review">
+          <div className="import-review" ref={review} role="group" aria-label="核对备份" tabIndex={-1}>
             <div className="import-review-head">
               <Icon name="upload" size={16} />
-              <p>找到一份备份，准备替换当前数据。</p>
+              <p>{imported ? '备份已导入' : '请核对备份内容'}</p>
             </div>
             <p className="import-counts">
               {pendingImport.data.ideas.length} 则念头 · {pendingImport.data.goals.length} 个目标 ·{' '}
-              {goalTaskCounts(pendingImport.data.goals).total} 个步骤 · {pendingImport.data.favorites.length} 条收藏 ·{' '}
+              {goalTaskCounts(pendingImport.data.goals).total} 个任务 · {pendingImport.data.favorites.length} 条收藏 ·{' '}
               {pendingImport.data.fireCards.length} 张自添火种 · {pendingImport.data.chats.length} 段 AI 对话 ·{' '}
               {pendingImport.data.trash.length} 条最近删除
             </p>
             <p className="import-warning">
-              导入会替换当前的念头、目标、收藏、火种、AI 对话、最近删除和偏好设置。本机 API Key 会保留。
+              {imported ? '数据和偏好设置已更新。本机 API Key 已保留。' : '导入会覆盖当前数据和偏好设置。本机 API Key 会保留。'}
             </p>
             {Object.entries(pendingImport.changes).map(([group, counts]) => (
               <p className="import-warning" key={group}>
@@ -165,11 +182,11 @@ export function DataSettings({ open }: { open: boolean }) {
               </p>
             ))}
             <div className="import-actions">
-                <Button variant="ghost" size="small" disabled={replacing} onClick={() => setPendingImport(null)}>
-                先不导入
+              <Button variant="ghost" size="small" disabled={replacing} onClick={() => setPendingImport(null)}>
+                {imported ? '收起' : '取消'}
               </Button>
-              <Button variant="primary" size="small" onClick={applyImport} disabled={replacing}>
-                替换为这份备份
+              <Button variant="primary" size="small" onClick={applyImport} disabled={replacing || imported}>
+                {imported ? '已导入' : replacing ? '正在导入…' : '替换为这份备份'}
               </Button>
             </div>
           </div>
@@ -182,33 +199,16 @@ export function DataSettings({ open }: { open: boolean }) {
           </p>
         ) : null}
 
-        <button
-          type="button"
-          className="danger-link"
-          onClick={() => setClearOpen(true)}
-        >
+        <button type="button" className="trash-link" aria-label={`查看最近删除 ${trashTotal}`}
+          aria-haspopup="dialog" onClick={() => setTrashOpen(true)}>
+          <Icon name="trash" size={17} />
+          <span>最近删除</span>
+          <span className="trash-total">{trashTotal}</span>
+          <Icon name="chevronRight" size={17} />
+        </button>
+        <button type="button" className="danger-link" onClick={() => setClearOpen(true)} disabled={replacing}>
           清除所有本地数据
         </button>
-      </section>
-
-      <section className="settings-section" aria-labelledby="settings-trash-title">
-        <div className="settings-section-head">
-          <span className="settings-icon">
-            <Icon name="trash" size={17} />
-          </span>
-          <h3 id="settings-trash-title">最近删除</h3>
-          <span className="settings-status">
-            {data.trash.length ? `${data.trash.length} 条 · ${formatBytes(trashed)}` : '空'}
-          </span>
-        </div>
-        <p className="settings-description">
-          删掉的念头、目标和步骤不会立刻消失，先在这里躺一阵。最多留 5 MB，满了就从最旧的开始清。
-        </p>
-        <div className="data-actions">
-          <Button variant="secondary" icon="trash" onClick={() => setTrashOpen(true)}>
-            查看最近删除
-          </Button>
-        </div>
       </section>
 
       <ConfirmSheet

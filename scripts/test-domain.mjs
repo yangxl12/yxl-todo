@@ -14,6 +14,10 @@ const { groupGoals } = await server.ssrLoadModule('/src/features/goals/taskUtils
 const { parseDateKey } = await server.ssrLoadModule('/src/lib/date.ts')
 const { FIRE_ITEMS, getDailyFireIndex } = await server.ssrLoadModule('/src/features/fire/fireContent.ts')
 
+const { createSearchIndex } = await server.ssrLoadModule('/src/features/search/searchIndex.ts')
+const { matchMarks } = await server.ssrLoadModule('/src/features/search/searchText.ts')
+const { EMPTY_FIRE_DRAFT, runFireAi } = await server.ssrLoadModule('/src/features/fire/fireAi.ts')
+
 const idea = (id, text = '一则念头') => ({
   id, text, tags: ['标签'], pinned: false, pinnedAt: null, createdAt: 1, updatedAt: 1,
 })
@@ -23,6 +27,29 @@ const task = (id) => ({
 })
 const goal = (id, tasks = [task('step')]) => ({
   id, title: '方向', why: '', domain: 'life', dueDate: '2026-11-28', createdAt: 1, updatedAt: 1, tasks,
+})
+
+test('旧备份无需修复，新增的念头布局偏好可随备份往返', () => {
+  const data = createEmptyData()
+  for (const layout of [undefined, 'grid', 'list']) {
+    if (layout) data.prefs.ideaLayout = layout
+    const result = parseBackup(JSON.stringify(createBackup(data)))
+    assert.deepEqual(result.changes, {})
+    assert.deepEqual(result.data, data)
+  }
+  data.prefs.ideaLayout = 'invalid'
+  assert.equal(parseBackup(JSON.stringify(data)).changes.preferences.repaired, 1)
+})
+
+test('搜索保留原始字符和高亮范围，裁剪长行时不拆开 emoji', () => {
+  assert.deepEqual([...matchMarks('…Ａe\u0301!', ['a', 'é'])], [0, 1, 1, 1, 0])
+  assert.deepEqual([...matchMarks('ﬀ与e\u0301', ['与'])], [0, 1, 0, 0])
+  const text = '…'.repeat(120) + '🌙' + '星'.repeat(13) + 'ＭＯＯＮ' + '⭐'.repeat(100) + '🌱结尾'
+  const search = createSearchIndex({ ideas: [idea('i', text)], goals: [], fire: [], draft: null })
+  const [result] = search('moon', { ideas: 5, goals: 5, fire: 5 }).ideas.results
+  assert.ok(result.title.startsWith('…🌙'))
+  assert.ok(result.title.includes('ＭＯＯＮ'))
+  assert.ok(result.title.isWellFormed())
 })
 
 test('聊天历史随备份往返，已删除或已更新的对话不会接收旧回复', () => {
@@ -241,6 +268,20 @@ test('旧快照没有排序权重时按创建时间接上', () => {
 const message = ': keep-alive\r\n\r\ndata: {"choices":\r\ndata: [{"delta":{"content":"《中文输出》"}}]}\r\n\n'
 const end = (reason) => 'data: {"choices":[{"finish_reason":"' + reason + '"}]}\n\ndata: [DONE]\n\n'
 const options = { apiKey: 'mock', mode: 'clear', text: '原文', thinking: false }
+
+test('火种优化只预览当前类别的有效改动，截断的结果不可写回', async (t) => {
+  const fallback = globalThis.fetch
+  t.after(() => { globalThis.fetch = fallback })
+  const draft = { ...EMPTY_FIRE_DRAFT, kind: 'quote', body: '原句', attribution: '原作者', note: '原笔记' }
+  const params = { apiKey: 'mock', mode: 'polish', draft, thinking: false, signal: new AbortController().signal }
+  const content = JSON.stringify({ body: ' 新句 ', title: '不相关', attribution: '  ', note: '原笔记' })
+  const response = 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n'
+  globalThis.fetch = async () => new Response(response + end('length'))
+  await assert.rejects(runFireAi(params), /截断/)
+  globalThis.fetch = async () => new Response(response + end('stop'))
+  assert.deepEqual((await runFireAi(params)).patch, { body: '新句' })
+  assert.equal(draft.body, '原句')
+})
 
 test('AI 支持逐字节 UTF-8 分块，只有终止帧和 stop 同时出现才完整', async (t) => {
   const fallback = globalThis.fetch

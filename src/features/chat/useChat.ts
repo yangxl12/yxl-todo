@@ -47,6 +47,8 @@ function userMessage(content: string): ChatMessage {
 export function useChat() {
   const { dispatch, getData } = useApp()
   const [replies] = useState(createReplyStore)
+  // Keep unsent text in this tab only. The undefined key belongs to a new conversation.
+  const [drafts] = useState(() => new Map<string | undefined, string>())
   const requests = useRef(new Map<string, AbortController>())
 
   useEffect(() => {
@@ -56,6 +58,7 @@ export function useChat() {
     }
     const onDataChanged = () => {
       reset()
+      drafts.clear()
       replies.clear()
     }
     window.addEventListener('shiyan:data-changed', onDataChanged)
@@ -63,7 +66,7 @@ export function useChat() {
       reset()
       window.removeEventListener('shiyan:data-changed', onDataChanged)
     }
-  }, [replies])
+  }, [drafts, replies])
 
   const generate = useCallback(async (chat: ChatConversation) => {
     const { id, source } = chat
@@ -152,13 +155,14 @@ export function useChat() {
 
   const remove = (id: string) => {
     if (!dispatch({ type: 'chat/remove', id })) return false
+    drafts.delete(id)
     stop(id)
     requests.current.delete(id)
     replies.show(id)
     return true
   }
 
-  return { replies, start, send, retry, stop, remove }
+  return { replies, drafts, start, send, retry, stop, remove }
 }
 
 export type ChatSession = ReturnType<typeof useChat>

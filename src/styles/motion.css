@@ -14,8 +14,7 @@
     transition-duration: var(--dur-instant);
   }
 
-  /* A theme change crossfades two frames instead of repainting all the
-     translucent surfaces on every tick. */
+  /* Keep the same timing when the theme changes anywhere in the app. */
   ::view-transition-group(root) {
     animation-duration: 240ms;
     animation-timing-function: ease-in-out;

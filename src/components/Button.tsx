@@ -1,11 +1,11 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 import { cx } from '../lib/utils'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ink'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type Size = 'regular' | 'small'
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: Variant
   size?: Size
   icon?: IconName
@@ -41,7 +41,7 @@ export function Button({
   )
 }
 
-interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface IconButtonProps extends ComponentPropsWithRef<'button'> {
   label: string
   icon: IconName
   size?: number

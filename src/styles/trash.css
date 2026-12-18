@@ -1,0 +1,58 @@
+.trash-sheet { max-width: 580px; }
+.trash-body { padding-top: 16px; }
+.trash-meter { height: 5px; background: var(--line); overflow: hidden; border-radius: var(--radius-pill); margin-bottom: 6px; }
+.trash-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.trash-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-inner);
+  background: var(--moss-soft);
+  color: var(--moss);
+  font-size: var(--fs-label);
+  position: sticky;
+  z-index: 1;
+  top: 0;
+}
+.trash-notice svg { flex: none; }
+.trash-notice.notice-error { background: var(--danger-soft); color: var(--danger); }
+.trash-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 0; }
+.trash-item + .trash-item { border-top: 1px solid var(--line); }
+.trash-item-main { flex: 1; min-width: 0; }
+.trash-kind {
+  padding: 3px 9px;
+  background: var(--accent-soft);
+  border-radius: 7px;
+  color: var(--accent-text);
+  font-size: var(--fs-micro);
+  font-weight: 580;
+}
+.trash-kind-goal { color: var(--moss); background: var(--moss-soft); }
+.trash-kind-task { color: var(--brass); background: var(--brass-soft); }
+.trash-text {
+  display: -webkit-box;
+  margin-top: 8px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-body-s);
+  font-weight: 550;
+}
+.trash-meta, .trash-usage { color: var(--ink-faint); font-size: var(--fs-micro); overflow-wrap: anywhere; }
+.trash-meta { margin-top: 4px; }
+.trash-item-actions { display: flex; align-items: center; gap: 4px; margin-right: -6px; }
+.trash-item-actions .mini-action { min-height: 40px; border-radius: 10px; color: var(--accent-text); border-color: var(--accent-line); }
+.trash-item-actions .mini-action:hover { background: var(--accent-soft); }
+.trash-item-actions .mini-action:disabled { opacity: .48; cursor: not-allowed; }
+.trash-item-actions .icon-btn:hover { color: var(--danger); background: var(--danger-soft); }
+@media (pointer: coarse) { .trash-item-actions :is(.mini-action, .icon-btn) { min-width: 44px; min-height: 44px; } }

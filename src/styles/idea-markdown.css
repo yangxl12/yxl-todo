@@ -10,7 +10,7 @@
 .idea-markdown-surface .milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
   margin-bottom: 0;
   color: var(--ink);
-  font: 700 var(--idea-heading-size, 1.14em) / 1.32 var(--font-sans);
+  font: 700 var(--idea-heading-size, var(--fs-title-s)) / var(--lh-title) var(--font-sans);
   letter-spacing: var(--tracking-snug);
   text-wrap: wrap;
 }
@@ -44,7 +44,6 @@
   border-inline-start: 3px solid var(--accent-line);
   padding: 0.1em 0.8em;
   color: var(--ink-soft);
-  font-size: inherit;
 }
 
 .idea-markdown :is(pre, code),
@@ -58,7 +57,7 @@
   border-radius: 4px;
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 0.87em;
+  font-size: var(--fs-body-s);
 }
 
 .idea-markdown pre {
@@ -67,8 +66,8 @@
   border: 1px solid var(--line-soft);
   border-radius: 8px;
   background: var(--card-deep);
-  font-size: 0.84em;
-  line-height: 1.5;
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-ui);
 }
 
 .idea-markdown :is(pre, .idea-markdown-table) {
@@ -87,7 +86,7 @@
   width: max-content;
   min-width: 100%;
   border-collapse: collapse;
-  font-size: 0.87em;
+  font-size: var(--fs-body-s);
 }
 
 .idea-markdown :is(th, td) {
@@ -112,6 +111,7 @@
   min-height: 36px;
   padding-inline: 8px;
   border-radius: 8px;
+  background: var(--paper-wash);
   color: var(--ink-faint);
   font-size: var(--fs-micro);
 }
@@ -123,7 +123,6 @@
 
 .idea-page-editor {
   --idea-editor-height: clamp(230px, 44dvh, 480px);
-  --idea-editor-size: var(--fs-body);
   flex: 1;
   min-width: 0;
   margin: 10px 0 8px;
@@ -150,7 +149,7 @@
   --crepe-font-default: var(--font-sans);
   --crepe-font-title: var(--font-sans);
   --crepe-font-code: var(--font-mono);
-  --crepe-base-font-size: var(--idea-editor-size);
+  --crepe-base-font-size: var(--fs-body);
   --crepe-shadow-1: var(--shadow-sm);
   --crepe-shadow-2: var(--shadow-md);
 }
@@ -160,8 +159,8 @@
   min-height: var(--idea-editor-height);
   padding: 2px 1px;
   caret-color: var(--accent-text);
-  font-size: var(--idea-editor-size);
-  line-height: var(--lh-snug);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   overflow-wrap: anywhere;
 }
 
@@ -244,7 +243,11 @@
 @media (min-width: 620px) {
   .idea-page-editor {
     --idea-editor-height: clamp(260px, 46dvh, 520px);
-    --idea-editor-size: var(--fs-lead);
+  }
+  .idea-markdown-surface { --crepe-base-font-size: var(--fs-title-s); }
+  .idea-page-source,
+  .idea-markdown-surface .milkdown .ProseMirror {
+    font-size: var(--fs-title-s);
   }
 }
 
@@ -252,7 +255,5 @@
   .idea-markdown-surface .milkdown .ProseMirror:focus-visible {
     outline: none;
   }
-  .idea-page:has(.ProseMirror:focus-visible) .idea-page-meta {
-    border-bottom-color: var(--accent);
-  }
+  .idea-page-source:focus-visible { outline: none; }
 }

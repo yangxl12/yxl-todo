@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
+import { Icon } from '../../components/Icon'
 import { cx } from '../../lib/utils'
 
 const CURSOR_PREFIX = 'shiyan:fire:'
@@ -334,7 +335,7 @@ export function FireDeck<T extends { id: string }>({
       <div
         className="deck-viewport"
         ref={viewport}
-        style={height ? { height, transition: `height var(--turn-time, ${TURN_MS}ms) ${TURN_EASE}` } : undefined}
+        style={height ? { height: `var(--paired-size, ${height}px)`, transition: `height var(--turn-time, ${TURN_MS}ms) ${TURN_EASE}` } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={() => release(false)}
@@ -347,10 +348,16 @@ export function FireDeck<T extends { id: string }>({
           {SLOTS.map((slot) => {
             const at = ((index + slot) % total + total) % total
             const count = total > 1 ? (
-              <span className="deck-count" aria-hidden="true">
-                <b>{at + 1}</b>
-                <span>/ {total}</span>
-              </span>
+              <div className="deck-controls">
+                <button type="button" className="deck-previous" aria-label="上一张" title="上一张" onClick={() => step(-1)}>
+                  <Icon name="chevronLeft" size={17} />
+                </button>
+                <span className="deck-count" aria-hidden="true"><b>{at + 1}</b> / {total}</span>
+                <button type="button" className="deck-next" aria-label="下一张" title="下一张" onClick={() => step(1)}>
+                  <Icon name="chevronRight" size={17} />
+                  <Icon name="refresh" className="deck-cycle" size={18} />
+                </button>
+              </div>
             ) : null
             return (
               <div

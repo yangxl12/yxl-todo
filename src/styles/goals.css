@@ -1,694 +1,229 @@
-/* ==========================================================================
-   目标：卡片、进度、步骤
-   ========================================================================== */
-
-.goal-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--card-gap);
-}
-
-/* Hand-arranging: the list keeps its own layout and only the pressed card
-   leaves it. Every other card slides into the place the drag would leave, so
-   the list looks like it is making room instead of re-sorting itself. */
-.goal-list.is-reorderable {
-  touch-action: pan-y;
-}
-
-.goal-item {
-  position: relative;
-  transition: transform var(--dur-base) var(--ease-out);
-}
-
-.goal-list.is-reordering > .goal-item:not(.is-dragging) {
-  transform: translateY(var(--shift, 0px));
-}
-
-/* A press has to answer before the hold matures, otherwise the card looks
-   dead for the first third of a second. It settles onto the page instead of
-   floating above it. */
-.goal-item.is-pressed .goal-card {
-  transform: scale(0.994);
-  box-shadow: var(--shadow-xs);
-  transition-duration: 90ms;
-}
-
-/* A long press must not start selecting the card's own text. */
-@media (hover: none), (pointer: coarse) {
-  .goal-item {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-  }
-}
-
-.goal-item.is-dragging {
-  z-index: 4;
-  transform: translate3d(0, var(--drag-y, 0px), 0);
-  transition: none;
-  cursor: grabbing;
-  animation: none;
-}
-
-/* The card itself lifts: a slightly larger sheet with a deeper shadow, so it
-   never reads as glued to whatever it happens to sit on. Paint containment is
-   dropped while lifted, otherwise it would clip the shadow at the edge. */
-.goal-item.is-dragging .goal-card {
-  contain: none;
-  transform: scale(1.02);
-  border-color: var(--line-strong);
-  background: var(--card-solid);
-  box-shadow: var(--shadow-float);
-}
-
-.goal-item.is-dragging.is-settling .goal-card {
-  transform: scale(1);
-}
-
-/* Ink on dark paper separates by value, not by shadow: the lifted sheet gets
-   a lighter body so it still reads as sitting above the rest. */
-html[data-theme='dark'] .goal-item.is-dragging .goal-card {
-  background: var(--card-deep);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
-}
-
-.goal-item.is-dragging.is-settling {
-  transition: transform 200ms var(--ease-out);
-}
-
-/* Finishing a drag moves the cards in the document itself, so their offsets
-   have to disappear in that same frame. With a transition left on, every card
-   would animate the offset the drag left them with back to zero and the list
-   would slide after the card had already landed. */
-.goal-list[data-committing] .goal-item,
-.goal-list[data-committing] .goal-item .goal-card {
-  transition: none;
-}
-
-body.is-reordering {
-  cursor: grabbing;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
+.page-goals { --page-max: 860px; }
+.goals-view { padding-bottom: var(--task-keyboard-inset, 0px); }
+.goal-list { display: flex; flex-direction: column; gap: var(--card-gap); }
 .goal-card {
-  --goal-pad-top: 17px;
-  --goal-pad-x: 20px;
-  /* The meta button rides exactly on the title's first line, so this height
-     is the shared anchor for both. 22px × 1.35 ≈ 30px. */
-  --goal-title-line: 30px;
-  position: relative;
-  scroll-margin-top: calc(var(--topbar-height) + 24px);
+  padding: 22px 26px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--card-solid);
-  box-shadow: var(--shadow-sm), var(--inset-edge);
-  overflow: hidden;
-  /* The card already clips its own content, so layout/paint work inside one
-     card can stay inside it instead of invalidating the whole goal list. */
-  contain: layout paint;
-  transition: border-color var(--dur-base) ease, box-shadow var(--dur-base) ease,
-    transform var(--dur-base) var(--ease-out);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-base) var(--ease-out), border-color var(--dur-base), box-shadow var(--dur-base);
 }
-
-/* Same rule as the thoughts stream: hover is a desk affordance, and a tap
-   that opens the editor should not first tint the card. */
-@media (hover: hover) and (pointer: fine) {
-  .goal-card:hover {
-    border-color: var(--line-strong);
-    box-shadow: var(--shadow-md), var(--inset-edge);
-  }
-}
-
-/* Two marks share the title's first line on the right edge: add a step, then
-   the goal's own menu. Their centres land on the same vertical line. */
-.goal-actions {
-  position: absolute;
-  top: var(--goal-pad-top);
-  right: 8px;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 1px;
-}
-
-.goal-actions .icon-btn {
-  width: 34px;
-  height: var(--goal-title-line);
-  border-radius: var(--radius-tight);
-  opacity: 0.8;
-  transition: opacity var(--dur-fast) ease, color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease;
-}
-
-.goal-actions .icon-btn:hover,
-.goal-actions .icon-btn:focus-visible {
-  opacity: 1;
-}
-
-.goal-summary {
-  position: relative;
-  padding: var(--goal-pad-top) 16px 10px var(--goal-pad-x);
-}
-
+.goal-summary { position: relative; }
+.goal-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; margin-right: 40px; }
 .goal-title {
   font-size: var(--fs-title);
-  font-weight: 650;
-  line-height: var(--goal-title-line);
-  letter-spacing: var(--tracking-snug);
+  font-weight: 690;
+  line-height: var(--lh-title);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
-
-/* Only the first line gives way to the add and more buttons — wrapped lines
-   use the full width instead of carrying a permanent gutter. */
-.goal-title::before {
-  content: '';
-  float: right;
-  width: 80px;
-  height: var(--goal-title-line);
-}
-
 .goal-domain {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin-top: 3px;
-  color: var(--ink-faint);
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 7px;
   font-size: var(--fs-micro);
+  font-weight: 550;
+  line-height: var(--lh-ui);
+  color: var(--domain-color);
+  background: color-mix(in srgb, var(--domain-color) 9%, transparent);
 }
-
-.goal-why {
-  margin-top: 8px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
-  letter-spacing: var(--tracking-wide);
-}
-
-/* —— 进度条：细线升级成一条有呼吸的轨道 —— */
+.domain-dot, .priority-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--domain-color); }
+.goal-why { margin-top: 8px; color: var(--ink-faint); font-size: var(--fs-body-s); overflow-wrap: anywhere; white-space: pre-wrap; }
+.goal-edit-button { position: absolute; top: -8px; right: -11px; }
 .goal-meter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 11px;
-  min-height: 20px;
-  margin-top: 12px;
+  gap: 8px 14px;
+  margin-top: 16px;
+  font-size: var(--fs-label);
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
 }
-
 .goal-bar {
-  position: relative;
-  flex: 1 1 auto;
+  flex: 1;
   min-width: 48px;
   height: 6px;
+  background: var(--paper-deep);
   border-radius: var(--radius-pill);
-  background: var(--line-soft);
   overflow: hidden;
 }
-
 .goal-bar > span {
   display: block;
-  width: 100%;
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
-  transform-origin: left center;
-  transition: transform 420ms var(--ease-settle);
+  transform-origin: left;
+  transition: transform var(--dur-slow) var(--ease-settle);
 }
+.is-complete .goal-bar > span { background: var(--moss); }
+.is-complete .goal-progress-count { color: var(--moss); font-weight: 600; }
+.goal-due, .task-due, .task-priority { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.due-overdue, .priority-high { color: var(--danger); }
+.due-today { color: var(--accent-text); }
+.due-tomorrow { color: var(--brass); }
+.priority-low { color: var(--moss); }
 
-.goal-due {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  letter-spacing: var(--tracking-wide);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.goal-due.due-overdue,
-.goal-due.due-today {
-  color: var(--danger);
-  font-weight: 600;
-}
-
-/* Steps are always in plain sight: no expand step, no enter animation — the
-   list is part of the card from the first paint. */
-.goal-tasks {
-  padding: 0 var(--goal-pad-x) 14px;
-}
-
-.task-list {
-  display: flex;
-  flex-direction: column;
-}
-
+.goal-tasks { margin-top: 16px; }
+.task-list { padding-top: 4px; border-top: 1px solid var(--line-soft); }
 .task-row {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-height: 44px;
-  padding: 3px 0;
-  border-radius: var(--radius-tight);
-  transition: background-color var(--dur-fast) ease;
+  gap: 2px;
+  align-items: center;
+  margin-inline: -10px;
+  border-radius: 10px;
+  transition: background-color var(--dur-fast);
 }
-
 .task-check {
-  position: relative;
   display: grid;
   place-items: center;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  margin: -2px 0 0 -10px;
-  border: 0;
-  background: transparent;
-  color: transparent;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 46px;
+  border-radius: 10px;
+  outline-offset: -2px;
 }
-
 .task-check::before {
   content: '';
   position: absolute;
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
   border: 1.5px solid var(--line-control);
   border-radius: 7px;
-  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease,
-    transform var(--dur-base) var(--ease-spring);
+  transition: transform var(--dur-base) var(--ease-spring), background-color var(--dur-fast), border-color var(--dur-fast);
 }
-
-.task-check::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-tight);
-}
-
 .task-check svg {
   position: relative;
-  z-index: 1;
-  opacity: 0;
-  transform: scale(0.5) rotate(-18deg);
-  transition: opacity var(--dur-fast) ease, transform var(--dur-base) var(--ease-spring);
+  color: var(--accent-ink);
+  stroke-width: 2.8px;
+  transform: scale(0);
+  transition: transform var(--dur-base) var(--ease-spring);
 }
-
-.task-check:hover::before {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  transform: scale(1.08);
-}
-
-.task-check:active::before {
-  transform: scale(0.92);
-}
-
-.task-row.is-done .task-check {
-  color: var(--paper-raised);
-}
-
-.task-row.is-done .task-check::before {
-  border-color: var(--moss);
-  background: var(--moss);
-}
-
-.task-row.is-done .task-check svg {
-  opacity: 1;
-  transform: scale(1) rotate(0);
-}
-
-.task-main {
+.task-check[aria-checked='true']::before { background: var(--accent); border-color: var(--accent); }
+.task-check[aria-checked='true'] svg { transform: scale(1); }
+.task-check:active::before { transform: scale(.88); }
+.task-main { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; }
+.task-title {
   flex: 1;
   min-width: 0;
-  padding-top: 6px;
-}
-
-.task-title {
-  display: block;
-  width: 100%;
-  padding: 1px 0;
-  color: var(--ink);
-  font-size: var(--fs-label);
+  min-height: 44px;
+  padding-block: 8px;
+  font-size: var(--fs-ui);
+  color: var(--ink-soft);
   line-height: var(--lh-snug);
   text-align: left;
   overflow-wrap: anywhere;
-  transition: color var(--dur-fast) ease;
+  border-radius: 6px;
+  outline-offset: -1px;
 }
-
-.task-title:hover {
-  color: var(--accent-text);
-}
-
-.task-row.is-done .task-title {
-  color: var(--ink-ghost);
-  text-decoration: line-through;
-  text-decoration-color: var(--line-strong);
-  text-decoration-thickness: 1px;
-}
-
-.task-meta {
+.is-done .task-title { color: var(--ink-ghost); text-decoration: line-through; text-decoration-color: var(--line-control); }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--ink-faint); font-size: var(--fs-label); }
+.task-edit.icon-btn { margin-left: 6px; width: 40px; height: 40px; color: var(--ink-ghost); }
+.goal-add-button {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.task-due {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  letter-spacing: var(--tracking-wide);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.task-due.due-overdue,
-.task-due.due-today {
-  color: var(--danger);
-  font-weight: 600;
-}
-
-.task-due.due-tomorrow {
-  color: var(--brass);
-}
-
-.task-priority {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: var(--fs-micro);
-  white-space: nowrap;
-  color: var(--ink-faint);
-}
-
-.task-priority.priority-high,
-.priority-option.priority-high {
+  justify-content: flex-start;
+  gap: 13px;
+  min-height: 44px;
+  padding-inline: 10px 16px;
+  margin-left: -9px;
   color: var(--accent-text);
+  font-weight: 560;
+  font-size: var(--fs-body-s);
+  border-radius: 10px;
 }
-
-.task-priority.priority-low,
-.priority-option.priority-low {
-  color: var(--moss);
-}
-
-.task-edit {
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  margin-top: 1px;
-  opacity: 0.3;
-  transition: opacity var(--dur-fast) ease;
-}
-
-.task-row:hover .task-edit,
-.task-edit:focus-visible {
-  opacity: 0.85;
-}
-
-.goals-view {
-  padding-bottom: var(--task-keyboard-inset, 0px);
-}
-
 .task-add {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 4px;
+  gap: 8px;
+  min-height: 48px;
+  padding-inline: 10px 5px;
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card-deep);
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), box-shadow var(--dur-fast);
 }
-
-/* Only a form the reader just called for slides in; the one a goal starts
-   with is simply already there. */
-.task-add.is-open {
-  animation: taskAddIn var(--dur-fast) var(--ease-out) both;
-}
-
-@keyframes taskAddIn {
-  from {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.task-add-mark {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  border: 1.5px dashed var(--line-control);
-  border-radius: 50%;
-  color: var(--ink-faint);
-  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease,
-    transform var(--dur-base) var(--ease-spring);
-}
-
-.task-add:focus-within .task-add-mark {
-  border-style: solid;
-  border-color: var(--accent);
-  color: var(--accent-text);
-  transform: rotate(90deg);
-}
-
+.task-add:focus-within { background: var(--card-solid); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.task-add-mark { flex: none; color: var(--ink-ghost); }
+.task-add:focus-within .task-add-mark { color: var(--accent-text); }
 .task-add input {
   flex: 1;
   min-width: 0;
-  min-height: 40px;
-  border: 0;
+  height: 44px;
   background: transparent;
-  font-size: var(--fs-body);
-  color: var(--ink);
-}
-
-.task-add input::placeholder {
-  color: var(--ink-ghost);
-}
-
-.task-add input:focus {
+  padding: 0;
+  border: 0;
   outline: 0;
 }
-
+.task-add input::placeholder { color: var(--ink-ghost); font-size: var(--fs-body-s); }
 .task-schedule {
-  min-height: 44px;
-  max-width: 5.5em;
-  border: 0;
-  border-radius: var(--radius-tight);
-  background: var(--paper-wash);
+  min-height: 34px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper-raised);
   color: var(--ink-soft);
   font-size: var(--fs-label);
-  padding-inline: 8px;
 }
-
-.task-add:focus-within {
-  outline: 1px solid var(--accent-line);
-  outline-offset: 4px;
-  border-radius: var(--radius-control);
-}
-
 .task-add-submit {
   display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: var(--ink-faint);
-  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease,
-    transform var(--dur-fast) var(--ease-out);
-}
-
-.task-add-submit:hover:not(:disabled) {
-  color: var(--accent-ink);
-  background: var(--accent);
-}
-
-.task-add-submit:active:not(:disabled) {
-  transform: scale(0.9);
-}
-
-.task-add-submit:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.goal-card.is-complete {
-  background: color-mix(in srgb, var(--card-solid) 70%, var(--paper-deep));
-}
-
-.goal-card.is-complete .goal-bar > span {
-  background: var(--moss);
-}
-
-.goal-card.is-complete .goal-title,
-.goal-card.is-complete .goal-why {
-  color: var(--ink-faint);
-}
-
-/* —— 已达成 —— */
-.achieved-section {
-  margin-top: 30px;
-  padding-top: 4px;
-  border-top: 1px solid var(--line);
-}
-
-.achieved-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  width: 100%;
-  padding: 16px 2px 12px;
-  text-align: left;
-}
-
-.achieved-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: var(--fs-body);
-  font-weight: 650;
-  letter-spacing: 0;
-  color: var(--ink-soft);
-}
-
-.achieved-seal {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
+  place-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
   border-radius: 9px;
-  background: var(--moss-soft);
-  color: var(--moss);
-  font-size: var(--fs-label);
-  box-shadow: var(--inset-edge);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
+.task-add-submit:disabled { background: transparent; color: var(--ink-ghost); cursor: default; }
+.task-add-submit:enabled:hover { background: var(--accent-hover); }
 
-.achieved-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-}
-
-.goal-list-completed {
-  margin-top: 3px;
-}
-
-/* —— 表单 —— */
-.goal-editor-sheet {
-  max-width: 620px;
-}
-
-.priority-picker {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.priority-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 42px;
-  border: 1px solid var(--line-strong);
+.achieved-section { margin-top: 22px; }
+.achieved-toggle, .achieved-title, .achieved-hint { display: flex; align-items: center; gap: 8px; }
+.achieved-toggle {
+  width: 100%;
+  min-height: 48px;
   border-radius: var(--radius-control);
-  background: var(--card-solid);
-  color: var(--ink-soft);
-  font-size: var(--fs-label);
+  padding-inline: 6px;
+  justify-content: space-between;
   font-weight: 600;
-  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease,
-    transform var(--dur-fast) var(--ease-out);
+  color: var(--ink-soft);
 }
+.achieved-seal { display: grid; place-items: center; width: 24px; height: 24px; background: var(--moss-soft); color: var(--moss); border-radius: 50%; }
+.achieved-hint { color: var(--ink-faint); font-size: var(--fs-body-s); }
+.goal-list-completed { margin-top: 12px; }
 
-.priority-option:hover {
-  border-color: var(--line-control);
+@media (hover: hover) {
+  .task-row:hover, .achieved-toggle:hover { background: var(--line-soft); }
+  .task-edit.icon-btn { opacity: 0; }
+  .task-row:is(:hover, :focus-within) .task-edit { opacity: 1; }
+  .task-edit:hover, .task-title:hover { color: var(--accent-text); }
+  .task-check:hover::before { border-color: var(--accent); }
+  .goal-add-button:hover { background: var(--accent-soft); }
 }
-
-.priority-option:active {
-  transform: scale(0.98);
+@media (max-width: 620px) {
+  .goal-card { padding: 18px 17px 10px; }
+  .goal-heading { gap: 6px 9px; }
+  .goal-title { font-size: var(--fs-title-s); }
+  .goal-domain { padding: 3px 7px; }
+  .goal-why { font-size: var(--fs-label); }
+  .goal-meter { font-size: var(--fs-micro); gap: 9px; }
+  .goal-tasks { margin-top: 12px; }
+  .task-main { flex-direction: column; gap: 2px; align-items: stretch; padding-block: 9px; }
+  .task-title { flex: auto; min-height: 26px; padding: 0; }
+  .task-meta { font-size: var(--fs-micro); }
+  .task-edit.icon-btn { height: 44px; color: var(--ink-ghost); margin: 0; }
+  .task-check { align-self: flex-start; }
+  .task-add { min-height: 46px; gap: 5px; }
+  .task-add:has(select) .task-add-mark { display: none; }
 }
-
-.priority-option.is-selected {
-  border-color: var(--line-control);
-  background: var(--paper-wash);
-}
-
-.priority-option.priority-high.is-selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.priority-option.priority-low.is-selected {
-  border-color: color-mix(in srgb, var(--moss) 46%, transparent);
-  background: var(--moss-soft);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--moss) 46%, transparent);
-}
-
-.priority-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.task-editor-sheet {
-  max-width: 500px;
-}
-
-@media (min-width: 620px) {
-  .goal-card {
-    --goal-pad-top: 20px;
-    --goal-pad-x: 26px;
-    --goal-title-line: 32px;
-  }
-
-  .task-meta {
-    margin-top: 3px;
-  }
-}
-
-@media (hover: none) {
-  .task-edit {
-    opacity: 0.6;
-  }
-
-  .goal-actions .icon-btn {
-    opacity: 0.65;
-  }
-}
-
-/* 触控：步行的编辑钮拿到 44。目标卡右上那两个按钮夹在一起，各自撑到 44
-   会互相压住，所以只提亮不改尺寸。 */
-@media (pointer: coarse) {
-  .task-edit {
-    width: 44px;
-    height: 44px;
-    opacity: 0.75;
-  }
-
-  .goal-actions .icon-btn {
-    opacity: 0.8;
-  }
-
-  .priority-option,
-  .task-add-submit {
-    min-height: 44px;
-  }
-}
-
-.goal-progress-count {
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+@media (forced-colors: active) {
+  .task-check[aria-checked='true']::before, .goal-bar > span { background: Highlight; forced-color-adjust: none; }
+  .task-check svg { forced-color-adjust: none; color: HighlightText; }
+  .task-row .task-edit { opacity: 1; }
 }

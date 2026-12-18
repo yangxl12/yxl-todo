@@ -1,0 +1,149 @@
+/* —— 表单 —— */
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--lh-ui);
+}
+
+.field-optional {
+  margin-left: 3px;
+  color: var(--ink-ghost);
+  font-weight: 400;
+  letter-spacing: var(--tracking-wide);
+}
+
+.field-hint {
+  color: var(--ink-faint);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
+}
+
+.field-hint-warn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--danger);
+}
+
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--danger);
+  font-size: var(--fs-micro);
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.form-field:last-of-type {
+  margin-bottom: 0;
+}
+
+.text-field,
+.textarea-field,
+.date-field,
+.secret-field input {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--card-solid);
+  color: var(--ink);
+  /* 低于 16px 时 iOS Safari 聚焦会自动放大整页，且缩不回去。 */
+  font-size: var(--fs-body);
+  line-height: var(--lh-snug);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) ease,
+    background-color var(--dur-fast) ease;
+}
+
+.text-field,
+.date-field,
+.secret-field input {
+  min-height: 46px;
+  padding: 12px 13px;
+}
+
+.textarea-field {
+  min-height: 92px;
+  padding: 12px 13px;
+  resize: vertical;
+}
+
+.text-field::placeholder,
+.textarea-field::placeholder,
+.secret-field input::placeholder {
+  color: var(--ink-ghost);
+}
+
+.text-field:focus,
+.textarea-field:focus,
+.date-field:focus,
+.secret-field input:focus {
+  outline: 0;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.text-field.has-error {
+  border-color: var(--danger);
+}
+
+.secret-field {
+  position: relative;
+}
+
+.secret-field input {
+  padding-right: 46px;
+  letter-spacing: 0.04em;
+}
+
+.secret-field .icon-btn {
+  position: absolute;
+  right: 4px;
+  inset-block: 0;
+  margin-block: auto;
+  width: 36px;
+  height: 36px;
+}
+
+.date-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.date-field {
+  flex: 1;
+  min-width: 154px;
+}
+
+.date-field::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.footer-button-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sheet-foot-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}

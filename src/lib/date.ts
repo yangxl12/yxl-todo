@@ -20,8 +20,8 @@ export function addDays(date: Date, days: number): Date {
   return copy
 }
 
-export function formatFullDate(date = new Date()): string {
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 · ${WEEKDAYS[date.getDay()]}`
+export function formatMonthDayWithWeekday(date = new Date()): string {
+  return `${date.getMonth() + 1}月${date.getDate()}日 · ${WEEKDAYS[date.getDay()]}`
 }
 
 export function formatTime(ts: number): string {

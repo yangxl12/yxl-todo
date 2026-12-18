@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { DeepSeekError, polishText, type PolishOptions, type TokenUsage } from '../../lib/deepseek'
 
 type RunState = 'idle' | 'running' | 'done' | 'truncated' | 'stopped' | 'error'
-interface RunOutput {
+export interface RunOutput {
   state: RunState
   content: string
   reasoning: string

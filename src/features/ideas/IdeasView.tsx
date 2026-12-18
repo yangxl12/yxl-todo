@@ -1,9 +1,10 @@
 import { CollectionHeader } from '../../components/CollectionHeader'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '../../components/Button'
+import { Button, IconButton } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { PageFilter } from '../../components/PageFilter'
 import { useToast } from '../../components/Toast'
+import { scrollToTop } from '../../lib/utils'
 import { writeClipboard } from '../../lib/clipboard'
 import { IDEA_SORTS } from '../../lib/domains'
 import { useApp } from '../../lib/store'
@@ -23,10 +24,18 @@ interface IdeasViewProps {
 
 export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorIntent }: IdeasViewProps) {
   const { data, dispatch } = useApp()
+  const layout = data.prefs.ideaLayout ?? 'grid'
+  const setLayout = (next: 'grid' | 'list') => {
+    if (layout !== next) dispatch({ type: 'prefs/update', patch: { ideaLayout: next } })
+  }
   const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
   const [lastAddedId] = useState<string | null>(() => streamMemory.justAddedId)
 
+  const toggleTag = useCallback((tag: string) => {
+    setActiveTag(current => current === tag ? null : tag)
+    scrollToTop()
+  }, [])
   const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
 
   const sortedIdeas = useMemo(() => {
@@ -64,8 +73,7 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
   }, [activeTag, allTags])
 
   useEffect(() => {
-    // Consume this once per visit. Removing is-new on a timer would
-    // start the regular card entrance again after the highlight settles.
+    // Only highlight a freshly written note on the first visit back.
     if (streamMemory.justAddedId === lastAddedId) streamMemory.justAddedId = null
   }, [lastAddedId])
 
@@ -93,6 +101,12 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
   return (
     <div className="ideas-view">
       <CollectionHeader title="念头" count={sortedIdeas.length}>
+        {data.ideas.length > 1 && (
+          <div className="idea-layout" role="group" aria-label="念头布局">
+            <IconButton icon="grid" label="双列卡片" aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')} />
+            <IconButton icon="list" label="单列列表" aria-pressed={layout === 'list'} onClick={() => setLayout('list')} />
+          </div>
+        )}
         <PageFilter
           title="念头筛选"
           filter={{
@@ -101,11 +115,11 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
             value: activeTag,
             onChange: setActiveTag,
           }}
-          sort={data.ideas.length ? {
+          sort={{
             options: IDEA_SORTS,
             value: data.prefs.ideaSort,
             onChange: (value) => dispatch({ type: 'prefs/update', patch: { ideaSort: value } }),
-          } : undefined}
+          }}
         />
       </CollectionHeader>
       <section className="ideas-stream" aria-label="念头列表">
@@ -133,12 +147,14 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
           </EmptyState>
         ) : (
           <>
-            <div className="idea-grid">
+            <div className="idea-grid" data-layout={layout}>
               {shown.map((idea) => (
                 <IdeaCard
                   key={idea.id}
                   idea={idea}
                   isNew={idea.id === lastAddedId}
+                  onTag={toggleTag}
+                  activeTag={activeTag}
                   onOpen={onOpenIdea}
                   onOpenIntent={onEditorIntent}
                   onDelete={deleteCard}

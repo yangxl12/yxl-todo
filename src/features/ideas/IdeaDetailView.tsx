@@ -20,6 +20,7 @@ import type { Idea } from '../../lib/types'
 import { useTrashAction } from '../../lib/useTrashAction'
 import { cx, newId } from '../../lib/utils'
 import { AiPolishSheet } from './AiPolishSheet'
+import { IdeaToolbar } from './IdeaToolbar'
 import { IdeaMarkdownEditor, type IdeaEditorHandle } from './IdeaMarkdownEditor'
 import type { IdeaEditorHistory } from './sourceHistory'
 import { rememberNewIdea } from './stream'
@@ -292,6 +293,7 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
       <div className="idea-page">
         <EmptyState
           icon="notes"
+          compact
           title="这一念不在了"
           body="它可能已经被删除，或者这个链接指向的念头已经不在本机。"
         >
@@ -304,6 +306,9 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
   }
 
   const count = text.trim().length
+  const status = count && idea && idea.text === text && ['pending', 'idle'].includes(saveStatus)
+    ? saveStatus === 'pending' ? '正在保存' : '已保存到本机'
+    : null
 
   return (
     <div className="idea-page" ref={pageRef}>
@@ -315,18 +320,24 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
             <time className="idea-detail-record" dateTime={new Date(idea.updatedAt).toISOString()}>
               {formatRecordTime(idea.updatedAt)}
             </time>
-          ) : null}
+          ) : <span className="idea-new-label"><Icon name="edit" size={16} />新念头</span>}
           {idea?.pinned ? (
             <span className="idea-detail-pin" role="img" aria-label="已置顶">
               <Icon name="pin" size={12} filled />
               <span aria-hidden="true">已置顶</span>
             </span>
           ) : null}
+          {status && (
+            <span className="idea-save-status" role="img" aria-label={status} title={status}>
+              <Icon name={saveStatus === 'pending' ? 'clock' : 'checkCircle'} size={15} /><span>{status}</span>
+            </span>
+          )}
           <div className="idea-mode-controls">
             <span className="idea-detail-count">{count} 字</span>
             <button
               type="button"
               className="idea-source-toggle"
+              title={source ? '返回即时编辑' : '编辑 Markdown 源码'}
               aria-pressed={source}
               onClick={() => setSource((current) => !current)}
             >
@@ -345,7 +356,7 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
           onHistoryChange={updateHistory}
           onCaretChange={scheduleCatchUp}
           onFinish={finish}
-          placeholder={composing ? '此刻在想什么？先写下来，不求完整。' : '把这一念写完整…'}
+          placeholder={composing ? '此刻在想什么？' : '继续写下去…'}
         />
 
         {restored && text.trim() ? (
@@ -371,13 +382,12 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
         {!text.trim() ? (
           <p className={cx('field-hint', !composing && 'field-hint-warn')}>
             {!composing && <Icon name="alert" size={13} />}
-            {composing ? '写下第一句，它就会自动收下。' : '至少写一句才会保存；或用下方删除这则念头。'}
+            {composing ? '支持 Markdown，输入后自动保存到本机。' : '正文为空，原文仍保留。可在「更多念头操作」中删除。'}
           </p>
         ) : null}
 
-        {/* Saving is silent: only a save that did not land earns a line here. */}
         {saveStatus === 'failed' || saveStatus === 'conflict' ? (
-          <div className="idea-page-foot">
+          <div className="idea-page-foot" role="alert">
             <span className="idea-page-save is-warn">
               <Icon name="alert" size={13} />
               {saveStatus === 'failed' ? '还没写进本地库' : '另一页已保存新版'}
@@ -394,114 +404,35 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
         ) : null}
       </article>
 
-      <div className="idea-page-bar" ref={barRef}>
-        <div className="idea-page-tools">
-          <button
-            type="button"
-            className="detail-tool detail-tool-icon"
-            aria-label="撤销"
-            title="撤销"
-            disabled={!history.canUndo}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => editorRef.current?.runHistory('undo')}
-          >
-            <Icon name="undo" size={16} />
-          </button>
-          <button
-            type="button"
-            className="detail-tool detail-tool-icon"
-            aria-label="重做"
-            title="重做"
-            disabled={!history.canRedo}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => editorRef.current?.runHistory('redo')}
-          >
-            <Icon name="redo" size={16} />
-          </button>
-          <button
-            type="button"
-            className="detail-tool detail-tool-icon"
-            aria-label="复制念头"
-            title="复制念头"
-            disabled={!count}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={copyText}
-          >
-            <Icon name="copy" size={16} />
-          </button>
-          {idea ? (
-            <button
-              type="button"
-              className={cx('detail-tool', idea.pinned && 'is-active')}
-              onClick={() => dispatch({ type: 'idea/togglePin', id: localId })}
-              aria-pressed={idea.pinned}
-              aria-label={idea.pinned ? '取消置顶' : '置顶这一念'}
-              title={idea.pinned ? '取消置顶' : '置顶'}
-            >
-              <Icon name="pin" size={16} filled={idea.pinned} />
-              <span>{idea.pinned ? '已置顶' : '置顶'}</span>
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="detail-tool detail-tool-danger"
-            onClick={remove}
-            aria-label={idea ? '删除这一念' : '放弃这一念'}
-            title={idea ? '删除这一念' : '放弃这一念'}
-          >
-            <Icon name="trash" size={16} />
-            <span>{idea ? '删除' : '放弃'}</span>
-          </button>
-          <button
-            type="button"
-            className={cx('detail-tool detail-tool-tag', tags.length > 0 && 'is-active')}
-            onClick={() => setTagOpen(true)}
-            aria-label={tags.length ? `分类标签，已加 ${tags.length} 个` : '添加分类标签'}
-            title="分类标签"
-          >
-            <Icon name="tag" size={16} />
-            {tags.length > 0 ? (
-              <i className="detail-tool-badge" aria-hidden="true">
-                {tags.length}
-              </i>
-            ) : null}
-          </button>
-          {count ? (
-            <button
-              type="button"
-              className="detail-tool detail-tool-ai"
-              onClick={() => setAiOpen(true)}
-              aria-label="AI 润色"
-              title="AI 润色"
-            >
-              <Icon name="spark" size={16} />
-            </button>
-          ) : null}
-        </div>
-        <Button
-          variant="primary"
-          className="detail-done"
-          icon="check"
-          onClick={finish}
-        >
-          完成
-        </Button>
-      </div>
+      <IdeaToolbar
+        ref={barRef}
+        history={history}
+        hasText={count > 0}
+        pinned={idea?.pinned}
+        tags={tags}
+        onHistory={(action) => editorRef.current?.runHistory(action)}
+        onCopy={copyText}
+        onPin={() => dispatch({ type: 'idea/togglePin', id: localId })}
+        onRemove={remove}
+        onTag={() => setTagOpen(true)}
+        onPolish={() => setAiOpen(true)}
+        onFinish={finish}
+      />
 
       <Sheet
         open={tagOpen}
         onClose={() => setTagOpen(false)}
         title="分类标签"
-        subtitle="加了标签，以后才好翻回来。"
+        panelClassName="sheet-small"
         titleId="idea-tag-title"
         initialFocusRef={tagInputRef}
         footer={
           <>
-            <span className="ai-footer-hint">
-              {tags.length ? `已加 ${tags.length} 个标签` : '还没有标签'}
+            <span className="sheet-counter">
+              {tags.length} / 12 个标签
             </span>
             <Button variant="primary" icon="check" onClick={() => setTagOpen(false)}>
-              好了
+              完成
             </Button>
           </>
         }
@@ -522,7 +453,6 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
           editorRef.current?.focus()
         }}
         sourceText={text}
-        contextLabel={composing ? '润色正在写的这则念头' : '润色这则已经收下的念头'}
         onApply={(next) => {
           const previous = text
           writeText(next)

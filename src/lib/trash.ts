@@ -62,7 +62,7 @@ export function formatBytes(bytes: number): string {
 export const TRASH_KIND_LABEL: Record<TrashKind, string> = {
   idea: '念头',
   goal: '目标',
-  task: '一步',
+  task: '任务',
 }
 
 export function trashTitle(entry: TrashEntry): string {
@@ -77,7 +77,7 @@ export function trashNote(entry: TrashEntry): string {
   }
   if (entry.kind === 'goal' && entry.goal) {
     const total = entry.goal.tasks.length
-    return total ? `连同 ${total} 个步骤一起` : '还没有步骤'
+    return total ? `连同 ${total} 个任务一起` : '还没有任务'
   }
   return ''
 }

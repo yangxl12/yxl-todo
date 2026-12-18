@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
-import flight from '../assets/flight.webp'
-import summit from '../assets/summit.webp'
-import { Lens } from './Lens'
+import flight from '../assets/flight.svg'
+import summit from '../assets/summit.svg'
+import { Lakeside } from './Lakeside'
 import { Icon, type IconName } from './Icon'
 
 interface EmptyStateProps {
@@ -19,7 +19,7 @@ export function EmptyState({ icon, title, body, children, compact }: EmptyStateP
     <div className={compact ? 'empty-state empty-state-compact' : 'empty-state'}>
       {artwork ? (
         <>
-          <Lens />
+          <Lakeside />
           <img className="empty-art" src={artwork} alt="" draggable={false} />
         </>
       ) : (

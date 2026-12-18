@@ -1,885 +1,169 @@
-/* ==========================================================================
-   火种：轮播卡、卡片墙
-   ========================================================================== */
-
+/* The rail clips the two neighboring slides while preserving their measurements. */
 .fire-decks {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--card-gap);
-  margin-bottom: 24px;
+  margin-bottom: 36px;
 }
-
-@media (min-width: 880px) {
-  .fire-decks:has(.deck + .deck) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  .fire-decks:has(.deck + .deck) .hero-card {
-    min-height: 320px;
-  }
+.deck {
+  min-width: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
 }
-
 .deck-viewport {
-  /* Three cards share one rail; the rail is clipped at the deck's edge so a
-     turn cannot widen the document. The height is handed in by the deck and
-     travels with the turn, so nothing below jumps while a card changes. */
   position: relative;
   overflow: clip;
-  border-radius: var(--radius-card);
+  border-radius: inherit;
   touch-action: pan-y;
+  cursor: grab;
 }
-
-.deck.is-dragging .deck-viewport {
-  cursor: grabbing;
-  user-select: none;
-}
-
-.deck-track {
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-}
-
-.deck-slide {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-}
-
-.deck-foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.deck-count {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  margin-left: auto;
-  color: var(--ink-ghost);
-  font-size: var(--fs-micro);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.deck-count b {
-  color: var(--ink-soft);
-  font-size: var(--fs-label);
-  font-weight: 650;
-}
-
-/* Icon-only affordances: the icon is the whole button, the name lives in
-   aria-label and the tooltip. */
-.save-button {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: var(--ink-faint);
-  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease,
-    border-color var(--dur-fast) ease, transform var(--dur-base) var(--ease-spring);
-}
-
-.save-button:hover {
-  color: var(--ink);
-  background: var(--line-soft);
-}
-
-.save-button:active {
-  transform: scale(0.88);
-}
-
-.save-button.is-saved {
-  color: var(--ember-text);
-}
-
-.save-button.is-saved svg {
-  animation: bookmarkPop 380ms var(--ease-spring);
-}
-
-@keyframes bookmarkPop {
-  0% {
-    transform: scale(0.6);
-  }
-  60% {
-    transform: scale(1.22);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.copy-button {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--ink-faint);
-  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
-}
-
-.copy-button:hover {
-  color: var(--ink);
-  background: var(--line-soft);
-}
-
-/* Copy answers in place: the glyph turns into a check and takes the moss tint,
-   so the confirmation sits exactly where the press happened. */
-.copy-button svg {
-  transition: transform var(--dur-base) var(--ease-out);
-}
-
-.copy-button.is-copied {
-  color: var(--moss);
-  background: var(--moss-soft);
-}
-
-.copy-button.is-copied svg {
-  transform: scale(1.1);
-}
-
-.hero-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: -6px;
-}
-
-.hero-actions button {
-  width: var(--deck-control-size);
-  height: var(--deck-control-size);
-}
-
-.hero-actions .save-button.is-saved {
-  background: var(--ember-soft);
-}
-
-/* —— 首屏卡 —— */
-.hero-card {
-  --deck-control-size: 40px;
-  position: relative;
+.deck.is-dragging .deck-viewport { cursor: grabbing; user-select: none; }
+.deck-track { position: absolute; inset: 0; will-change: transform; }
+.deck-slide { position: absolute; top: 0; left: 0; width: 100%; }
+.method-hero, .method-card { --tone: var(--moss); --tint: var(--method-bg); }
+.quote-hero, .quote-card { --tone: var(--ember-text); --tint: var(--quote-bg); }
+.hero-card, .fire-card {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 18px clamp(16px, 3.8vw, 24px) 10px;
-  border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  background: var(--card-solid);
+  overflow-wrap: anywhere;
   color: var(--ink);
-  box-shadow: var(--shadow-sm), var(--inset-edge);
-  overflow: hidden;
 }
-
-.quote-hero {
-  --hero-accent: var(--ember-text);
+.hero-card {
+  padding: 22px 26px 13px;
+  border: 1px solid color-mix(in srgb, var(--tone) 15%, transparent);
+  background: var(--tint);
 }
-
-.method-hero {
-  --hero-accent: var(--moss);
-}
-
-.hero-meta {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.hero-kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--hero-accent);
-  font-size: var(--fs-label);
-  font-weight: 650;
-  letter-spacing: var(--tracking-wide);
-}
-
+.hero-meta, .hero-kind, .deck-foot, .hero-actions, .fire-card-top, .deck-controls,
+.fire-section-head, .saved-filter, .quote-byline, .fire-quote-footer { display: flex; align-items: center; }
+.hero-meta { gap: 12px; color: var(--tone); flex-wrap: wrap; }
+.hero-kind { gap: 9px; font-size: var(--fs-ui); font-weight: 675; }
 .hero-kind-icon {
   display: grid;
-  place-items: center;
+  place-content: center;
   width: 32px;
   height: 32px;
-  border: 1px solid color-mix(in srgb, var(--hero-accent) 22%, transparent);
+  background: var(--tone);
+  color: var(--tint);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--hero-accent) 9%, var(--card-solid));
-  box-shadow: var(--inset-edge);
 }
-
-.hero-theme {
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--paper-wash);
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  letter-spacing: var(--tracking-wide);
-}
-
-.hero-content {
-  position: relative;
-  padding-block: 18px 12px;
-  overflow-wrap: anywhere;
-}
-
-.theme-tag {
-  display: inline-flex;
-  align-items: center;
-  min-height: 26px;
-  padding: 2px 10px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--paper-wash);
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  letter-spacing: var(--tracking-wide);
-  white-space: nowrap;
-}
-
-.quote-body {
-  max-width: 19em;
-  font-family: var(--font-serif);
-  font-size: clamp(25px, 5.4vw, 34px);
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-  text-wrap: pretty;
-}
-
-.quote-byline {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-top: 14px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-}
-
-.quote-byline-author {
-  color: var(--ink-soft);
-  font-weight: 650;
-}
-
-.quote-byline cite {
-  font-style: normal;
-}
-
-.quote-byline a {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  color: var(--accent-text);
-  border-radius: 50%;
-  transition: background-color var(--dur-fast) ease;
-}
-
-.quote-byline a:hover {
-  background: var(--accent-soft);
-}
-
-.hero-content .quote-note {
-  margin-top: 12px;
-  border-left-color: color-mix(in srgb, var(--hero-accent) 36%, transparent);
-}
-
-.hero-content .quote-note-tag {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-weight: 650;
-  color: var(--hero-accent);
-}
-
-/* 一句白话：把文言翻成日常话。小字、左边一条细线、朱砂签，读得到，但不跟原句抢。 */
-.quote-note {
-  position: relative;
-  z-index: 1;
-  margin: 14px 0 0;
-  padding-left: 12px;
-  border-left: 2px solid var(--line-strong);
-  color: var(--ink-soft);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
-  text-wrap: pretty;
-}
-
-.quote-note-tag {
-  display: inline-block;
-  margin-right: 8px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--ember-soft);
-  color: var(--ember-text);
-  font-size: var(--fs-micro);
-  font-weight: 650;
-  line-height: 1.7;
-  letter-spacing: var(--tracking-wide);
-  vertical-align: 0.06em;
-  white-space: nowrap;
-}
-
-.translation-mark {
-  padding: 1px 8px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--paper-wash);
-  font-size: var(--fs-micro);
-  color: var(--ink-faint);
-  letter-spacing: var(--tracking-wide);
-}
-
-.method-hero-title {
-  margin-bottom: 8px;
-  font-size: var(--fs-title);
-  font-weight: 650;
-  line-height: var(--lh-title);
-  letter-spacing: var(--tracking-snug);
-  text-wrap: pretty;
-}
-
-.method-hero-summary {
-  color: var(--ink-soft);
-  font-size: var(--fs-body-s);
-  line-height: var(--lh-body);
-  text-wrap: pretty;
-}
-
-.method-hero-practice {
-  display: grid;
-  gap: 5px;
-  margin-top: 14px;
-  padding: 12px 14px;
+.hero-kind-icon svg { width: 19px; height: 19px; }
+.hero-theme { font-size: var(--fs-label); font-weight: 540; }
+.hero-theme::before { content: ''; border-left: 1px solid; opacity: .32; margin-right: 12px; }
+.hero-content { flex: 1; display: flex; flex-direction: column; padding: 20px 0; }
+.method-hero-title { font-size: var(--fs-title); line-height: var(--lh-ui); font-weight: 705; text-wrap: pretty; }
+.method-hero-summary, .fire-card-summary { margin-top: 8px; line-height: var(--lh-body); color: var(--ink-soft); font-size: var(--fs-ui); }
+.method-hero-practice, .practice-box {
+  padding: 13px 15px;
+  margin-top: 16px;
   border-radius: var(--radius-control);
-  background: var(--method-bg);
-}
-
-.method-hero-practice .practice-label {
-  color: var(--moss);
-  font-weight: 650;
-  letter-spacing: 0;
-}
-
-.method-hero-practice p {
+  background: color-mix(in srgb, var(--card-solid) 73%, transparent);
+  color: var(--ink-soft);
   font-size: var(--fs-body-s);
   line-height: var(--lh-body);
-  color: var(--ink-soft);
 }
-
-.practice-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--brass);
-  font-size: var(--fs-micro);
-  font-weight: 650;
-  letter-spacing: var(--tracking-caps);
-}
-
-.fire-section + .fire-section {
-  margin-top: 34px;
-}
-
-.fire-section-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 16px;
-}
-
-.fire-section-head h2 {
-  font-size: var(--fs-title);
-  font-weight: 650;
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--lh-title);
-}
-
-.fire-grid,
-.quote-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--card-gap);
-}
-
-.fire-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 20px 20px 17px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--card-solid);
-  box-shadow: var(--shadow-sm), var(--inset-edge);
-  transition: border-color var(--dur-base) ease, transform var(--dur-base) var(--ease-out),
-    box-shadow var(--dur-base) ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .fire-card:hover {
-    border-color: var(--line-strong);
-    box-shadow: var(--shadow-md), var(--inset-edge);
-  }
-}
-
-.fire-card-top {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 14px;
-}
-
-.fire-card-top .theme-tag {
-  margin-right: auto;
-}
-
-.fire-card .save-button {
-  width: 30px;
-  height: 30px;
-  margin: -4px -6px -4px 2px;
-}
-
-/* 标题和后面那句是一块：说的是同一件事，标题管做什么，正文管为什么。 */
-.fire-card-lead {
-  margin: 1px 0 0;
-}
-
-.fire-card-title {
-  margin: 0 0 6px;
-  font-size: var(--fs-title);
-  font-weight: 650;
-  line-height: var(--lh-title);
-  letter-spacing: var(--tracking-snug);
-  overflow-wrap: anywhere;
-}
-
-.fire-card-summary {
-  color: var(--ink-soft);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
-  text-wrap: pretty;
-}
-
-.card-steps {
-  margin-top: 14px;
-  color: var(--ink-soft);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
-}
-
-.card-steps ol {
-  margin: 4px 0 0;
-  padding-inline-start: 1.5em;
-  list-style: decimal;
-}
-
-.card-steps li + li {
-  margin-top: 4px;
-}
-
-.practice-box {
-  margin-top: 16px;
-  padding: 12px 14px;
-  border-left: 2px solid var(--brass);
-  border-radius: 0 var(--radius-inner) var(--radius-inner) 0;
-  background: var(--brass-soft);
-}
-
-.practice-box p {
-  margin-top: 6px;
-  color: var(--ink-soft);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
-}
-
-.science-evidence {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-soft);
-  overflow-wrap: anywhere;
-}
-
-.science-evidence p {
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-body);
-}
-
-.science-evidence .science-evidence-label {
+.practice-label, .science-evidence-label {
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-bottom: 6px;
-  color: var(--moss);
   font-size: var(--fs-label);
   font-weight: 650;
+  color: var(--tone);
+  margin-bottom: 3px;
 }
-
-.science-evidence .citation {
-  margin-top: 8px;
-  padding-left: 9px;
-  border-left: 1px solid var(--line-strong);
-  color: var(--ink-ghost);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-  letter-spacing: 0.01em;
-}
-
-.science-evidence .citation a {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: 5px;
-  color: var(--accent-text);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  white-space: nowrap;
-}
-
-.quote-card {
-  padding-top: 18px;
-  background: var(--card-solid);
-}
-
-.fire-quote {
-  font-family: var(--font-serif);
-  font-size: var(--fs-title-s);
-  line-height: var(--lh-body);
-  letter-spacing: 0.02em;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-}
-
-/* 纸上那张同款解释：线换成朱砂，字退回正文色，重量仍轻于引文。 */
-.quote-card .quote-note {
-  margin-top: 12px;
-  border-left-color: color-mix(in srgb, var(--ember-text) 40%, transparent);
-  color: var(--ink-soft);
-}
-
-.fire-quote-footer {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: auto;
-  padding-top: 18px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-}
-
-.quote-attribution {
-  color: var(--ink-soft);
-  font-size: var(--fs-micro);
-  font-weight: 650;
-  letter-spacing: var(--tracking-wide);
-}
-
-.quote-source {
-  color: var(--ink-ghost);
-}
-
-.fire-quote-footer > a {
-  display: inline-flex;
-  color: var(--ink-faint);
-  transition: color var(--dur-fast) ease;
-}
-
-.fire-quote-footer > a:hover {
-  color: var(--accent-text);
-}
-
-@media (min-width: 380px) {
-  .hero-card {
-    --deck-control-size: 44px;
-  }
-}
-
-@media (min-width: 720px) {
-  .fire-section-head h2 {
-    font-size: var(--fs-title-l);
-  }
-
-  .fire-grid,
-  .quote-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .fire-card {
-    padding: 22px 22px 18px;
-  }
-}
-
-@media (max-width: 440px) {
-  .fire-section-head {
-    align-items: flex-start;
-  }
-}
-
-/* —— 卡片自己的动作：删掉这一张、添一张新的 —— */
-.delete-button {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: var(--ink-ghost);
-  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease,
-    border-color var(--dur-fast) ease, transform var(--dur-base) var(--ease-spring);
-}
-
-.delete-button:hover {
-  color: var(--danger);
-  background: var(--danger-soft);
-}
-
-.delete-button:active {
-  transform: scale(0.9);
-}
-
-.hero-actions .delete-button {
-  color: var(--ink-faint);
-}
-
-.hero-actions .delete-button:hover {
-  color: var(--danger);
-}
-
-.fire-card .delete-button {
-  width: 30px;
-  height: 30px;
-  margin: -4px -6px -4px 0;
-}
-
-.fire-ai-button.icon-btn {
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: var(--ink-faint);
-}
-
-.fire-ai-button.icon-btn:hover {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.fire-card .fire-ai-button.icon-btn {
-  width: 30px;
-  height: 30px;
-  margin: -4px -6px -4px 0;
-}
-
-/* 被移走的内置卡：留一条窄路回去，不占一张卡的位置。 */
-.fire-restore {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 2px 0 14px;
-  color: var(--ink-ghost);
-  font-size: var(--fs-micro);
-}
-
-.fire-restore button {
-  padding: 2px 2px 3px;
-  border-bottom: 1px solid var(--line-strong);
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-
-.fire-restore button:hover {
-  color: var(--accent-text);
-  border-color: var(--accent-line);
-}
-
-/* —— 添一张：编辑器里的类型、主题与 AI 面板 —— */
-.fire-kind-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.fire-kind-grid .mode-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.fire-kind-grid .mode-name svg {
-  color: var(--brass);
-}
-
-.fire-theme-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.fire-theme-chip {
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  background: var(--card-solid);
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
-  letter-spacing: 0;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
-}
-
-.fire-theme-chip:hover {
-  border-color: var(--line-control);
-  color: var(--ink-soft);
-}
-
-.fire-theme-chip:active {
-  transform: scale(0.96);
-}
-
-.fire-theme-chip.is-selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.fire-ai-panel {
-  margin-top: 26px;
-  padding: 16px 15px 15px;
-  border: 1px solid color-mix(in srgb, var(--brass) 26%, transparent);
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--brass-soft) 56%, transparent);
-}
-
-.fire-ai-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  margin-bottom: 14px;
-}
-
-.fire-ai-mark {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border: 1px solid color-mix(in srgb, var(--brass) 30%, transparent);
-  border-radius: 50%;
-  background: var(--paper-raised);
-  color: var(--brass);
-}
-
-.fire-ai-head h3 {
-  margin: 1px 0 0;
-  font-size: var(--fs-body-s);
-  font-weight: 650;
-  letter-spacing: var(--tracking-wide);
-}
-
-.fire-ai-head p {
-  margin-top: 3px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-}
-
-.fire-ai-modes {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.fire-ai-modes .mode-card {
-  background: var(--paper-raised);
-}
-
-.fire-ai-modes .think-toggle {
-  grid-column: 1 / -1;
-  min-height: 44px;
-  padding-block: 7px;
-  background: var(--paper-raised);
-}
-
-.fire-ai-key {
-  margin-top: 13px;
-}
-
-.fire-ai-key .secret-field {
-  margin-top: 7px;
-}
-
-.fire-ai-fine {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 7px;
-  color: var(--ink-ghost);
-  font-size: var(--fs-micro);
-}
-
-.fire-ai-fine a {
+.practice-label svg, .science-evidence-label svg { width: 15px; height: 15px; }
+.science-evidence { margin-top: 16px; color: var(--ink-faint); font-size: var(--fs-label); line-height: var(--lh-body); }
+.science-evidence .citation { font-size: var(--fs-micro); margin-top: 4px; }
+.fire-view :is(.citation, .quote-byline, .fire-quote-footer) a {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding-bottom: 1px;
-  border-bottom: 1px solid var(--line-strong);
+  margin-left: 6px;
+  color: var(--tone);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fire-view :is(.citation, .quote-byline, .fire-quote-footer) a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.quote-hero .hero-content { justify-content: center; align-items: center; padding-inline: 8px; }
+.quote-landscape { width: 208px; margin: 0 auto 20px; }
+.quote-body, .fire-quote {
+  white-space: pre-wrap;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: .025em;
+  text-wrap: pretty;
+  line-height: var(--lh-body);
+}
+.quote-body { max-width: 15em; font-size: var(--fs-title); text-align: center; text-wrap: balance; }
+.quote-byline, .fire-quote-footer { flex-wrap: wrap; gap: 4px 10px; color: var(--ink-faint); font-size: var(--fs-label); }
+.quote-byline { justify-content: center; margin-top: 14px; }
+.quote-byline cite { font-style: normal; }
+.quote-byline-author, .quote-attribution { color: var(--ember-text); font-weight: 600; }
+.quote-note { margin-top: 18px; color: var(--ink-soft); font-size: var(--fs-body-s); line-height: var(--lh-body); }
+.quote-note-tag { color: var(--ember-text); font-size: var(--fs-label); font-weight: 620; margin-right: 10px; }
+.quote-hero .quote-note { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--card-solid) 65%, transparent); }
+
+.deck-foot {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--tone) 15%, transparent);
+}
+.hero-actions { margin-left: -9px; }
+.fire-view :is(.save-button, .delete-button, .copy-button, .fire-ai-button, .deck-controls button) {
+  display: inline-grid;
+  place-content: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
   color: var(--ink-faint);
+  transition: transform var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
 }
-
-.fire-ai-fine a:hover {
-  color: var(--accent-text);
+.fire-view button.fire-ai-button { color: var(--accent-text); }
+.fire-view :is(.save-button, .delete-button, .copy-button, .fire-ai-button, .deck-controls button):hover {
+  background: var(--line-soft);
+  color: var(--ink);
 }
+.fire-view .save-button:is(.is-saved, :hover) { color: var(--ember-text); }
+.fire-view .fire-ai-button:hover { color: var(--accent-text); background: var(--accent-soft); }
+.fire-view .delete-button:hover { color: var(--danger); background: var(--danger-soft); }
+.fire-view .copy-button.is-copied { color: var(--moss); background: var(--moss-soft); }
+.fire-view :is(.save-button, .delete-button, .copy-button, .fire-ai-button, .deck-controls button):active { transform: scale(.92); }
+.deck-controls { gap: 2px; margin-right: -8px; margin-left: auto; }
+.deck-count { color: var(--ink-faint); font-size: var(--fs-label); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.deck-count b { font-weight: 700; color: var(--tone); }
+.deck-cycle { display: none; }
 
-.fire-ai-hint {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 12px;
-  color: var(--ink-faint);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
+@media (min-width: 880px) {
+  /* Place only the current slides in flow. Both footers then align with the taller card. */
+  .fire-decks:has(.deck + .deck) {
+    --paired-size: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fire-decks:has(.deck + .deck) :is(.deck, .deck-viewport, .deck-track, .deck-slide) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fire-decks:has(.deck + .deck) :is(.deck-track, .deck-slide[data-slot='0']) { position: relative; }
+  .fire-decks:has(.deck + .deck) .deck-slide:not([data-slot='0']) { min-height: 100%; }
+  .fire-decks:has(.deck + .deck) .hero-card { min-height: 436px; }
 }
-
-.fire-ai-change {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 9px;
-  color: var(--moss);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
+@media (max-width: 620px) {
+  .hero-card { padding: 17px 18px 9px; }
+  .hero-content { padding: 16px 0; }
+  .method-hero-summary { font-size: var(--fs-body-s); }
+  .quote-hero .hero-content { padding: 16px 0 24px; }
+  .quote-landscape { width: 172px; margin-bottom: 16px; }
+  .deck-foot { padding-top: 6px; }
+  .fire-view .deck-controls .deck-previous, .deck-next svg:first-child { display: none; }
+  .deck-cycle { display: block; }
+  .fire-decks { margin-bottom: 26px; }
 }
-
-.fire-ai-change em {
-  font-style: normal;
-  color: var(--ink-ghost);
-}
-
-.fire-ai-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 9px;
-  color: var(--accent-text);
-  font-size: var(--fs-micro);
-  line-height: var(--lh-snug);
-}
-
-.fire-ai-change svg,
-.fire-ai-error svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
+@media (pointer: coarse) {
+  .fire-view :is(.save-button, .delete-button, .copy-button, .fire-ai-button, .deck-controls button) {
+    width: clamp(37px, 11vw, 44px); height: 44px;
+  }
 }

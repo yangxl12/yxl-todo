@@ -48,6 +48,7 @@ export interface Preferences {
   model: DeepSeekModel
   theme: ThemeMode
   ideaSort: IdeaSort
+  ideaLayout?: 'grid' | 'list'
   goalSort: GoalSort
 }
 

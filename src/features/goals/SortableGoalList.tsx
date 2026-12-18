@@ -316,8 +316,8 @@ export function SortableGoalList<T extends { id: string; title: string }>({
     if (!event.isPrimary) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
     const target = event.target as HTMLElement | null
-    // Typing and links keep their own gestures.
-    if (!target || target.closest('input, textarea, select, a')) return
+    // Form controls and links keep their own gestures.
+    if (!target || target.closest('button, input, textarea, select, a')) return
     const card = target.closest<HTMLElement>('.goal-item')
     if (!card || card.parentElement !== containerRef.current) return
     const from = Number(card.dataset.index)

@@ -1,13 +1,11 @@
 import { useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import { Icon } from './Icon'
 import { normalizeTags } from '../lib/tags'
-import { cx } from '../lib/utils'
 
 interface TagEditorProps {
   value: string[]
   onChange: (tags: string[]) => void
   suggestions: string[]
-  compact?: boolean
   placeholder?: string
   id?: string
   inputRef?: RefObject<HTMLInputElement | null>
@@ -17,15 +15,16 @@ export function TagEditor({
   value,
   onChange,
   suggestions,
-  compact,
   placeholder = '加一个标签，回车确认',
   id,
   inputRef,
 }: TagEditorProps) {
   const [input, setInput] = useState('')
+  const keyword = input.trim().toLocaleLowerCase('zh-CN')
   const available = useMemo(
     () =>
       suggestions
+        .filter(suggestion => suggestion.toLocaleLowerCase('zh-CN').includes(keyword))
         .filter(
           (suggestion) =>
             !value.some(
@@ -33,7 +32,7 @@ export function TagEditor({
             ),
         )
         .slice(0, 6),
-    [suggestions, value],
+    [keyword, suggestions, value],
   )
 
   const add = (raw: string) => {
@@ -43,6 +42,7 @@ export function TagEditor({
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (event.key === 'Enter' || event.key === ',' || event.key === '，') {
       event.preventDefault()
       if (input.trim()) add(input)
@@ -53,7 +53,7 @@ export function TagEditor({
   }
 
   return (
-    <div className={cx('tag-editor', compact && 'tag-editor-compact')}>
+    <div className="tag-editor">
       {value.length ? (
         <div className="tag-editor-values">
           {value.map((tag) => (
@@ -77,19 +77,20 @@ export function TagEditor({
           id={id}
           ref={inputRef}
           value={input}
+          readOnly={value.length >= 12}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={onKeyDown}
           onBlur={() => {
             if (input.trim()) add(input)
           }}
-          placeholder={placeholder}
+          placeholder={value.length >= 12 ? '最多添加 12 个标签' : placeholder}
           maxLength={24}
           enterKeyHint="done"
         />
       </label>
-      {available.length ? (
+      {available.length && value.length < 12 ? (
         <div className="tag-suggestions">
-          <span className="tag-suggestions-label">用过</span>
+          <span className="tag-suggestions-label">{keyword ? '匹配' : '常用标签'}</span>
           {available.map((tag) => (
             <button
               type="button"

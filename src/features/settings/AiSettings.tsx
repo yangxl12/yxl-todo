@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { IconButton } from '../../components/Button'
+import { SecretInput } from '../../components/SecretInput'
+import { ConfirmSheet } from '../../components/ConfirmSheet'
 import { checkDeepSeekKey } from '../../lib/deepseek'
 import { POLISH_MODEL } from '../../lib/models'
-import { maskKey } from '../../lib/utils'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { useApp } from '../../lib/store'
-import { cx } from '../../lib/utils'
+import { cx, maskKey } from '../../lib/utils'
 
 type Notice = { tone: 'ok' | 'error'; text: string } | null
 
@@ -19,7 +19,7 @@ export function AiSettings({ open }: { open: boolean }) {
   const { data, dispatch, flushSave } = useApp()
   const [keyEditing, setKeyEditing] = useState(false)
   const [keyDraft, setKeyDraft] = useState('')
-  const [showKey, setShowKey] = useState(false)
+  const [confirmRemoval, setConfirmRemoval] = useState(false)
   const [apiNotice, setApiNotice] = useState<Notice>(null)
   const [verifying, setVerifying] = useState(false)
   const hasKey = Boolean(data.prefs.apiKey)
@@ -28,7 +28,6 @@ export function AiSettings({ open }: { open: boolean }) {
     const reset = () => {
       setKeyEditing(false)
       setKeyDraft('')
-      setShowKey(false)
       setApiNotice(null)
     }
     window.addEventListener('shiyan:data-changed', reset)
@@ -38,7 +37,6 @@ export function AiSettings({ open }: { open: boolean }) {
     if (!open) return
     setKeyEditing(false)
     setKeyDraft('')
-    setShowKey(false)
     setApiNotice(null)
   }, [open])
 
@@ -48,20 +46,19 @@ export function AiSettings({ open }: { open: boolean }) {
       setApiNotice({ tone: 'error', text: '先把 API Key 粘贴进来。' })
       return
     }
-    dispatch({ type: 'prefs/update', patch: { apiKey: cleaned } })
-    if (!(await flushSave())) {
+    const updated = dispatch({ type: 'prefs/update', patch: { apiKey: cleaned } })
+    if (!updated || !(await flushSave())) {
       setApiNotice({ tone: 'error', text: '密钥改动还未写入本地库。' })
       return
     }
     setKeyEditing(false)
     setKeyDraft('')
-    setShowKey(false)
-    setApiNotice({ tone: 'ok', text: '密钥已保存在这台设备。AI 只在润色时使用它。' })
+    setApiNotice({ tone: 'ok', text: '密钥已保存在本机。' })
   }
 
   const removeKey = async () => {
-    dispatch({ type: 'prefs/update', patch: { apiKey: '' } })
-    if (!(await flushSave())) {
+    const updated = dispatch({ type: 'prefs/update', patch: { apiKey: '' } })
+    if (!updated || !(await flushSave())) {
       setApiNotice({ tone: 'error', text: '密钥改动还未写入本地库。' })
       return
     }
@@ -102,12 +99,12 @@ export function AiSettings({ open }: { open: boolean }) {
         <h3 id="settings-ai-title">DeepSeek</h3>
         <span className={hasKey ? 'settings-status is-connected' : 'settings-status'}>
           <span className="status-dot" />
-          {hasKey ? '已接入' : '未接入'}
+          {hasKey ? '已配置' : '未配置'}
         </span>
       </div>
 
       <p className="settings-description">
-        对话、润色和火种解读使用 {POLISH_MODEL.name}。发起请求时，相关内容会发送给 DeepSeek。
+        仅在使用 AI 时向 {POLISH_MODEL.name} 发送相关内容。密钥保存在本机，不随备份导出。
       </p>
 
       {editingKey ? (
@@ -115,28 +112,17 @@ export function AiSettings({ open }: { open: boolean }) {
           <label className="field-label" htmlFor="api-key">
             DeepSeek API Key
           </label>
-          <div className="secret-field">
-            <input
-              id="api-key"
-              type={showKey ? 'text' : 'password'}
-              value={keyDraft}
-              onChange={(event) => setKeyDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && keyDraft.trim()) {
-                  event.preventDefault()
-                  saveKey()
-                }
-              }}
-              placeholder="sk-... 粘贴 API Key"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <IconButton
-              label={showKey ? '隐藏密钥' : '显示密钥'}
-              icon={showKey ? 'eyeOff' : 'eye'}
-              onClick={() => setShowKey((value) => !value)}
-            />
-          </div>
+          <SecretInput id="api-key" value={keyDraft}
+            onChange={event => {
+              setKeyDraft(event.target.value)
+              setApiNotice(null)
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && keyDraft.trim()) {
+                event.preventDefault()
+                void saveKey()
+              }
+            }} />
           <div className="key-form-actions">
             <a
               className="text-link"
@@ -144,7 +130,7 @@ export function AiSettings({ open }: { open: boolean }) {
               target="_blank"
               rel="noreferrer"
             >
-              去获取 Key
+              获取密钥
               <Icon name="external" size={12} />
             </a>
             <div className="footer-button-group">
@@ -153,7 +139,7 @@ export function AiSettings({ open }: { open: boolean }) {
                   取消
                 </Button>
               ) : null}
-              <Button variant="primary" size="small" onClick={saveKey}>
+              <Button variant="primary" size="small" onClick={saveKey} disabled={!keyDraft.trim()}>
                 保存密钥
               </Button>
             </div>
@@ -178,10 +164,11 @@ export function AiSettings({ open }: { open: boolean }) {
             <button
               type="button"
               className="text-action"
+              disabled={verifying}
               onClick={() => {
                 setKeyEditing(true)
                 setKeyDraft('')
-                setShowKey(false)
+                setApiNotice(null)
               }}
             >
               更换
@@ -189,7 +176,8 @@ export function AiSettings({ open }: { open: boolean }) {
             <button
               type="button"
               className="text-action is-danger"
-              onClick={removeKey}
+              disabled={verifying}
+              onClick={() => setConfirmRemoval(true)}
             >
               移除
             </button>
@@ -204,6 +192,9 @@ export function AiSettings({ open }: { open: boolean }) {
         </p>
       ) : null}
 
+      <ConfirmSheet open={confirmRemoval} title="移除本机密钥？" confirmLabel="移除密钥"
+        onClose={() => setConfirmRemoval(false)} onConfirm={removeKey}
+        description="历史对话会保留。下次使用 AI 功能时，需要重新填写 DeepSeek API Key。" />
     </section>
   )
 }

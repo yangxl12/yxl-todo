@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { cx, scrollToTop } from '../lib/utils'
 
@@ -30,10 +29,7 @@ export function BackToTop({ threshold = 620 }: BackToTopProps) {
     }
   }, [threshold])
 
-  // The view it belongs to animates its own transform, which would become the
-  // containing block for a fixed child; the portal keeps it glued to the
-  // viewport instead of the end of the list.
-  return createPortal(
+  return (
     <button
       type="button"
       className={cx('back-to-top', visible && 'is-visible')}
@@ -43,8 +39,7 @@ export function BackToTop({ threshold = 620 }: BackToTopProps) {
       aria-label="回到顶部"
       title="回到顶部"
     >
-      <Icon name="arrowUp" size={15} />
-    </button>,
-    document.body,
+      <Icon name="arrowUp" size={20} />
+    </button>
   )
 }

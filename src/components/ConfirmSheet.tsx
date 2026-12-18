@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Button } from './Button'
 import { Sheet } from './Modal'
 
@@ -28,11 +28,13 @@ export function ConfirmSheet({
   title,
   description,
   confirmLabel,
-  cancelLabel = '先不',
+  cancelLabel = '取消',
   tone = 'danger',
 }: ConfirmSheetProps) {
+  const titleId = useId()
   const [busy, setBusy] = useState(false)
   const confirming = useRef(false)
+  const cancel = useRef<HTMLButtonElement>(null)
 
   const confirm = async () => {
     if (confirming.current) return
@@ -65,11 +67,12 @@ export function ConfirmSheet({
       open={open}
       onClose={() => { if (!confirming.current) onClose() }}
       title={display.title}
-      titleId="confirm-sheet-title"
+      titleId={titleId}
       panelClassName="sheet-small"
+      initialFocusRef={cancel}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
+          <Button ref={cancel} variant="ghost" onClick={onClose} disabled={busy}>
             {display.cancelLabel}
           </Button>
           <Button

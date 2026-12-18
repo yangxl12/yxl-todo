@@ -3,8 +3,8 @@ import { memo, useCallback, useMemo, useRef, useState, type FormEvent, type Keyb
 import { flushSync } from 'react-dom'
 import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
-import { DOMAIN_MAP, PRIORITY_LABEL } from '../../lib/domains'
-import { taskElementId } from '../../lib/itemFocus'
+import { DOMAIN_MAP } from '../../lib/domains'
+import { TaskRow } from './TaskRow'
 import { addDays, formatDueDate, getDueTone, toDateKey } from '../../lib/date'
 import type { Goal, Task } from '../../lib/types'
 import { cx } from '../../lib/utils'
@@ -17,68 +17,6 @@ interface GoalCardProps {
   onEditTask: (goalId: string, task: Task) => void
   onAddTask: (goalId: string, title: string, dueDate: string | null) => boolean
 }
-
-interface TaskRowProps {
-  task: Task
-  goalId: string
-  goalTitle: string
-  onToggle: (task: Task) => void
-  onEdit: (task: Task) => void
-}
-
-const TaskRow = memo(function TaskRow({ task, goalId, goalTitle, onToggle, onEdit }: TaskRowProps) {
-  const today = useCalendarDay()
-  const tone = getDueTone(task.dueDate, task.done, today)
-
-  return (
-    <li className={cx('task-row', task.done && 'is-done')} tabIndex={-1} id={taskElementId(goalId, task.id)}>
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={task.done}
-        aria-label={task.done ? `把「${task.title}」标为未完成` : `完成「${task.title}」`}
-        className="task-check"
-        onClick={() => onToggle(task)}
-      >
-        <Icon name="check" size={14} />
-      </button>
-      <div className="task-main">
-        <button
-          type="button"
-          className="task-title"
-          onClick={() => onEdit(task)}
-          title={`编辑这一步：${goalTitle}`}
-        >
-          {task.title}
-        </button>
-        {!task.done && (task.dueDate || task.priority !== 'normal') ? (
-          <span className="task-meta">
-            {task.dueDate ? (
-              <span className={cx('task-due', tone && `due-${tone}`)}>
-                <Icon name="calendar" size={12} />
-                {formatDueDate(task.dueDate, today)}
-              </span>
-            ) : null}
-            {task.priority !== 'normal' ? (
-              <span className={cx('task-priority', `priority-${task.priority}`)}>
-                <Icon name="flag" size={11} />
-                {PRIORITY_LABEL[task.priority]}
-              </span>
-            ) : null}
-          </span>
-        ) : null}
-      </div>
-      <IconButton
-        label={`编辑「${task.title}」`}
-        icon="edit"
-        size={15}
-        subtle
-        className="task-edit"
-        onClick={() => onEdit(task)}
-      />
-    </li>
-  )
-})
 
 export const GoalCard = memo(function GoalCard({
   goal,
@@ -103,11 +41,6 @@ export const GoalCard = memo(function GoalCard({
 
   const today = useCalendarDay()
   const tone = getDueTone(goal.dueDate, complete, today)
-  // Progress and due date are only worth a row once there is something to
-  // report; a row with neither would just be a hole between the title and the
-  // first step.
-  const showMeter = progress > 0 || Boolean(goal.dueDate)
-
   const handleEdit = useCallback(() => onEdit(goal), [goal, onEdit])
   const handleToggleTask = useCallback(
     (task: Task) => onToggleTask(goal.id, task.id),
@@ -164,48 +97,33 @@ export const GoalCard = memo(function GoalCard({
       id={`goal-${goal.id}`}
       tabIndex={-1}
     >
-      <div className="goal-actions">
-        <IconButton
-          label={`为「${goal.title}」添加一步`}
-          icon="plus"
-          size={17}
-          subtle
-          className="goal-add-button"
-          onClick={openAdding}
-        />
-        <IconButton
-          label="编辑目标"
-          icon="more"
-          size={18}
-          subtle
-          className="goal-edit-button"
-          onClick={handleEdit}
-        />
-      </div>
-      <div className="goal-summary">
-        <h3 className="goal-title">{goal.title}</h3>
-        <span className="goal-domain"><span className="domain-dot" />{DOMAIN_MAP[goal.domain].label}</span>
-        {goal.why ? <p className="goal-why">{goal.why}</p> : null}
-
-        {showMeter ? (
-          <div className="goal-meter">
-            {progress > 0 && <span className="goal-progress-count">已完成 {done}/{total}</span>}
-            {progress > 0 ? (
-              /* An empty track reads as a rule under the title, so the bar
-                 only appears once there is something to fill it. */
-              <span className="goal-bar" aria-hidden="true">
+      <header className="goal-summary">
+        <div className="goal-heading">
+          <h2 className="goal-title">{goal.title}</h2>
+          <span className="goal-domain"><span className="domain-dot" />{DOMAIN_MAP[goal.domain].label}</span>
+        </div>
+        <IconButton label="编辑目标" icon="more" size={21} className="goal-edit-button" onClick={handleEdit} />
+        {goal.why && <p className="goal-why">{goal.why}</p>}
+      </header>
+      {(total > 0 || goal.dueDate) && (
+        <div className="goal-meter">
+          {total > 0 && (
+            <>
+              <span className="goal-progress-count">已完成 {done}/{total}</span>
+              <span className="goal-bar" role="progressbar" aria-label={`${goal.title}完成进度`}
+                aria-valuenow={done} aria-valuemax={total}>
                 <span style={{ transform: `scaleX(${progress})` }} />
               </span>
-            ) : null}
-            {goal.dueDate ? (
-              <span className={cx('goal-due', tone && `due-${tone}`)}>
-                <Icon name="calendar" size={12} />
-                {formatDueDate(goal.dueDate, today)}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+            </>
+          )}
+          {goal.dueDate && (
+            <time dateTime={goal.dueDate} className={cx('goal-due', tone && `due-${tone}`)}>
+              <Icon name="calendar" size={14} />
+              {formatDueDate(goal.dueDate, today)}{tone === 'overdue' ? '已逾期' : '截止'}
+            </time>
+          )}
+        </div>
+      )}
 
       <div className="goal-tasks">
         {orderedTasks.length ? (
@@ -225,9 +143,7 @@ export const GoalCard = memo(function GoalCard({
 
         {showAddForm ? (
           <form className={cx('task-add', adding && 'is-open')} onSubmit={submitTask}>
-            <span className="task-add-mark" aria-hidden="true">
-              <Icon name="plus" size={15} />
-            </span>
+            <Icon name="plus" size={18} className="task-add-mark" />
             <input
               ref={inputRef}
               value={taskTitle}
@@ -236,7 +152,7 @@ export const GoalCard = memo(function GoalCard({
               onBlur={() => {
                 if (!taskTitle.trim()) closeAdding()
               }}
-              placeholder="添加任务"
+              placeholder={total ? '添加下一步' : '写下第一步'}
               aria-label={`为「${goal.title}」添加一步`}
               maxLength={300}
               enterKeyHint="done"
@@ -247,6 +163,7 @@ export const GoalCard = memo(function GoalCard({
                 <option value="">无日期</option>
                 <option value="0">今天</option>
                 <option value="1">明天</option>
+                <option value="2">后天</option>
               </select>
             )}
             <button
@@ -258,8 +175,12 @@ export const GoalCard = memo(function GoalCard({
               <Icon name="arrowRight" size={16} />
             </button>
           </form>
-        ) : null}
-
+        ) : (
+          <button type="button" aria-label={`为「${goal.title}」添加一步`}
+            className="goal-add-button" onClick={openAdding}>
+            <Icon name="plus" size={18} />添加一步
+          </button>
+        )}
       </div>
     </article>
   )

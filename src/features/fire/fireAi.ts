@@ -77,7 +77,7 @@ export function makeFirePrompt(mode: FireAiMode): string {
 }
 
 export interface FireAiOutput {
-  patch: Partial<FireDraft>
+  patch: Partial<Pick<FireDraft, FireEditableField>>
   change: string
   usage: TokenUsage | null
   reasoning: string
@@ -86,15 +86,18 @@ export interface FireAiOutput {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const FIELD_LIMITS: Record<Exclude<keyof FireDraft, 'kind'>, number> = {
-  theme: 12,
+const COMMON_FIELDS = ['sourceUrl'] as const
+const METHOD_FIELDS = ['title', 'summary', 'practice', 'evidence', 'citation', ...COMMON_FIELDS] as const
+const QUOTE_FIELDS = ['body', 'attribution', 'source', 'note', ...COMMON_FIELDS] as const
+export type FireEditableField = (typeof METHOD_FIELDS | typeof QUOTE_FIELDS)[number]
+
+const FIELD_LIMITS: Record<FireEditableField, number> = {
   title: 60,
   summary: 400,
   practice: 400,
   evidence: 1200,
   citation: 400,
   sourceUrl: 500,
-  sourceLabel: 40,
   body: 800,
   attribution: 80,
   source: 160,
@@ -130,24 +133,26 @@ export async function runFireAi(options: {
     signal,
   })
 
+  if (result.status !== 'complete') {
+    throw new DeepSeekError('request', result.status === 'truncated'
+      ? 'AI 的回复被截断了，关掉深思或缩短草稿再试。'
+      : '这次优化已停止，草稿没有改动。')
+  }
   let parsed: Record<string, unknown>
   try {
     parsed = readJson(result.text)
   } catch {
-    throw new DeepSeekError('request', result.status === 'truncated'
-      ? 'AI 的回复被截断了，关掉深思或缩短草稿再试。'
-      : 'AI 这次没给出能用的结果，再试一次。')
+    throw new DeepSeekError('request', 'AI 这次没给出能用的结果，再试一次。')
   }
 
-  const patch: Partial<FireDraft> = {}
-  for (const field of Object.keys(FIELD_LIMITS) as Array<Exclude<keyof FireDraft, 'kind'>>) {
-    // 主题由人选，AI 不碰。
-    if (field === 'theme') continue
+  const patch: FireAiOutput['patch'] = {}
+  const fields = draft.kind === 'method' ? METHOD_FIELDS : QUOTE_FIELDS
+  for (const field of fields) {
     const value = parsed[field]
     if (typeof value !== 'string') continue
     const cleaned = value.trim().slice(0, FIELD_LIMITS[field])
     // 空值不回写：用户已填的东西不该被清掉。
-    if (cleaned) patch[field] = cleaned
+    if (cleaned && cleaned !== draft[field].trim()) patch[field] = cleaned
   }
   if (!Object.keys(patch).length) {
     throw new DeepSeekError('request', 'AI 这次没有改动任何内容，再试一次。')

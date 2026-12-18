@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 184" width="340" height="184" fill="none">
+  <defs>
+    <linearGradient id="sky" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#badcff" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#b0d3ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wing" x1=".45" y1="0" x2=".7" y2=".94">
+      <stop stop-color="#a2d9ff"/><stop offset="1" stop-color="#5891ff"/>
+    </linearGradient>
+    <linearGradient id="paper" x1=".59" y1="0" x2=".4" y2="1">
+      <stop stop-color="#72b5ff"/><stop offset=".48" stop-color="#478aff"/><stop offset="1" stop-color="#2961e9"/>
+    </linearGradient>
+    <linearGradient id="crease" x1=".08" y1=".92" x2=".83" y2=".2">
+      <stop stop-color="#163fc7"/><stop offset="1" stop-color="#337dec"/>
+    </linearGradient>
+    <linearGradient id="white" x1=".8" y1=".25" x2=".2" y2=".75">
+      <stop stop-color="white"/><stop offset="1" stop-color="#c5e2ff"/>
+    </linearGradient>
+    <filter id="diffuse" x="-70%" y="-200%" width="240%" height="500%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M76 113c0-21 19-37 39-35 5-35 34-54 67-50 22 2 40 16 47 32 26-4 44 11 47 32 20-1 33 10 34 28H39c3-10 24-16 37-7Z" opacity=".44"/>
+  <path fill="white" opacity=".85" d="M69 70c2-6 9-11 17-10 6-15 29-16 36 0 6-1 12 2 14 7 9 0 13 2 15 5H58c1-1 6-2 11-2Zm153 44c2-6 12-9 19-8 4-12 24-15 31-4 11-1 18 3 19 10l17 3h-94l8-1Z"/>
+  <ellipse cx="188" cy="155" rx="54" ry="4" fill="#3576ee" opacity=".24" filter="url(#diffuse)"/>
+  <path d="M25 111c20 36 69 40 78 18 10-23-33-25-22 1 11 25 53 15 76-5" stroke="#72a5fa" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 6"/>
+  <path d="m111 78 136-53-83 76-53-19q-5-2 0-4Z" fill="url(#wing)"/>
+  <path d="m156 98 91-73-74 82-8 30q-1 2-2 0Z" fill="url(#crease)"/>
+  <path d="m164 138 9-32 74-81-59 94-22 19q-2 1-2 0Z" fill="url(#white)"/>
+  <path d="m173 106 74-81-28 103q-1 4-5 2Z" fill="url(#paper)"/>
+  <path d="m109 79 138-54-91 73" stroke="#e7f6ff" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="m173 106 74-81-27 99" stroke="#bcddff" stroke-width="1.2" stroke-linejoin="round"/>
+  <path fill="#ffae50" d="M136 13q.6 11 10 12-9.4 1-10 12-1-11-10-12 9-1 10-12Zm131 106q1 8 7 8-6 .6-7 8-1-7.4-7-8 6 0 7-8Z"/>
+  <path fill="#6ba6ff" d="M277 55q1 10 9 10-8 1-9 10-1-9-9-10 8 0 9-10ZM72 80q.4 6 6 6-5.6.6-6 7-.6-6.4-6-7 5.4 0 6-6Z"/>
+  <circle fill="#85bbff" cx="100" cy="36" r="2.6"/><circle fill="#8abfff" cx="243" cy="147" r="2.3"/>
+  <circle fill="#ffbc65" cx="298" cy="89" r="2.3"/>
+</svg>

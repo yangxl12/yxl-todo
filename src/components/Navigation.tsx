@@ -1,11 +1,10 @@
 import { Icon, type IconName } from './Icon'
 import { TABS, type TabKey } from '../lib/useHashRoute'
-import { Lens } from './Lens'
 
 const TAB_ICONS: Record<TabKey, IconName> = {
   ideas: 'notes',
   goals: 'target',
-  fire: 'spark',
+  fire: 'flame',
 }
 
 interface NavigationProps {
@@ -17,7 +16,6 @@ interface NavigationProps {
 function Navigation({ active, onNavigate, onIntent, className }: NavigationProps & { className: string }) {
   return (
     <nav className={className} aria-label="主导航">
-      <Lens />
       {TABS.map((tab) => (
         <button
           key={tab.key}

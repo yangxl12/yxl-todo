@@ -1,5 +1,6 @@
 import { DOMAIN_MAP, PRIORITY_LABEL } from '../../lib/domains'
 import type { AppData, ComposerDraft } from '../../lib/types'
+import { normalizeSearch as normalize, originalOffset, safeOffset } from './searchText'
 import type { FireItem } from '../fire/fireContent'
 
 export type SearchTarget =
@@ -47,8 +48,6 @@ export interface SearchResponse {
   id: number
   page: SearchPage
 }
-
-const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase('zh-CN')
 
 function ideaTitle(text: string) {
   return /[^\s][^\n]*/.exec(text)?.[0].trimEnd() ?? '无标题念头'
@@ -102,6 +101,12 @@ function buildSearchIndex({ ideas, draft, goals, fire }: SearchSource): IndexedE
   })
 }
 
+function crop(text: string, offset: number, length: number) {
+  const start = safeOffset(text, offset)
+  const end = safeOffset(text, start + length)
+  return `${start ? '…' : ''}${text.slice(start, end)}${end < text.length ? '…' : ''}`
+}
+
 function excerptFor(entry: IndexedEntry, terms: string[]) {
   const matchingField = entry.normalizedDetail.findIndex((field) =>
     terms.some((term) => !entry.normalizedTitle.includes(term) && field.includes(term)),
@@ -112,10 +117,21 @@ function excerptFor(entry: IndexedEntry, terms: string[]) {
   const normalized = normalize(value)
   const firstMatch = terms
     .filter((term) => !entry.normalizedTitle.includes(term) && normalized.includes(term))
-    .reduce((first, term) => Math.min(first, normalized.indexOf(term)), value.length)
-  const start = firstMatch === value.length ? 0 : Math.max(0, firstMatch - 18)
-  const end = start + 90
-  return `${start ? '…' : ''}${value.slice(start, end)}${value.length > end ? '…' : ''}`
+    .reduce((first, term) => Math.min(first, normalized.indexOf(term)), normalized.length)
+  const start = firstMatch === normalized.length ? 0 : Math.max(0, originalOffset(value, normalized, firstMatch) - 18)
+  return crop(value, start, 90)
+}
+
+// Limit even a single-line, unbroken note to a snippet around its first match.
+function snippet(text: string, normalized: string, terms: string[]) {
+  if (text.length <= 120) return text
+  let first = normalized.length
+  for (const word of terms) {
+    const at = normalized.indexOf(word)
+    if (at >= 0 && at < first) first = at
+  }
+  const start = first === normalized.length ? 0 : Math.max(0, originalOffset(text, normalized, first) - 14)
+  return crop(text, start, 120)
 }
 
 export function createSearchIndex(source: SearchSource) {
@@ -148,7 +164,10 @@ export function createSearchIndex(source: SearchSource) {
       group.total += 1
       if (group.results.length >= limits[entry.category]) continue
       group.results.push({
-        target: entry.target, title: entry.title, context: entry.context, excerpt: excerptFor(entry, terms),
+        target: entry.target,
+        title: snippet(entry.title, entry.normalizedTitle, terms),
+        context: entry.context && snippet(entry.context, entry.normalizedContext, terms),
+        excerpt: excerptFor(entry, terms),
       })
     }
     return page

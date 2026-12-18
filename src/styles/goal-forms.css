@@ -1,0 +1,43 @@
+.goal-editor-sheet { max-width: 540px; }
+.goal-editor-sheet .textarea-field { min-height: 76px; }
+.domain-picker, .priority-picker { display: flex; gap: 7px; }
+.domain-picker button, .priority-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: var(--fs-body-s);
+  font-weight: 530;
+  white-space: nowrap;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+.domain-picker button:hover, .priority-option:hover { background: var(--card-deep); }
+.domain-picker [aria-pressed='true'] {
+  color: var(--domain-color);
+  border-color: var(--domain-color);
+  background: color-mix(in srgb, var(--domain-color) 9%, transparent);
+}
+.priority-dot { background: currentColor; }
+.priority-normal { color: var(--accent-text); }
+.priority-option[aria-pressed='true'] { border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
+.date-shortcuts { display: flex; gap: 4px; align-items: center; }
+.date-shortcuts .mini-action { padding: 0 12px; min-width: 40px; min-height: 42px; font-size: var(--fs-body-s); border-radius: 10px; }
+.date-shortcuts .mini-action:disabled { opacity: .45; cursor: default; }
+.date-shortcuts [aria-pressed='true'] { color: var(--accent-text); border-color: var(--accent-line); background: var(--accent-soft); }
+.btn.delete-action { color: var(--danger); }
+.btn.delete-action:hover { color: var(--danger); background: var(--danger-soft); }
+@media (max-width: 407px) {
+  .date-field { flex: 1 1 100%; }
+  .date-shortcuts { width: 100%; gap: 7px; }
+  .date-shortcuts .mini-action { flex: 1; justify-content: center; }
+  .domain-picker { gap: 4px; }
+  .domain-picker button { gap: 4px; font-size: var(--fs-label); }
+  .goal-editor-sheet:has(.delete-action) .goal-cancel { display: none; }
+}
+@media (forced-colors: active) {
+  :is(.domain-picker, .priority-picker, .date-shortcuts) [aria-pressed='true'] { outline: 2px solid Highlight; }
+}

@@ -1,30 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="lake" x1=".2" y1="0" x2=".8" y2="1">
-      <stop stop-color="#75eaff"/>
-      <stop offset=".38" stop-color="#448dff"/>
-      <stop offset=".72" stop-color="#504af2"/>
-      <stop offset="1" stop-color="#ad76ff"/>
+    <linearGradient id="sky" x1=".15" y1="0" x2=".75" y2="1">
+      <stop stop-color="#548dff"/>
+      <stop offset="1" stop-color="#2554e8"/>
     </linearGradient>
-    <radialGradient id="rim" cx=".5" cy=".54" r=".61">
-      <stop offset=".66" stop-color="#372cc9" stop-opacity="0"/>
-      <stop offset=".91" stop-color="#dbfbff" stop-opacity=".22"/>
-      <stop offset="1" stop-color="#fff" stop-opacity=".7"/>
-    </radialGradient>
-    <linearGradient id="ice" x2=".25" y2="1">
-      <stop stop-color="white"/>
-      <stop offset=".68" stop-color="#f2fdff"/>
-      <stop offset="1" stop-color="#8decff"/>
-    </linearGradient>
-    <linearGradient id="ember" x2=".5" y2="1">
-      <stop stop-color="#fff3cf"/>
-      <stop offset=".5" stop-color="#ffbbcf"/>
-      <stop offset="1" stop-color="#ebe4ff"/>
+    <linearGradient id="light" x2="0" y2="1">
+      <stop stop-color="#fff0ae"/>
+      <stop offset="1" stop-color="#ff9a50"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="126" fill="url(#lake)"/>
-  <rect x="6" y="6" width="500" height="500" rx="120" fill="url(#rim)" stroke="#fff" stroke-opacity=".32" stroke-width="5"/>
-  <path fill="url(#ice)" d="M230 413C97 387 93 265 184 193c40-32 73-64 77-101 3-22 71 59 39 123-27 56-125 99-70 198Z"/>
-  <path fill="url(#ember)" d="M268 416c-69-93 70-135 71-209 80 77 55 190-71 209Z"/>
-  <path fill="white" d="M158 113q2 36 34 38-32 2-34 37-3-35-35-37 32-2 35-38Z"/>
+  <rect width="512" height="512" rx="142" fill="url(#sky)"/>
+  <path fill="white" d="M226 422C97 398 80 267 178 192c50-38 83-74 86-111 0-14 76 50 45 123-29 68-143 106-83 218Z"/>
+  <path fill="url(#light)" d="M270 423c-71-97 76-144 79-223 83 88 54 206-79 223Z"/>
+  <path fill="white" d="M145 91q4 37 39 42-35 5-39 42-5-37-40-42 35-5 40-42Z"/>
 </svg>

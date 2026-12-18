@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AddButton } from './components/AddButton'
+import { BackToTop } from './components/BackToTop'
 import { Brand } from './components/Brand'
 import { IconButton } from './components/Button'
 import { Icon } from './components/Icon'
@@ -12,7 +13,7 @@ import { TABS, useHashRoute, type TabKey } from './lib/useHashRoute'
 import { useTheme } from './lib/useTheme'
 import type { FireChatSource } from './lib/types'
 import { CalendarDayProvider } from './lib/calendarDay'
-import { Lens } from './components/Lens'
+import { HeaderActions } from './components/HeaderActions'
 import { InstallProvider } from './lib/useInstallPrompt'
 import { cx } from './lib/utils'
 import { IdeasView } from './features/ideas/IdeasView'
@@ -73,6 +74,7 @@ function AppContent() {
   const resolvedDark = useTheme(data.prefs.theme, ready)
   // 刚从「检查更新」换过来，就把设置接着摊开，让人看见版本确实动了。
   const [settingsOpen, setSettingsOpen] = useState(() => takeUpdateReturn())
+  const [configureAi, setConfigureAi] = useState(false)
   const [settingsMounted, setSettingsMounted] = useState(settingsOpen)
   const [searchOpen, setSearchOpen] = useState(false)
   const [chatBackActions, setChatBackActions] = useState<HTMLDivElement | null>(null)
@@ -135,7 +137,8 @@ function AppContent() {
     if (id) openChat(id)
     else showToast('对话未能创建，请重试。', { tone: 'error' })
   }, [openChat, showToast, startChat])
-  const showSettings = useCallback(() => {
+  const showSettings = useCallback((forAi = false) => {
+    setConfigureAi(forAi)
     setSettingsMounted(true)
     setSettingsOpen(true)
   }, [])
@@ -219,31 +222,13 @@ function AppContent() {
               )}
             </div>
             <DesktopNav active={onChatPage ? undefined : tab} onNavigate={navigate} onIntent={preloadTab} />
-            <div className="topbar-actions">
-              <Lens />
-              <IconButton
-                id="global-search-trigger"
-                label="全局搜索"
-                icon="search"
-                aria-haspopup="dialog"
-                aria-keyshortcuts="Control+K Meta+K"
-                onClick={(event) => showSearch(event.currentTarget)}
-              />
-              <IconButton
-                label={resolvedDark ? '切换到浅色主题' : '切换到深色主题'}
-                icon={resolvedDark ? 'sun' : 'moon'}
-                onClick={() =>
-                  dispatch({ type: 'prefs/update', patch: { theme: nextTheme } })
-                }
-              />
-              <IconButton
-                label="打开设置"
-                icon="settings"
-                onPointerEnter={preloadSettings}
-                onPointerDown={preloadSettings}
-                onFocus={preloadSettings}
-                onClick={showSettings}
-              />
+            <HeaderActions
+              dark={resolvedDark}
+              onTheme={() => dispatch({ type: 'prefs/update', patch: { theme: nextTheme } })}
+              onSearch={showSearch}
+              onSettings={() => showSettings()}
+              onSettingsIntent={preloadSettings}
+            >
               {onChatPage ? (
                 !chatHistory && (
                   <div className="topbar-chat-actions" role="group" aria-label="对话操作">
@@ -252,17 +237,17 @@ function AppContent() {
                   </div>
                 )
               ) : (
-                <IconButton
-                  label="打开 AI 对话"
-                  className="ai-trigger"
-                  icon="ai"
+                <button type="button" aria-label="打开 AI 对话" title="打开 AI 对话" className="ai-trigger"
                   onClick={() => {
                     if (onThoughtPage) void flushSave()
                     openChat()
                   }}
-                />
+                >
+                  <Icon name="ai" size={19} />
+                  <span>AI 对话</span>
+                </button>
               )}
-            </div>
+            </HeaderActions>
           </header>
 
           <StorageNotice />
@@ -293,7 +278,7 @@ function AppContent() {
                     session={chat}
                     onSelect={openChat}
                     onOpenIdea={openIdea}
-                    onSettings={showSettings}
+                    onSettings={() => showSettings(true)}
                   />
                 )}
               </div>
@@ -305,6 +290,7 @@ function AppContent() {
       {collection && (
         <>
           <BottomNav active={collection.key} onNavigate={navigate} onIntent={preloadTab} />
+          <BackToTop />
           <AddButton
             label={`新增${collection.label}`}
             onClick={tab === 'ideas' ? composeFromList : () => addToCollection.current?.()}
@@ -314,7 +300,7 @@ function AppContent() {
       )}
       {settingsMounted ? (
         <Suspense fallback={null}>
-          <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+          <SettingsSheet open={settingsOpen} configureAi={configureAi} onClose={() => setSettingsOpen(false)} />
         </Suspense>
       ) : null}
       <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} onFinish={finishSearch} />

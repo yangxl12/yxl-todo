@@ -34,8 +34,14 @@ export function ThemeSettings() {
               dispatch({ type: 'prefs/update', patch: { theme: option.value } })
             }
           >
-            <span className="theme-option-preview" aria-hidden="true" />
-            <span className="theme-option-label">{option.label}</span>
+            <span className="theme-option-preview" aria-hidden="true">
+              <span className="theme-paper"><i /><i /><i /></span>
+              <span className="theme-paper"><i /><i /><i /></span>
+            </span>
+            <span className="theme-option-label">
+              {option.label}
+              {data.prefs.theme === option.value && <Icon name="check" size={15} />}
+            </span>
           </button>
         ))}
       </div>
@@ -53,7 +59,7 @@ export function InstallSettings() {
         <span className="settings-icon">
           <Icon name="install" size={17} />
         </span>
-        <h3 id="settings-install-title">放在手边</h3>
+        <h3 id="settings-install-title">安装拾焰</h3>
         {install.installed ? (
           <span className="settings-status is-connected">
             <Icon name="check" size={12} /> 已安装
@@ -61,17 +67,17 @@ export function InstallSettings() {
         ) : null}
       </div>
       {install.installed ? (
-        <p className="settings-description">拾焰已作为独立应用运行，断网也能打开。</p>
+        <p className="settings-description">已安装到本机，可离线使用。</p>
       ) : install.canInstall ? (
         <div className="install-row">
-          <p>安装到主屏幕，打开更快，也不用每次找网址。</p>
+          <p>添加到主屏幕，随时离线打开。</p>
           <Button variant="secondary" size="small" icon="install" onClick={async () => setAccepted(await install.install())}>
             安装
           </Button>
         </div>
       ) : install.iosHint ? (
         <p className="settings-description">
-          在 Safari 中点「分享」→「添加到主屏幕」，拾焰就会像应用一样待在手边。
+          在 Safari 中轻点「分享」，选择「添加到主屏幕」。
         </p>
       ) : null}
       {accepted && !install.installed ? <p className="settings-notice notice-ok" role="status">已开始安装拾焰。</p> : null}

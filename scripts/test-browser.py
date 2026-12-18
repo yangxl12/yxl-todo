@@ -799,7 +799,7 @@ class BrowserTest(unittest.TestCase):
           && document.activeElement.getBoundingClientRect().bottom
              <= document.querySelector('.floating-add').getBoundingClientRect().top - 10""")
 
-    def test_fire_decks_use_theme_card_background_and_swipe_without_arrows(self):
+    def test_fire_decks_use_distinct_theme_colors_and_swipe_on_mobile(self):
         page = self.page
         page.set_viewport_size({"width": 390, "height": 844})
         page.emulate_media(color_scheme="light", reduced_motion="reduce")
@@ -810,7 +810,10 @@ class BrowserTest(unittest.TestCase):
             with self.subTest(deck=name):
                 deck = page.get_by_role("region", name=name, exact=True)
                 card = deck.locator('[data-slot="0"] .hero-card')
-                expect(card).to_have_css("background-color", "rgba(249, 252, 255, 0.8)")
+                expected_color = "rgb(233, 246, 244)" if name == "翻阅科学方法" else "rgb(255, 244, 230)"
+                expect(card).to_have_css("background-color", expected_color)
+                expect(card.locator(".deck-previous")).to_be_hidden()
+                expect(card.get_by_role("button", name="下一张")).to_be_visible()
                 expect(card).to_have_css("background-image", "none")
                 expect(deck.get_by_role("button", name="上一条", exact=True)).to_have_count(0)
                 expect(deck.get_by_role("button", name="下一条", exact=True)).to_have_count(0)
@@ -836,8 +839,9 @@ class BrowserTest(unittest.TestCase):
                 expect(count).to_have_text("1")
 
         page.get_by_role("button", name="切换到深色主题").click()
-        for card in page.locator('.deck [data-slot="0"] .hero-card').all():
-            expect(card).to_have_css("background-color", "rgba(21, 34, 63, 0.84)")
+        for kind, color in (("method", "rgb(23, 51, 54)"), ("quote", "rgb(55, 45, 42)")):
+            card = page.locator(f'.deck [data-slot="0"] .{kind}-hero')
+            expect(card).to_have_css("background-color", color)
             expect(card).to_have_css("background-image", "none")
 
     def test_fire_library_filters_search_and_pagination(self):
@@ -848,7 +852,8 @@ class BrowserTest(unittest.TestCase):
         filters = self.page.get_by_role("dialog", name="火种筛选")
         trigger.click()
         expect(filters.get_by_role("group").get_by_role("button")).to_have_text([
-            "全部", "科学方法", "燃句", "收藏", "批判性思维", "实验精神", "理性决策", "学习与记忆", "行动与复盘",
+            "全部", "科学方法", "燃句", "收藏", "我写的", "启动", "专注", "坚持", "恢复", "回望",
+            "批判性思维", "实验精神", "理性决策", "学习与记忆", "行动与复盘",
         ])
         expect(filters.get_by_role("button", name="全部", exact=True)).to_have_attribute("aria-pressed", "true")
         filters.get_by_role("button", name="科学方法", exact=True).click()
@@ -993,6 +998,11 @@ class BrowserTest(unittest.TestCase):
         answer(1, "旧请求", True)
         answer(2, "本次润色", True)
         expect(ai.get_by_text("本次润色", exact=True)).to_be_visible()
+        self.page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+            configurable: true, value: { writeText: async () => { throw new Error('denied') } }
+        })""")
+        ai.get_by_role("button", name="复制润色结果").click()
+        expect(ai.get_by_role("alert")).to_have_text("无法复制，请选中文字手动复制。")
         expect(ai.get_by_text("旧请求", exact=True)).to_have_count(0)
         expect(ai.get_by_role("button", name="替换原文")).to_be_visible()
         ai.get_by_role("button", name="文气").click()
@@ -1066,7 +1076,7 @@ class BrowserTest(unittest.TestCase):
         expect(toolbar.get_by_role("button", name="返回", exact=True)).to_have_text("")
         expect(message).not_to_be_visible()
         expect(page.get_by_role("button", name="新对话")).not_to_be_visible()
-        page.get_by_role("button", name="第一段对话").click()
+        page.get_by_role("button", name="第一段对话", exact=True).click()
         expect(page).to_have_url(first_url)
         expect(page.get_by_role("button", name="存为念头")).to_have_count(2)
         page.get_by_role("button", name="返回", exact=True).click()
@@ -1075,8 +1085,10 @@ class BrowserTest(unittest.TestCase):
         card = page.locator("#fire-method-if-then")
         title = card.get_by_role("heading").inner_text()
         actions = card.locator(".fire-card-top button")
-        expect(actions.nth(1)).to_have_accessible_name(f"删除「{title[:20]}」")
+        expect(actions.nth(0)).to_have_accessible_name("收藏")
+        expect(actions.nth(1)).to_have_accessible_name("复制卡片")
         expect(actions.nth(2)).to_have_accessible_name(f"AI 解读「{title[:20]}」")
+        expect(actions.nth(3)).to_have_accessible_name(f"删除「{title[:20]}」")
         actions.nth(2).click()
         expect(page.get_by_role("heading", name="一步实践")).to_be_visible()
         request = page.evaluate("chatRequests[2]")
@@ -1206,8 +1218,12 @@ class BrowserTest(unittest.TestCase):
 
         dock = page.locator(".bottom-nav")
         expect(dock).to_be_visible()
-        expect(dock.locator(".lens feDisplacementMap")).to_have_count(1)
-        expect(dock.locator(".lens")).not_to_have_css("backdrop-filter", "none")
+        expect(dock).to_have_css("position", "fixed")
+        self.assertEqual(dock.evaluate("el => getComputedStyle(el, '::before').backgroundColor"), "rgb(255, 255, 255)")
+        self.assertTrue(dock.evaluate("""el => [...el.querySelectorAll('button')].every(button => {
+          const box = button.getBoundingClientRect()
+          return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+        })"""))
         initial_add = page.locator(".floating-add").bounding_box()
         initial_nav = dock.bounding_box()
         for name, tab in (("目标", "goals"), ("火种", "fire"), ("念头", "ideas")):
@@ -1361,15 +1377,19 @@ class BrowserTest(unittest.TestCase):
         page = self.page
         page.set_viewport_size({"width": 375, "height": 740})
         self.open_app()
-        lens = page.locator("main .lens")
-        expect(lens.locator("feDisplacementMap")).to_have_count(1)
+        art = page.locator("main .lakeside")
+        expect(art.locator("svg.mountains")).to_be_visible()
+        expect(art).to_have_css("pointer-events", "none")
+        self.assertLessEqual(art.bounding_box()["y"] + art.bounding_box()["height"],
+                             page.locator(".bottom-nav").bounding_box()["y"] + 1)
         self.assertTrue(page.locator(".empty-art").evaluate("img => img.naturalWidth > 0"))
         expect(page.get_by_role("button", name="新增念头")).to_be_in_viewport()
         session = self.context.new_cdp_session(page)
         session.send("Emulation.setEmulatedMedia", {"features": [
             {"name": "prefers-reduced-transparency", "value": "reduce"}]})
-        expect(lens).to_have_css("backdrop-filter", "none")
-        expect(lens).to_have_css("background-color", "rgb(255, 255, 255)")
+        settings = self.settings()
+        expect(settings).to_have_css("background-color", "rgb(255, 255, 255)")
+        self.assertEqual(settings.evaluate("el => getComputedStyle(el, '::backdrop').backdropFilter"), "none")
 
     def test_editor_toolbar_tracks_the_visual_viewport(self):
         page = self.page
@@ -1467,6 +1487,244 @@ class BrowserTest(unittest.TestCase):
         expect(dialog.get_by_role("status")).to_have_text("找到 11 条结果")
         dialog.locator(".search-result").last.click()
         expect(self.page.get_by_role("textbox", name="念头正文")).to_contain_text("独有的末尾标记")
+
+    def test_idea_layout_tag_search_ime_and_pin(self):
+        page = self.page
+        notes = [dict(idea(f"记录 {i}", f"id-{i}"), tags=[f"标签{i:02}"]) for i in range(15)]
+        notes[0]["tags"].extend(["随手记", "灵感", "摄影", "声音日记"])
+        self.seed(library(*notes))
+        self.open_app()
+        cards = page.locator(".idea-card")
+        expect(cards).to_have_count(len(notes))
+        self.assertEqual(cards.nth(0).bounding_box()["y"], cards.nth(1).bounding_box()["y"])
+        page.get_by_role("button", name="单列列表").click()
+        expect(page.locator(".idea-grid")).to_have_attribute("data-layout", "list")
+        self.assertLess(cards.nth(0).bounding_box()["y"], cards.nth(1).bounding_box()["y"])
+        extra = cards.get_by_role("button", name="声音日记")
+        expect(extra).to_have_count(0)
+        cards.get_by_role("button", name="展开其余 2 个标签").click()
+        extra.click()
+        expect(cards).to_have_count(1)
+        cards.get_by_role("button", name="收起标签").click()
+        expect(extra).to_have_attribute("aria-pressed", "true")
+        extra.click()
+        expect(cards).to_have_count(len(notes))
+        page.get_by_role("button", name="标签00", exact=True).click()
+        expect(cards).to_have_count(1)
+        page.get_by_role("button", name="取消当前筛选").click()
+        expect(cards).to_have_count(len(notes))
+        page.get_by_role("button", name="念头筛选").click()
+        dialog = page.get_by_role("dialog", name="念头筛选")
+        dialog.get_by_role("searchbox", name="查找筛选项").fill("14")
+        expect(dialog.locator(".choice-tags button")).to_have_count(1)
+        dialog.get_by_role("button", name="标签14").click()
+        expect(cards).to_have_count(1)
+        cards.get_by_role("button", name="打开念头：记录 14").click()
+        page.get_by_role("button", name="分类标签 1 个").click()
+        tags = page.get_by_role("dialog", name="分类标签")
+        field = tags.get_by_role("textbox", name="标签")
+        field.fill("冬天")
+        field.evaluate("field => field.dispatchEvent(new KeyboardEvent('keydown', "
+                       "{key:'Enter', bubbles:true, isComposing:true}))")
+        expect(tags.get_by_role("button", name="移除标签 冬天")).to_have_count(0)
+        field.press("Enter")
+        expect(tags.get_by_role("button", name="移除标签 冬天")).to_be_visible()
+        tags.get_by_role("button", name="完成").click()
+        page.get_by_role("button", name="更多念头操作").click()
+        page.get_by_role("button", name="置顶这一念").click()
+        expect(page.get_by_role("img", name="已置顶")).to_be_visible()
+        page.get_by_role("button", name="完成", exact=True).click()
+        expect(cards).to_have_count(1)
+        page.reload()
+        expect(cards).to_have_count(len(notes))
+        expect(page.get_by_role("button", name="单列列表")).to_have_attribute("aria-pressed", "true")
+        expect(cards.first).to_contain_text("冬天")
+        page.get_by_role("button", name="双列卡片").click()
+        expect(page.locator(".idea-grid")).to_have_attribute("data-layout", "grid")
+
+    def test_goal_domain_and_quick_date_survive_reload(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        self.open_app(tab="goals")
+        page.get_by_role("button", name="新增目标", exact=True).first.click()
+        dialog = page.get_by_role("dialog", name="立下一个目标")
+        dialog.get_by_label("想做成什么").fill("整理十二张照片")
+        dialog.get_by_role("button", name="创作").click()
+        date = dialog.locator("#goal-due")
+        dialog.get_by_role("button", name="今天", exact=True).click()
+        today = date.input_value()
+        self.assertTrue(today)
+        dialog.get_by_role("button", name="清除日期").click()
+        expect(date).to_have_value("")
+        dialog.get_by_role("button", name="明天", exact=True).click()
+        tomorrow = date.input_value()
+        self.assertGreater(tomorrow, today)
+        dialog.get_by_role("button", name="立下目标").click()
+        card = page.locator(".goal-card.domain-create")
+        expect(card.locator(".goal-due")).to_have_attribute("datetime", tomorrow)
+        page.reload()
+        card.get_by_role("button", name="编辑目标").click()
+        expect(page.locator("#goal-due")).to_have_value(tomorrow)
+        expect(page.get_by_role("button", name="创作", exact=True)).to_have_attribute("aria-pressed", "true")
+
+    def test_chat_starters_drafts_and_history_search_and_delete(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        state = library()
+        state["chats"] = [dict(id=str(i), messages=[dict(id=f"u{i}", role="user", content=title),
+                                                   dict(id=f"a{i}", role="assistant", content=answer)])
+                          for i, (title, answer) in enumerate([("周末出行", "骑自行车去河边"), ("读书计划", "每天两页")])]
+        self.seed(state)
+        self.open_app(tab="ai")
+        composer = page.get_by_role("textbox", name="输入消息")
+        height = composer.bounding_box()["height"]
+        page.get_by_role("button", name="整理零散想法").click()
+        expect(composer).to_be_focused()
+        prompt = composer.input_value()
+        self.assertIn("整理", prompt)
+        self.assertGreater(composer.bounding_box()["height"], height)
+        expect(page.get_by_role("button", name="发送消息")).to_be_disabled()
+        history = page.get_by_role("button", name="对话记录", exact=True)
+        history.click()
+        expect(page.locator(".history-item")).to_have_count(2)
+        page.get_by_role("searchbox", name="搜索对话").fill("自行车")
+        expect(page.locator(".history-item")).to_have_count(1)
+        page.get_by_role("button", name="周末出行", exact=True).click()
+        expect(composer).to_have_value("")
+        composer.fill("沿哪条路骑？")
+        page.get_by_role("button", name="新对话", exact=True).click()
+        expect(composer).to_have_value(prompt)
+        history.click()
+        page.get_by_role("button", name="周末出行", exact=True).click()
+        expect(composer).to_have_value("沿哪条路骑？")
+        history.click()
+        delete = page.get_by_role("button", name="删除对话「周末出行」")
+        delete.click()
+        page.get_by_role("button", name="取消", exact=True).click()
+        expect(page.locator(".history-item")).to_have_count(2)
+        delete.click()
+        page.get_by_role("button", name="删除对话", exact=True).click()
+        expect(page.locator(".history-item")).to_have_count(1)
+        page.go_back()
+        expect(page.get_by_text("今天想聊点什么？")).to_be_visible()
+        expect(composer).to_have_value(prompt)
+        page.reload()
+        expect(composer).to_have_value("")
+        history.click()
+        expect(page.locator(".history-item")).to_have_count(1)
+
+    def test_fire_drafts_preview_and_apply_only_current_kind(self):
+        page = self.page
+        self.seed(library(idea("其他念头不应进入火种"), key="mock-key"))
+        self.context.add_init_script(script=r"""
+          window.fireRequests = [];
+          const realFetch = window.fetch;
+          window.fetch = async (url, options) => {
+            if (url !== 'https://api.deepseek.com/chat/completions') return realFetch(url, options);
+            fireRequests.push(JSON.parse(options.body));
+            const content = JSON.stringify({title: '明天先打开文档', evidence: '留待核实', body: '不相关的燃句'});
+            return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) +
+              '\n\ndata: {"choices":[{"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n');
+          };
+        """)
+        self.open_app(tab="fire")
+        decks = page.locator('.fire-decks [data-slot="0"]')
+        expect(decks).to_have_count(2)
+        self.assertEqual(decks.first.bounding_box()["height"], decks.last.bounding_box()["height"])
+        counter = decks.first.locator(".deck-count")
+        original = counter.inner_text()
+        decks.first.get_by_role("button", name="下一张").click()
+        expect(counter).not_to_have_text(original)
+        decks.first.get_by_role("button", name="上一张").click()
+        expect(counter).to_have_text(original)
+
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.get_by_role("button", name="新增火种", exact=True).click()
+        editor = page.get_by_role("dialog", name="添一张火种", exact=True)
+        main = editor.locator("#fire-main")
+        main.fill("打开文档")
+        editor.get_by_role("button", name="燃句", exact=True).click()
+        expect(main).to_have_value("")
+        main.fill("另一个私密草稿")
+        editor.get_by_role("button", name="方法", exact=True).click()
+        expect(main).to_have_value("打开文档")
+        for apply in (False, True):
+            editor.get_by_role("button", name="AI 优化", exact=True).click()
+            page.get_by_role("button", name="开始优化").click()
+            preview = page.get_by_role("dialog", name="预览修改")
+            expect(preview).to_contain_text("明天先打开文档")
+            expect(preview).not_to_contain_text("不相关的燃句")
+            expect(main).to_have_value("打开文档")
+            if apply:
+                preview.get_by_role("button", name="应用修改").click()
+            else:
+                page.keyboard.press("Escape")
+            expect(preview).not_to_be_visible()
+        for request in page.evaluate("fireRequests"):
+            request_text = json.dumps(request["messages"], ensure_ascii=False)
+            self.assertIn("打开文档", request_text)
+            self.assertNotIn("另一个私密草稿", request_text)
+            self.assertNotIn("其他念头不应进入火种", request_text)
+        expect(main).to_have_value("明天先打开文档")
+        expect(editor.get_by_label("研究依据")).to_have_value("留待核实")
+        url = editor.get_by_label("原文链接")
+        url.fill("example")
+        save = editor.get_by_role("button", name="收进火种")
+        save.click()
+        expect(url).to_be_focused()
+        expect(url).to_have_attribute("aria-invalid", "true")
+        url.fill("https://example.org/article")
+        save.click()
+        card = page.locator(".fire-grid .fire-card").filter(has_text="明天先打开文档")
+        expect(card).to_be_focused()
+        expect(card.locator("a")).to_have_attribute("href", "https://example.org/article")
+        page.get_by_role("button", name="火种筛选").click()
+        page.get_by_role("button", name="我写的", exact=True).click()
+        expect(page.locator(".fire-grid .fire-card")).to_have_count(1)
+        expect(card).to_be_visible()
+
+    def test_recent_search_and_long_single_line_highlighting(self):
+        page = self.page
+        note = idea("开头" + "很长的一行字" * 500 + "Ｍｅｍｏ八十七　冬天的渡口")
+        recent = [dict(idea(f"最近一次编辑 {i}", f"edit-{i}"), updatedAt=i+2) for i in range(4)]
+        self.seed(library(note, *recent))
+        self.open_app()
+        dialog = self.search_dialog()
+        results = dialog.locator(".search-result")
+        expect(results).to_have_count(3)
+        expect(results.first).to_contain_text("最近一次编辑 3")
+        field = dialog.get_by_role("searchbox")
+        field.fill("memo八十七 渡口")
+        expect(results).to_have_count(1)
+        expect(results.locator("mark")).to_have_text(["Ｍｅｍｏ八十七", "渡口"])
+        self.assertLess(len(results.inner_text()), 140)
+        field.press("ArrowDown")
+        expect(results).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("textbox", name="念头正文")).to_contain_text("冬天的渡口")
+
+    def test_trash_confirm_cancel_then_restore_without_losing_metadata(self):
+        page = self.page
+        self.seed(library(dict(idea("收藏一片叶子"), tags=["秋天"], pinned=True, pinnedAt=1)))
+        self.open_app()
+        page.locator(".idea-card-trash").click()
+        expect(page.locator(".idea-card")).to_have_count(0)
+        settings = self.settings()
+        settings.get_by_role("button", name="查看最近删除").click()
+        trash = page.get_by_role("dialog", name="最近删除", exact=True)
+        trash.get_by_role("button", name="彻底删除这一条").click()
+        confirm = page.get_by_role("dialog", name="彻底删除这条记录？")
+        expect(confirm).to_contain_text("收藏一片叶子")
+        expect(confirm.get_by_role("button", name="取消")).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(confirm).not_to_be_visible()
+        trash.get_by_role("button", name="恢复", exact=True).click()
+        expect(trash).to_contain_text("暂无删除记录")
+        page.reload()
+        card = page.locator(".idea-card")
+        expect(card).to_contain_text("收藏一片叶子")
+        expect(card).to_contain_text("已置顶")
+        expect(card).to_contain_text("秋天")
 
 
 if __name__ == "__main__":

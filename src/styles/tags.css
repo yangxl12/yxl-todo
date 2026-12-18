@@ -1,0 +1,135 @@
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: var(--paper-wash);
+  color: var(--ink-faint);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--lh-ui);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.tag-chip-editable {
+  max-width: 100%;
+  padding-right: 3px;
+  color: var(--ink-soft);
+  background: var(--accent-soft);
+}
+
+.tag-chip-editable > span { white-space: normal; overflow-wrap: anywhere; }
+.tag-chip-editable button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -1px -2px -1px 0;
+  border-radius: 50%;
+  color: var(--accent-text);
+  opacity: 0.7;
+  transition: opacity var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.tag-chip-editable button:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.tag-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 46px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper-raised);
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) ease;
+}
+
+.tag-editor:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.tag-editor-values {
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tag-input-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 145px;
+}
+
+.tag-input-icon {
+  flex: 0 0 auto;
+  color: var(--ink-ghost);
+}
+
+.tag-input-row input {
+  width: 100%;
+  min-height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  letter-spacing: 0;
+}
+
+.tag-input-row input::placeholder {
+  color: var(--ink-ghost);
+}
+
+.tag-input-row input:focus {
+  outline: 0;
+}
+
+.tag-suggestions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 0 2px;
+}
+
+.tag-suggestions-label {
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-caps);
+  color: var(--ink-ghost);
+}
+
+.tag-suggestion {
+  overflow-wrap: anywhere;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-inner);
+  background: var(--paper-wash);
+  color: var(--ink-faint);
+  font-size: var(--fs-micro);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.tag-suggestion:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+@media (pointer: coarse) {
+  .tag-chip-editable button { width: 36px; height: 36px; }
+  .tag-suggestion { min-height: 44px; }
+}

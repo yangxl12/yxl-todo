@@ -1,11 +1,17 @@
-import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { Button, IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
-import type { ChatConversation, ChatMessage } from '../../lib/types'
+import { isMac } from '../../lib/utils'
+import { ChatMessages } from './ChatMessages'
+import { useChatComposer } from './useChatComposer'
+import { ChatWelcome } from './ChatWelcome'
+import type { ChatConversation } from '../../lib/types'
 import { ChatMarkdown } from './ChatMarkdown'
 import type { ChatSession } from './useChat'
 
 interface ChatThreadProps {
+  id?: string
+  drafts: ChatSession['drafts']
   chat?: ChatConversation
   missing: boolean
   connected: boolean
@@ -18,42 +24,11 @@ interface ChatThreadProps {
   onSettings: () => void
 }
 
-const ChatMessages = memo(function ChatMessages({ messages, ideaExists, onIdea }: {
-  messages: ChatMessage[]
-  ideaExists: ChatThreadProps['ideaExists']
-  onIdea: ChatThreadProps['onIdea']
-}) {
-  return (
-    <ol className="chat-messages" aria-label="消息" aria-live="polite">
-      {messages.map((message) => {
-        const saved = message.role === 'assistant' && ideaExists(message.id)
-        return (
-          <li className={`chat-message chat-message-${message.role}`} key={message.id}>
-            {message.role === 'user' ? (
-              <p className="chat-user-text">
-                <span className="sr-only">你：</span>{message.content}
-              </p>
-            ) : (
-              <>
-                <span className="sr-only">AI：</span>
-                <ChatMarkdown text={message.content} />
-                <Button className="chat-save-idea" size="small" variant="ghost"
-                  icon={saved ? 'arrowUpRight' : 'notes'} onClick={() => onIdea(message.id, message.content)}>
-                  {saved ? '查看念头' : '存为念头'}
-                </Button>
-              </>
-            )}
-          </li>
-        )
-      })}
-    </ol>
-  )
-})
-
 export function ChatThread({
-  chat, missing, connected, replies, ideaExists, onIdea, onSend, onRetry, onStop, onSettings,
+  id, drafts, chat, missing, connected, replies, ideaExists, onIdea, onSend, onRetry, onStop, onSettings,
 }: ChatThreadProps) {
-  const [draft, setDraft] = useState('')
+  const { composer, draft, changeDraft } = useChatComposer(drafts, id)
+  const [showLatest, setShowLatest] = useState(false)
   const scrollArea = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const reply = useSyncExternalStore(replies.subscribe, () => chat && replies.get(chat.id))
@@ -61,16 +36,35 @@ export function ChatThread({
   const waiting = chat?.messages.at(-1)?.role === 'user'
   const canSend = connected && !running && Boolean(draft.trim())
 
+  const scrollToLatest = () => {
+    const area = scrollArea.current
+    if (!area) return
+    area.scrollTop = area.scrollHeight
+    follow.current = true
+    setShowLatest(false)
+  }
+
   useLayoutEffect(() => {
     const area = scrollArea.current
-    if (area && follow.current) area.scrollTop = area.scrollHeight
-  }, [chat?.messages, reply])
+    if (!area) return
+    const observer = new ResizeObserver(() => {
+      if (follow.current) area.scrollTop = area.scrollHeight
+    })
+    observer.observe(area)
+    return () => observer.disconnect()
+  }, [])
+
+  useLayoutEffect(() => {
+    const area = scrollArea.current
+    if (chat && area && follow.current) area.scrollTop = area.scrollHeight
+  }, [chat, reply])
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (canSend && onSend(draft.trim())) {
       follow.current = true
-      setDraft('')
+      setShowLatest(false)
+      changeDraft('')
     }
   }
 
@@ -82,6 +76,7 @@ export function ChatThread({
         onScroll={(event) => {
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
           follow.current = scrollHeight - scrollTop - clientHeight < 80
+          setShowLatest(!follow.current)
         }}
       >
         {chat ? (
@@ -100,7 +95,11 @@ export function ChatThread({
             {waiting ? (
               <div className="chat-pending">
                 {reply?.text ? <ChatMarkdown text={reply.text} /> : null}
-                {running && !reply?.text ? <p role="status">正在生成回复…</p> : null}
+                {running && !reply?.text && (
+                  <p className="chat-writing" role="status">
+                    <Icon name="ai" size={18} />正在生成回复<span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>
+                  </p>
+                )}
                 {!running && connected ? (
                   <div className="chat-retry">
                     {reply?.notice ? <p role="status">{reply.notice}</p> : null}
@@ -113,34 +112,40 @@ export function ChatThread({
             ) : null}
           </div>
         ) : (
-          <div className="chat-empty">
-            <Icon name="ai" size={64} />
-            <p>{missing ? '找不到这段对话' : '开始一段对话'}</p>
-          </div>
+          <ChatWelcome missing={missing} onPrompt={prompt => {
+            changeDraft(draft.trim() ? `${prompt.trimEnd()}\n${draft}` : prompt)
+            composer.current?.focus()
+          }} />
         )}
       </div>
 
       <div className="chat-compose">
+        {chat && showLatest && (
+          <IconButton className="chat-latest" icon="arrowDown" label="回到最新消息" onClick={scrollToLatest} />
+        )}
         {!connected ? (
           <div className="chat-connect">
-            <span>连接 DeepSeek 后即可使用 AI 对话。</span>
-            <Button size="small" variant="secondary" onClick={onSettings}>配置 API Key</Button>
+            <span>连接 DeepSeek 后即可发送</span>
+            <Button size="small" variant="ghost" onClick={onSettings}>配置 API Key</Button>
           </div>
         ) : null}
         <form className="chat-form" onSubmit={submit}>
           <textarea
+            ref={composer}
             aria-label="输入消息"
-            placeholder="输入消息"
+            placeholder={chat ? '继续聊聊…' : '输入消息…'}
             rows={1}
             value={draft}
-            disabled={!connected}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => changeDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key !== 'Enter' || (!event.ctrlKey && !event.metaKey) || event.nativeEvent.isComposing) return
+              if (event.key !== 'Enter' || (!event.ctrlKey && !event.metaKey) || event.nativeEvent.isComposing || event.keyCode === 229) return
               event.preventDefault()
               event.currentTarget.form?.requestSubmit()
             }}
           />
+          {connected && !running && !draft.includes('\n') && (
+            <kbd aria-hidden="true">{isMac() ? '⌘' : 'Ctrl'} + Enter</kbd>
+          )}
           {running ? (
             <IconButton className="chat-send" icon="stop" label="停止生成" onClick={onStop} />
           ) : (
