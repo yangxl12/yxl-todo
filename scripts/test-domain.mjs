@@ -11,6 +11,7 @@ const { moveToTrash, restoreFromTrash, reduceData } = await server.ssrLoadModule
 const { TRASH_LIMIT_BYTES, measureTrashEntry } = await server.ssrLoadModule('/src/lib/trash.ts')
 const { polishText, checkDeepSeekKey } = await server.ssrLoadModule('/src/lib/deepseek.ts')
 const { groupGoals } = await server.ssrLoadModule('/src/features/goals/taskUtils.ts')
+const { normalizeIdeaMarkdown } = await server.ssrLoadModule('/src/features/ideas/normalizeIdeaMarkdown.ts')
 const { parseDateKey } = await server.ssrLoadModule('/src/lib/date.ts')
 const { FIRE_ITEMS, getDailyFireIndex } = await server.ssrLoadModule('/src/features/fire/fireContent.ts')
 
@@ -27,6 +28,30 @@ const task = (id) => ({
 })
 const goal = (id, tasks = [task('step')]) => ({
   id, title: '方向', why: '', domain: 'life', dueDate: '2026-11-28', createdAt: 1, updatedAt: 1, tasks,
+})
+
+test('念头还原转义的 Markdown 标记，保留引用内容、代码和普通反斜杠', () => {
+  const literal = [
+    '路径 C:\\_old\\_new 和公式 \\(x + y\\)，单个 \\* 星号',
+    '`\\*\\*原文\\*\\*` 和 [链接](https://example.org/\\_a\\_b)',
+    '```text\n\\## 标题\n\\- \\*\\*保持原样\\*\\*\n```',
+    '    \\## 缩进代码',
+  ].join('\n\n')
+  const input = [
+    '\\## 标题',
+    '\\- \\*\\*文稿\\*\\*与\\*\\*笔记\\*\\*',
+    '1\\. 函数 \\`f(x)\\`',
+    '\\#\\#\\# 小标题',
+    '\\> \\**重点\\**',
+    '<br />',
+    literal,
+  ].join('\r\n\r\n')
+  const expected = [
+    '## 标题', '- **文稿**与**笔记**', '1. 函数 `f(x)`', '### 小标题',
+    '> **重点**', '<br />', literal,
+  ].join('\r\n\r\n')
+  assert.equal(normalizeIdeaMarkdown(input), expected)
+  assert.equal(normalizeIdeaMarkdown(expected), expected)
 })
 
 test('旧备份无需修复，新增的念头布局偏好可随备份往返', () => {

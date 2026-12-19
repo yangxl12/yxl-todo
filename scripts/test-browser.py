@@ -420,6 +420,81 @@ class BrowserTest(unittest.TestCase):
         page.locator(".idea-card-open").click()
         expect(heading).to_be_visible()
 
+    def test_idea_markdown_escaped_paste_and_saved_note(self):
+        page = self.page
+        self.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        escaped = (
+            r"两种版本：\*\*文稿\*\*和\*\*笔记\*\*。" "\n\n<br />\n\n"
+            r"\## 一句话主旨" "\n\n"
+            r"\- \*\*判断：\*\*观察结果" "\n\n"
+            r"\- 状态转换函数 \`New State = f(Current State)\`。" "\n\n"
+            r"\## 总结" "\n\n"
+            r"记住\*\*“状态”\*\*的含义。"
+        )
+        self.seed(library(idea(escaped)))
+        self.open_app()
+        editor = page.get_by_role("textbox", name="念头正文")
+
+        def check(root):
+            expect(root.locator("h2")).to_have_text(["一句话主旨", "总结"])
+            expect(root.locator("strong")).to_have_text(["文稿", "笔记", "判断：", "“状态”"])
+            expect(root.locator("li")).to_have_count(2)
+            expect(root.locator("li code")).to_have_text("New State = f(Current State)")
+
+        check(page.locator(".idea-card"))
+        page.locator(".idea-card-open").click()
+        check(editor)
+        source = page.get_by_role("button", name="源码")
+        source.click()
+        expect(editor).to_have_value(escaped)
+        source.click()
+        page.get_by_role("button", name="完成", exact=True).click()
+        self.assertEqual(page.evaluate(READ_DB, "data")["ideas"][0]["text"], escaped)
+
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        expect(editor).to_be_focused()
+        page.evaluate("text => navigator.clipboard.writeText(text)", escaped)
+        editor.press("ControlOrMeta+v")
+        check(editor)
+        editor.press("ControlOrMeta+z")
+        expect(editor.locator("h2")).to_have_count(0)
+        editor.press("ControlOrMeta+Shift+z")
+        check(editor)
+        source.click()
+        raw = editor.input_value()
+        self.assertIn("## 一句话主旨", raw)
+        self.assertIn("**判断：**观察结果", raw)
+        self.assertNotIn("\\", raw)
+        page.get_by_role("button", name="完成", exact=True).click()
+        page.reload()
+        page.locator(".idea-card-open").first.click()
+        check(editor)
+
+    def test_idea_markdown_bulk_input_replaces_selection_and_formats_ime(self):
+        self.open_app()
+        page = self.page
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        editor = page.get_by_role("textbox", name="念头正文")
+        editor.fill("保留前文")
+        editor.press("ControlOrMeta+End")
+        page.keyboard.insert_text("## 标题\n\n**重点**\n\n- 列表")
+        expect(editor.locator(":scope > p").first).to_have_text("保留前文")
+        expect(editor.locator("h2")).to_have_text("标题")
+        expect(editor.locator("strong")).to_have_text("重点")
+        expect(editor.locator("li")).to_have_count(1)
+        editor.press("ControlOrMeta+a")
+        page.keyboard.insert_text("\u200b##\u00a0新标题\n\n-\u3000第一项")
+        expect(editor.locator("h2")).to_have_text("新标题")
+        expect(editor.locator("li")).to_have_text("第一项")
+        expect(editor).not_to_contain_text("保留前文")
+        editor.press("ControlOrMeta+End")
+        cdp = self.context.new_cdp_session(page)
+        cdp.send("Input.imeSetComposition", {"text": "abc", "selectionStart": 3, "selectionEnd": 3})
+        cdp.send("Input.insertText", {"text": "### 短语\n\n**内容**\n\n- 结束"})
+        expect(editor.locator("h3")).to_have_text("短语")
+        expect(editor.locator("strong")).to_have_text("内容")
+        expect(editor.locator("li")).to_have_count(2)
+
     def test_idea_markdown_paste_formats_and_literal_code(self):
         page = self.page
         self.open_app()
@@ -434,6 +509,10 @@ class BrowserTest(unittest.TestCase):
               element.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles: true, cancelable: true}));
             }""", formats)
 
+        paste({"text/html": '<pre data-pm-slice="1 1 []">## 仅有网页格式\n\n**说明**</pre>'})
+        expect(editor.locator("h2")).to_have_text("仅有网页格式")
+        expect(editor.locator("strong")).to_have_text("说明")
+        editor.press("ControlOrMeta+z")
         paste({"text/plain": "## 标题\n\n**要点**", "text/html": "<div>## 标题</div><div>**要点**</div>"})
         expect(editor.locator("h2")).to_have_text("标题")
         expect(editor.locator("strong")).to_have_text("要点")

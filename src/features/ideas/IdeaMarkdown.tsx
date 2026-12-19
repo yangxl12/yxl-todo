@@ -2,7 +2,9 @@ import type { Parent } from 'mdast'
 import { memo, useId } from 'react'
 import Markdown, { defaultUrlTransform } from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
+import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly'
 import remarkGfm from 'remark-gfm'
+import { normalizeIdeaMarkdown } from './normalizeIdeaMarkdown'
 
 const imageDataUrl = /^data:image\/(?:png|jpeg|gif|webp|avif|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon);base64,/i
 const plainParagraph = /^[\p{L}\p{N}][\p{L}\p{N} \u3000-\u303f\uff01-\uff60]*$/u
@@ -44,7 +46,7 @@ export const IdeaMarkdown = memo(function IdeaMarkdown({ text }: { text: string 
   return (
     <div className="idea-card-text idea-markdown">
       <Markdown
-        remarkPlugins={[remarkGfm, remarkBreaks, renderMarkdownBreaks]}
+        remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkBreaks, renderMarkdownBreaks]}
         remarkRehypeOptions={{ clobberPrefix: `note-${id}-` }}
         urlTransform={(url, key) => key === 'src' && imageDataUrl.test(url) ? url : defaultUrlTransform(url)}
         components={{
@@ -65,7 +67,7 @@ export const IdeaMarkdown = memo(function IdeaMarkdown({ text }: { text: string 
           table: ({ children }) => <div className="idea-markdown-table"><table>{children}</table></div>,
         }}
       >
-        {previewSource(text)}
+        {normalizeIdeaMarkdown(previewSource(text))}
       </Markdown>
     </div>
   )

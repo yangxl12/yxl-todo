@@ -26,10 +26,12 @@
     "@lezer/highlight": "^1.2.5",
     "@milkdown/crepe": "^7.24.0",
     "@milkdown/kit": "^7.24.0",
+    "mdast-util-from-markdown": "^2.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "remark-breaks": "^4.0.0",
+    "remark-cjk-friendly": "^2.3.4",
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {

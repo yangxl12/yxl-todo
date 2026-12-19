@@ -11,7 +11,7 @@ import { table } from '@milkdown/crepe/feature/table'
 import { toolbar } from '@milkdown/crepe/feature/toolbar'
 import { editorViewOptionsCtx, parserCtx, serializerCtx } from '@milkdown/kit/core'
 import { listenerConfigCtx } from '@milkdown/kit/plugin/listener'
-import { hardbreakAttr, hardbreakSchema } from '@milkdown/kit/preset/commonmark'
+import { hardbreakAttr, hardbreakSchema, remarkCjkFriendlyPlugin } from '@milkdown/kit/preset/commonmark'
 import { InputRule } from '@milkdown/kit/prose/inputrules'
 import { Selection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
@@ -151,6 +151,6 @@ export function createIdeaEditor(root: HTMLElement, markdown: string, hint: stri
       ],
       toDOM: (node) => ['br', inner.get(hardbreakAttr.key)(node)],
     }))
-  }).use(linkAndImageInput)
+  }).use(remarkCjkFriendlyPlugin).use(linkAndImageInput)
   return editor
 }

@@ -1,107 +1,106 @@
-import { Slice, type Fragment } from '@milkdown/kit/prose/model'
-import { TextSelection } from '@milkdown/kit/prose/state'
-import type { EditorProps } from '@milkdown/kit/prose/view'
+import type { ResolvedPos } from '@milkdown/kit/prose/model'
+import { TextSelection, type EditorState, type Selection } from '@milkdown/kit/prose/state'
+import type { EditorProps, EditorView } from '@milkdown/kit/prose/view'
 import type { Parser } from '@milkdown/kit/transformer'
+import { parseFormatted, transferSlice } from './ideaMarkdownTransfer'
 
-const markdownHint = /[#*_~>+\[|`-]|^\d+[.)]\s/m
+const markdownHint = /[#*_~>+\[|`=.-]/
 
-function hasFormatting(content: Fragment) {
-  let formatted = false
-  content.descendants((node) => {
-    if (node.marks.length || !['paragraph', 'text', 'hardbreak'].includes(node.type.name)) {
-      formatted = true
-    }
-    return !formatted
-  })
-  return formatted
+function inCode(state: EditorState, pos: ResolvedPos) {
+  const marks = pos.pos === state.selection.from ? state.storedMarks ?? pos.marks() : pos.marks()
+  return pos.parent.type.spec.code || marks.some((mark) => mark.type.spec.code)
 }
 
-function parseFormatted(parse: Parser, text: string, paste = false) {
-  try {
-    let doc = parse(text)
-    const first = doc.firstChild
-    // A copied response may have a single Markdown fence around the document.
-    // Leave ordinary code samples and fences inside the response alone.
-    if (paste && doc.childCount === 1 && first?.type.name === 'code_block' &&
-        /^(md|markdown)$/i.test(first.attrs.language)) {
-      const inner = parse(first.textContent)
-      if (hasFormatting(inner.content)) doc = inner
-    }
-    if (!hasFormatting(doc.content)) return null
-
-    // Only paragraphs can join the text around the cursor. Opening a heading
-    // or list here would merge its first line into the preceding paragraph.
-    return new Slice(doc.content,
-      doc.firstChild?.type.name === 'paragraph' ? 1 : 0,
-      doc.lastChild?.type.name === 'paragraph' ? 1 : 0)
-  } catch {
-    return null
+function insertMarkdown(view: EditorView, from: number, to: number, text: string, parse: Parser) {
+  const { state } = view
+  if (inCode(state, state.doc.resolve(from))) return false
+  const slice = parseFormatted(parse, text)
+  if (!slice) return false
+  const tr = state.tr
+  if (from !== state.selection.from || to !== state.selection.to) {
+    tr.setSelection(TextSelection.create(state.doc, from, to))
   }
+  view.dispatch(tr.replaceSelection(slice).scrollIntoView())
+  return true
 }
 
-function clipboardMarkdown(data: DataTransfer, htmlSlice: Slice) {
-  const html = data.getData('text/html')
-  if (data.files.length || html.includes('data-pm-slice')) return ''
-  const markdown = data.getData('text/markdown')
-  if (markdown) return markdown
+type InputProps = Pick<EditorProps, 'handleDOMEvents' | 'handleTextInput' | 'handlePaste' | 'handleDrop'>
 
-  const text = data.getData('text/plain')
-  if (!markdownHint.test(text)) return ''
-  const editorData = data.getData('vscode-editor-data')
-  if (editorData) {
-    try {
-      const language = JSON.parse(editorData)?.mode
-      return language === 'markdown' || language === 'plaintext' ? text : ''
-    } catch {
-      return ''
-    }
-  }
-  if (!html || !hasFormatting(htmlSlice.content)) return text
-
-  // Some clipboard producers wrap raw Markdown in <pre> or styled spans.
-  // Prefer existing rich HTML when its visible text is already formatted.
-  if (htmlSlice.content.childCount === 1 && htmlSlice.content.firstChild?.type.spec.code) {
-    const language = /<(?:pre|code)\b[^>]*?(?:data-language=["']|language-)([\w+#.-]+)/i.exec(html)?.[1]
-    if (language && !/^(md|markdown|plaintext|text)$/i.test(language)) return ''
-    return text
-  }
-  // A styled HTML preview can also omit the original Markdown markers.
-  // List numbers alone are ambiguous: browsers add them to copied rich lists.
-  if (/^ {0,3}#{1,6}\s|(\*\*|__|~~|`).+?\1|\[[^\]\n]+\]\(|^\|.+\|/m.test(text)) return text
-  const visible = htmlSlice.content.textBetween(0, htmlSlice.content.size, '\n', '\n')
-  return /^ {0,3}(?:[-+*>]|\d+[.)])\s/m.test(visible) ? text : ''
-}
-
-export function markdownInput(getParser: () => Parser): Pick<EditorProps, 'handleTextInput' | 'handlePaste'> {
+export function markdownInput(getParser: () => Parser): InputProps {
+  let composition: Selection | null = null
   return {
-    handlePaste(view, event, htmlSlice) {
+    handlePaste(view, event, original) {
       const data = event.clipboardData
-      const { $from } = view.state.selection
-      if (!data || $from.parent.type.spec.code || $from.marks().some((mark) => mark.type.spec.code)) return false
-      const text = clipboardMarkdown(data, htmlSlice)
-      if (!text) return false
-      const slice = parseFormatted(getParser(), text, true)
+      const { state } = view
+      if (!data) return false
+      if (inCode(state, state.selection.$from)) {
+        const text = data.getData('text/plain')
+        if (!text) return false
+        view.dispatch(state.tr.insertText(text.replace(/\r\n?/g, '\n')).scrollIntoView())
+        return true
+      }
+      const slice = transferSlice(getParser(), data, original)
       if (!slice) return false
-      view.dispatch(view.state.tr.replaceSelection(slice)
+      view.dispatch(state.tr.replaceSelection(slice)
         .setMeta('paste', true).setMeta('uiEvent', 'paste').scrollIntoView())
       return true
     },
 
+    handleDrop(view, event, original) {
+      if (view.dragging || !event.dataTransfer) return false
+      const target = view.posAtCoords({ left: event.clientX, top: event.clientY })
+      if (!target || inCode(view.state, view.state.doc.resolve(target.pos))) return false
+      const slice = transferSlice(getParser(), event.dataTransfer, original)
+      if (!slice) return false
+      view.dispatch(view.state.tr.replaceRange(target.pos, target.pos, slice).setMeta('uiEvent', 'drop'))
+      view.focus()
+      return true
+    },
+
+    handleDOMEvents: {
+      beforeinput(view, event) {
+        // A single multiline insert becomes several DOM mutations and never
+        // reaches handleTextInput as a complete document.
+        if (!event.cancelable || event.isComposing || event.inputType !== 'insertText' ||
+            !event.data || !/[\r\n]/.test(event.data)) return false
+        const { from, to } = view.state.selection
+        if (!insertMarkdown(view, from, to, event.data, getParser())) return false
+        event.preventDefault()
+        return true
+      },
+      compositionstart() {
+        composition = null
+      },
+      compositionupdate(view) {
+        // ProseMirror synchronizes the native selection during compositionstart.
+        composition ??= view.state.selection
+      },
+      compositionend(view, event) {
+        const start = composition
+        composition = null
+        const text = event.data?.replace(/\r\n?/g, '\n')
+        if (!start || !text || text.length < 2 || !markdownHint.test(text)) return
+        // Wait until the DOM changes are committed. Chromium can reorder
+        // delimiters across lines during composition, so use the IME result
+        // only when it fits the changed range and both sides are untouched.
+        setTimeout(() => {
+          if (view.isDestroyed || view.composing) return
+          const { doc } = view.state
+          const before = start.$from.doc
+          const from = start.from
+          const to = start.to + doc.content.size - before.content.size
+          if (from >= to || to > doc.content.size || doc.textBetween(from, to, '\n', '\n').length !== text.length ||
+              !doc.content.cut(0, from).eq(before.content.cut(0, from)) ||
+              !doc.content.cut(to).eq(before.content.cut(start.to))) return
+          insertMarkdown(view, from, to, text, getParser())
+        }, 0)
+      },
+    },
+
     handleTextInput(view, from, to, text, insertText) {
-      // Some keyboards insert a whole phrase in one event. Milkdown's mark
-      // rules assume only the final character is missing from the document.
+      // Milkdown's typing rules assume only the final character is missing.
       if (text.length < 2 || view.composing || !markdownHint.test(text)) return false
-      const { state } = view
-      const pos = state.doc.resolve(from)
-      const wholeLine = pos.parent.type.name === 'paragraph' && from === pos.start() && to === pos.end()
-      const slice = parseFormatted(getParser(), text)
-      if (slice && !pos.parent.type.spec.code && !(state.storedMarks ?? pos.marks()).length &&
-          (wholeLine || slice.content.firstChild?.type.name === 'paragraph')) {
-        const range = TextSelection.create(state.doc, from, to)
-        view.dispatch(state.tr.setSelection(range).replaceSelection(slice).scrollIntoView())
-      } else {
-        view.dispatch(insertText())
-      }
+      if (!insertMarkdown(view, from, to, text, getParser())) view.dispatch(insertText())
       return true
     },
   }

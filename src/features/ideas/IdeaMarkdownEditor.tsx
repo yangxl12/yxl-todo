@@ -5,6 +5,7 @@ import { setMarkdown } from '@milkdown/kit/utils'
 import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { caretLineBottom } from '../../lib/caretLine'
 import { createIdeaEditor } from './ideaEditor'
+import { normalizeIdeaMarkdown } from './normalizeIdeaMarkdown'
 import { SourceHistory, type HistoryAction, type IdeaEditorHistory } from './sourceHistory'
 
 export interface IdeaEditorHandle {
@@ -45,7 +46,7 @@ export function IdeaMarkdownEditor({
     }
     if (inSource || editor.current === null || shownText.current === text) return
     shownText.current = text
-    editor.current.editor.action(setMarkdown(text, { addToHistory: false }))
+    editor.current.editor.action(setMarkdown(normalizeIdeaMarkdown(text), { addToHistory: false }))
   }, [text, inSource, onChange, onHistoryChange])
 
   useLayoutEffect(() => {
@@ -66,7 +67,7 @@ export function IdeaMarkdownEditor({
     const mount = document.createElement('div')
     element.appendChild(mount)
     const startText = handlers.current.text
-    const instance = createIdeaEditor(mount, startText, placeholder)
+    const instance = createIdeaEditor(mount, normalizeIdeaMarkdown(startText), placeholder)
     let mounted = true
     instance.on((listener) => {
       listener.stateUpdated((_ctx, state, previous) => {
@@ -96,7 +97,9 @@ export function IdeaMarkdownEditor({
       editor.current = instance
       const current = handlers.current
       shownText.current = current.text
-      if (current.text !== startText) instance.editor.action(setMarkdown(current.text, { addToHistory: false }))
+      if (current.text !== startText) {
+        instance.editor.action(setMarkdown(normalizeIdeaMarkdown(current.text), { addToHistory: false }))
+      }
       if (current.inSource || (!composing && !window.matchMedia('(hover: hover) and (pointer: fine)').matches)) return
       instance.editor.action((ctx) => {
         const view = ctx.get(editorViewCtx)
