@@ -1,5 +1,5 @@
 import { POLISH_MODEL } from './models'
-import { makePolishPrompt, type PolishMode, type PolishStyle } from './polishPrompts'
+import { makePolishPrompt, type PolishMode } from './polishPrompts'
 import type { ChatMessage } from './types'
 
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com'
@@ -44,7 +44,6 @@ type ChatOptions = {
 export interface PolishOptions {
   apiKey: string
   mode: PolishMode
-  style?: PolishStyle
   text: string
   thinking: boolean
   signal?: AbortSignal
@@ -101,8 +100,6 @@ function mapUsage(raw: unknown): TokenUsage | null {
     reasoningTokens: number(details.reasoning_tokens),
   }
 }
-
-const TEMPERATURES: Record<PolishMode, number> = { clear: 0.3, concise: 0.4, literary: 0.65 }
 
 function trackRequest(signal: AbortSignal | undefined, idleMs: number, timeout: DeepSeekError) {
   const controller = new AbortController()
@@ -278,19 +275,19 @@ export async function chatText(options: ChatOptions): Promise<ChatResult> {
   }
 }
 
-export function polishText(options: PolishOptions): Promise<ChatResult> {
-  const { apiKey, mode, style, thinking, text, signal, onContent, onReasoning, onUsage } = options
-  return chatText({
-    apiKey,
-    system: makePolishPrompt(mode, style),
+export async function polishText(options: PolishOptions): Promise<ChatResult> {
+  const { mode, text, onContent, ...request } = options
+  const format = (value: string) => mode === 'summarize'
+    ? value.replace(/([。！？；，：、])?[\r\n\u2028\u2029]+\s*/gu, (_, mark) => mark ?? ' ')
+    : value
+  const result = await chatText({
+    ...request,
+    system: makePolishPrompt(mode),
     user: text,
-    thinking,
-    temperature: TEMPERATURES[mode],
-    signal,
-    onContent,
-    onReasoning,
-    onUsage,
+    temperature: 0.3,
+    onContent: onContent && (value => onContent(format(value))),
   })
+  return { ...result, text: format(result.text) }
 }
 
 export async function checkDeepSeekKey(apiKey: string): Promise<number> {

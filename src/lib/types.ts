@@ -91,13 +91,19 @@ export interface ChatMessage {
 }
 
 export interface FireChatSource {
+  kind?: 'fire'
   title: string
+  content: string
+}
+
+export interface IdeaChatSource {
+  kind: 'idea'
   content: string
 }
 
 export interface ChatConversation {
   id: string
-  source?: FireChatSource
+  source?: FireChatSource | IdeaChatSource
   messages: ChatMessage[]
 }
 

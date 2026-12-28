@@ -3,7 +3,6 @@ import { CopyButton } from '../../components/CopyButton'
 import { Icon } from '../../components/Icon'
 import type { TokenUsage } from '../../lib/deepseek'
 import { cx, formatNumber } from '../../lib/utils'
-import { modeName, styleName } from './PolishOptions'
 import type { RunOutput } from './usePolishRun'
 
 function usageLine(usage: TokenUsage | null): string | null {
@@ -42,13 +41,11 @@ export function PolishResult({ output, unchanged }: { output: RunOutput; unchang
   }, [content, isRunning])
 
   if (!input || !(isRunning || content.trim() || runState === 'stopped')) return null
+  const label = input.mode === 'summarize' ? '总结' : '优化'
   return (
     <div className="ai-result-block" ref={block}>
       <div className="ai-result-head">
-        <span className="field-label">
-          落笔 · {modeName(input.mode)}
-          {input.mode === 'literary' ? ` · ${styleName(input.style ?? 'cold')}` : ''}
-        </span>
+        <span className="field-label">{label}结果</span>
         {runState === 'done' ? (
           <span className="ai-done-mark">
             <Icon name="checkCircle" size={14} /> 完成
@@ -90,11 +87,11 @@ export function PolishResult({ output, unchanged }: { output: RunOutput; unchang
         {isRunning && content ? <span className="typing-caret" aria-hidden="true" /> : null}
       </div> : null}
 
-      {unchanged ? <p className="inline-note">这次润色保留了原来的写法。</p> : null}
+      {unchanged ? <p className="inline-note">{label}结果与原文相同。</p> : null}
 
       {runState === 'truncated' ? (
         <p className="inline-note">
-          只收到部分文字。可以复制片段，或重新润色。
+          只收到部分文字。可以复制片段，或再试一次。
         </p>
       ) : null}
 
@@ -102,8 +99,8 @@ export function PolishResult({ output, unchanged }: { output: RunOutput; unchang
         <div className="ai-result-meta tabular">
           {copyFailed ? (
             <span className="field-error" role="alert">无法复制，请选中文字手动复制。</span>
-          ) : <span>{usageLine(usage) ?? (runState === 'done' ? 'DeepSeek 已完成这次润色' : '润色片段')}</span>}
-          <CopyButton text={content} label="复制润色结果" onResult={done => setCopyFailed(!done)} />
+          ) : <span>{usageLine(usage) ?? `${content.length} 字`}</span>}
+          <CopyButton text={content} label={`复制${label}结果`} onResult={done => setCopyFailed(!done)} />
         </div>
       ) : null}
     </div>

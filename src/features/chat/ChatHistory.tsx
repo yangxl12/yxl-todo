@@ -3,6 +3,7 @@ import { IconButton } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import type { ChatConversation } from '../../lib/types'
+import { chatTitle } from './chatContext'
 
 interface ChatHistoryProps {
   chats: ChatConversation[]
@@ -20,7 +21,8 @@ export function ChatHistory({ chats, currentId, onSelect, onRemove }: ChatHistor
   const previewId = useId()
   const term = normalize(query.trim())
   const results = useMemo(() => term ? chats.filter(chat =>
-    normalize(chat.source?.title ?? '').includes(term) || chat.messages.some(message => normalize(message.content).includes(term)),
+    normalize(chat.source?.kind === 'idea' ? chat.source.content : chat.source?.title ?? '').includes(term)
+      || chat.messages.some(message => normalize(message.content).includes(term)),
   ) : chats, [chats, term])
 
   return (
@@ -37,7 +39,9 @@ export function ChatHistory({ chats, currentId, onSelect, onRemove }: ChatHistor
       {results.length ? (
         <ul>
           {results.map((chat, index) => {
-            const title = (chat.source?.title ?? chat.messages[0].content).replace(/\s+/g, ' ')
+            const title = chatTitle(chat).replace(/\s+/g, ' ')
+            const idea = chat.source?.kind === 'idea'
+            const fire = chat.source && !idea
             const last = chat.messages.at(-1)
             const preview = last && chat.messages.length > 1
               ? last.content.slice(0, 130).replace(/^#{1,6}\s+/, '').replace(/\s+/g, ' ')
@@ -45,12 +49,12 @@ export function ChatHistory({ chats, currentId, onSelect, onRemove }: ChatHistor
             return (
               <li key={chat.id}>
                 <div className="history-entry">
-                  <span className={chat.source ? 'history-symbol is-fire' : 'history-symbol'}>
-                    <Icon name={chat.source ? 'flame' : 'ai'} size={19} />
+                  <span className={fire ? 'history-symbol is-fire' : 'history-symbol'}>
+                    <Icon name={fire ? 'flame' : idea ? 'notes' : 'ai'} size={19} />
                   </span>
                   <div className="history-copy">
                     <button type="button" className="history-item" aria-current={currentId === chat.id ? 'true' : undefined}
-                      aria-label={chat.source ? `火种解读：${title}` : title} aria-describedby={`${previewId}-${index}`}
+                      aria-label={fire ? `火种解读：${title}` : title} aria-describedby={`${previewId}-${index}`}
                       onClick={() => onSelect(chat.id)}>{title}</button>
                     <span id={`${previewId}-${index}`}>{preview}</span>
                   </div>

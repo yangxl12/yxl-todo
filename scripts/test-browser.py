@@ -1131,13 +1131,17 @@ class BrowserTest(unittest.TestCase):
           visualViewport.dispatchEvent(new Event('resize'));
         }""")
         self.page.get_by_role("button", name="AI 润色", exact=True).click()
-        ai = self.page.get_by_role("dialog", name="让文字更靠近你")
+        ai = self.page.get_by_role("dialog", name="AI 润色")
+        actions = ai.get_by_role("group", name="润色方式").get_by_role("button")
+        expect(actions).to_have_count(3)
+        for index, label in enumerate(("优化内容", "总结内容", "跳转 AI")):
+            expect(actions.nth(index)).to_have_accessible_name(label)
         # 键盘弹起时润色面板整体坐在键盘上方，输入框不会被它压住。
         self.page.wait_for_function("""() => {
           const sheet = document.querySelector('.modal.is-open');
           return sheet && sheet.getBoundingClientRect().bottom <= 501;
         }""")
-        ai.get_by_role("button", name="开始润色").click()
+        ai.get_by_role("button", name="优化内容").click()
         self.page.wait_for_function("mockStreams.length === 1")
         answer(0, "不完整")
         expect(ai.get_by_text("只收到部分文字。", exact=False)).to_be_visible()
@@ -1145,7 +1149,7 @@ class BrowserTest(unittest.TestCase):
         ai.get_by_role("button", name="再试一次").click()
         self.page.wait_for_function("mockStreams.length === 2")
         ai.get_by_role("button", name="停下").click()
-        ai.get_by_role("button", name="重新落笔").click()
+        ai.get_by_role("button", name="再试一次").click()
         self.page.wait_for_function("mockStreams.length === 3")
         answer(1, "旧请求", True)
         answer(2, "本次润色", True)
@@ -1153,31 +1157,151 @@ class BrowserTest(unittest.TestCase):
         self.page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
             configurable: true, value: { writeText: async () => { throw new Error('denied') } }
         })""")
-        ai.get_by_role("button", name="复制润色结果").click()
+        ai.get_by_role("button", name="复制优化结果").click()
         expect(ai.get_by_role("alert")).to_have_text("无法复制，请选中文字手动复制。")
         expect(ai.get_by_text("旧请求", exact=True)).to_have_count(0)
         expect(ai.get_by_role("button", name="替换原文")).to_be_visible()
-        ai.get_by_role("button", name="文气").click()
-        expect(ai.get_by_text("落笔 · 理顺", exact=True)).to_be_visible()
+        expect(ai.get_by_text("优化结果", exact=True)).to_be_visible()
+        ai.get_by_role("button", name="返回").click()
+        expect(actions).to_have_count(3)
         self.page.keyboard.press("Escape")
         expect(ai).not_to_be_visible()
         expect(original).to_be_focused()
         expect(original).to_have_text("待润色原文")
         self.page.get_by_role("button", name="AI 润色", exact=True).click()
         expect(ai.get_by_role("button", name="替换原文")).to_have_count(0)
-        ai.get_by_role("button", name="开始润色").click()
+        ai.get_by_role("button", name="总结内容").click()
         self.page.wait_for_function("mockStreams.length === 4")
         answer(3, "待润色原文", True)
-        expect(ai.get_by_text("这次润色保留了原来的写法。")).to_be_visible()
+        expect(ai.get_by_text("总结结果与原文相同。")).to_be_visible()
         expect(ai.get_by_role("button", name="替换原文")).to_have_count(0)
         ai.get_by_role("button", name="再来一版").click()
         self.page.wait_for_function("mockStreams.length === 5")
-        answer(4, "已完成版本", True)
+        answer(4, "已完成。\n\n等待确认。", True)
+        expect(ai.get_by_role("button", name="复制总结结果")).to_be_visible()
         ai.get_by_role("button", name="替换原文").click()
-        expect(original).to_have_text("已完成版本")
+        expect(original).to_have_text("已完成。等待确认。")
         self.page.get_by_role("button", name="撤回", exact=True).click()
         expect(original).to_have_text("待润色原文")
         self.assertEqual(self.page.evaluate("mockModels"), ["deepseek-flash"] * 5)
+
+    def test_polish_key_retry_keeps_selected_action(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 630})
+        self.seed(library(idea("明天去图书馆读书，明天要记得带证。")))
+        self.open_app(tab="ideas/note")
+        page.evaluate(r"""() => {
+          window.requests = [];
+          window.fetch = async (url, {body, headers}) => {
+            requests.push(JSON.parse(body));
+            if (headers.Authorization !== 'Bearer mock-key') return new Response('', {status: 401});
+            return new Response('data: {"choices":[{"delta":{"content":"明天带证去图书馆读书。"}}]}\n\n' +
+              'data: {"choices":[{"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n');
+          };
+        }""")
+        page.get_by_role("button", name="AI 润色").click()
+        ai = page.get_by_role("dialog", name="AI 润色")
+        ai.get_by_role("button", name="总结内容").click()
+        key = ai.get_by_label("DeepSeek API Key", exact=True)
+        key.fill("wrong-key")
+        key.press("Enter")
+        expect(ai.get_by_role("alert")).to_contain_text("没有接受")
+        key.fill("mock-key")
+        ai.get_by_role("button", name="总结内容").click()
+        expect(ai.get_by_text("总结结果", exact=True)).to_be_visible()
+        ai.get_by_role("button", name="返回", exact=True).click()
+        ai.get_by_role("button", name="优化内容").click()
+        expect(ai.get_by_text("优化结果", exact=True)).to_be_visible()
+        prompts = page.evaluate("requests.map(request => request.messages[0].content)")
+        self.assertEqual(len(prompts), 3)
+        self.assertEqual(prompts[0], prompts[1])
+        self.assertIn("一段话", prompts[1])
+        self.assertIn("错别字", prompts[2])
+
+    def test_idea_chat_waits_for_question_and_keeps_only_the_selected_idea(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        self.seed(library(idea("编辑前"), idea("另一条念头", "other"), key="mock-key"))
+        self.context.add_init_script(script=r"""
+          window.chatRequests = [];
+          const realFetch = window.fetch;
+          window.fetch = async (url, options) => {
+            if (url !== 'https://api.deepseek.com/chat/completions') return realFetch(url, options);
+            chatRequests.push(JSON.parse(options.body));
+            return new Response('data: {"choices":[{"delta":{"content":"模拟回答"}}]}\n\n' +
+              'data: {"choices":[{"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n');
+          };
+        """)
+        self.open_app(tab="ideas/note")
+        message = page.get_by_role("textbox", name="输入消息")
+        back = page.get_by_role("button", name="返回", exact=True)
+        page.get_by_role("button", name="打开 AI 对话").click()
+        message.fill("普通对话的草稿")
+        back.click()
+
+        text = "## 读书计划\n\n每周读完一本书，周日整理笔记。"
+        page.get_by_role("button", name="源码").click()
+        page.get_by_role("textbox", name="念头正文").fill(text)
+        page.get_by_role("button", name="AI 润色").click()
+        page.get_by_role("button", name="跳转 AI").click()
+        expect(page).to_have_url(self.base + "#/ai?idea=note")
+        expect(page.locator(".chat-source p")).to_have_text(text)
+        expect(message).to_have_value("")
+        expect(message).to_be_focused()
+        question = "这个计划有哪些风险？"
+        message.fill(question)
+        page.get_by_role("button", name="对话记录").click()
+        expect(page.get_by_text("暂无对话", exact=True)).to_be_visible()
+        back.click()
+        expect(message).to_have_value(question)
+        self.assertEqual(page.evaluate("chatRequests"), [])
+        page.get_by_role("button", name="发送消息").click()
+        expect(page.get_by_text("模拟回答", exact=True)).to_be_visible()
+        request = page.evaluate("chatRequests[0]")
+        self.assertEqual(request["messages"][1]["content"], question + "\n\n念头原文\n" + text)
+        self.assertNotIn("火种", request["messages"][0]["content"])
+        self.assertNotIn("另一条念头", str(request))
+        self.assertEqual(request["thinking"]["type"], "disabled")
+        page.get_by_role("button", name="新对话").click()
+        expect(message).to_have_value("普通对话的草稿")
+        expect(page.locator(".chat-source")).to_have_count(0)
+        back.click()
+        expect(page).to_have_url(self.base + "#/ideas/note")
+        page.get_by_role("button", name="源码").click()
+        page.get_by_role("textbox", name="念头正文").fill("后续改动")
+        page.get_by_role("button", name="完成", exact=True).click()
+        expect(page.get_by_role("button", name="打开念头：后续改动")).to_be_visible()
+        page.reload()
+        page.get_by_role("button", name="打开 AI 对话").click()
+        page.get_by_role("button", name="对话记录").click()
+        page.get_by_role("searchbox", name="搜索对话").fill("读书计划")
+        page.get_by_role("button", name=question, exact=True).click()
+        page.locator(".chat-source summary").click()
+        expect(page.locator(".chat-source p")).to_have_text(text)
+        message.fill("怎么调整？")
+        message.press("Control+Enter")
+        expect(page.get_by_text("模拟回答", exact=True)).to_have_count(2)
+        followup = page.evaluate("chatRequests[0].messages")
+        self.assertEqual(followup[:2], request["messages"])
+        self.assertEqual([item["content"] for item in followup[2:]], ["模拟回答", "怎么调整？"])
+
+    def test_new_idea_can_open_chat_without_key_and_return_to_same_note(self):
+        page = self.page
+        self.open_app(tab="ideas/new")
+        text = "刚写下的想法"
+        original = page.get_by_role("textbox", name="念头正文")
+        original.fill(text)
+        page.get_by_role("button", name="AI 润色").click()
+        page.get_by_role("button", name="总结内容").click()
+        expect(page.get_by_label("DeepSeek API Key", exact=True)).to_be_focused()
+        expect(page.get_by_role("button", name="总结内容")).to_be_disabled()
+        page.get_by_role("dialog").get_by_role("button", name="返回", exact=True).click()
+        page.get_by_role("button", name="跳转 AI").click()
+        expect(page.locator(".chat-source p")).to_have_text(text)
+        expect(page.get_by_role("button", name="配置 API Key")).to_be_visible()
+        page.get_by_role("button", name="返回", exact=True).click()
+        expect(original).to_have_text(text)
+        self.assertNotIn("#/ideas/new", page.url)
 
     def test_chat_history_fire_analysis_and_save_as_idea(self):
         page = self.page

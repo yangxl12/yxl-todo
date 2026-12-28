@@ -48,6 +48,10 @@ html:has(.app-column-chat) { overflow: hidden; --notice-bottom: calc(env(safe-ar
 .chat-source[open] summary span { white-space: normal; overflow-wrap: anywhere; }
 .chat-source[open] summary svg:last-child { transform: rotate(180deg); }
 .chat-source p { padding: 0 14px 14px; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-source.is-idea { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent-line); }
+.chat-idea-preview { width: var(--chat-width); margin-inline: auto; padding-block: 18px; }
+.chat-idea-preview .chat-source { margin-bottom: 10px; }
+.chat-idea-preview > p { color: var(--ink-faint); font-size: var(--fs-label); text-align: center; }
 .chat-messages { display: grid; gap: 24px; }
 .chat-message { min-width: 0; }
 .chat-user-text {

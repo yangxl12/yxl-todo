@@ -5,14 +5,15 @@ import { isMac } from '../../lib/utils'
 import { ChatMessages } from './ChatMessages'
 import { useChatComposer } from './useChatComposer'
 import { ChatWelcome } from './ChatWelcome'
-import type { ChatConversation } from '../../lib/types'
+import type { ChatConversation, IdeaChatSource } from '../../lib/types'
 import { ChatMarkdown } from './ChatMarkdown'
 import type { ChatSession } from './useChat'
 
 interface ChatThreadProps {
-  id?: string
+  draftId?: string
   drafts: ChatSession['drafts']
   chat?: ChatConversation
+  pendingSource?: IdeaChatSource
   missing: boolean
   connected: boolean
   replies: ChatSession['replies']
@@ -24,13 +25,27 @@ interface ChatThreadProps {
   onSettings: () => void
 }
 
+function ChatReference({ source, expanded = false }: { source: NonNullable<ChatConversation['source']>; expanded?: boolean }) {
+  const isIdea = source.kind === 'idea'
+  return (
+    <details className={isIdea ? 'chat-source is-idea' : 'chat-source'} open={expanded}>
+      <summary>
+        <Icon name={isIdea ? 'notes' : 'spark'} size={15} />
+        <span>{isIdea ? `引用念头 · ${source.content.trim().length} 字` : source.title}</span>
+        <Icon name="chevronDown" size={14} />
+      </summary>
+      <p>{source.content}</p>
+    </details>
+  )
+}
+
 export function ChatThread({
-  id, drafts, chat, missing, connected, replies, ideaExists, onIdea, onSend, onRetry, onStop, onSettings,
+  draftId, drafts, chat, pendingSource, missing, connected, replies, ideaExists, onIdea, onSend, onRetry, onStop, onSettings,
 }: ChatThreadProps) {
-  const { composer, draft, changeDraft } = useChatComposer(drafts, id)
+  const { composer, draft, changeDraft } = useChatComposer(drafts, draftId)
   const [showLatest, setShowLatest] = useState(false)
   const scrollArea = useRef<HTMLDivElement>(null)
-  const follow = useRef(true)
+  const follow = useRef(!pendingSource)
   const reply = useSyncExternalStore(replies.subscribe, () => chat && replies.get(chat.id))
   const running = Boolean(reply?.running)
   const waiting = chat?.messages.at(-1)?.role === 'user'
@@ -81,16 +96,7 @@ export function ChatThread({
       >
         {chat ? (
           <div className="chat-transcript">
-            {chat.source ? (
-              <details className="chat-source">
-                <summary>
-                  <Icon name="spark" size={15} />
-                  <span>{chat.source.title}</span>
-                  <Icon name="chevronDown" size={14} />
-                </summary>
-                <p>{chat.source.content}</p>
-              </details>
-            ) : null}
+            {chat.source && <ChatReference source={chat.source} />}
             <ChatMessages messages={chat.messages} ideaExists={ideaExists} onIdea={onIdea} />
             {waiting ? (
               <div className="chat-pending">
@@ -110,6 +116,11 @@ export function ChatThread({
                 ) : null}
               </div>
             ) : null}
+          </div>
+        ) : pendingSource ? (
+          <div className="chat-idea-preview">
+            <ChatReference source={pendingSource} expanded />
+            <p>发送问题时，DeepSeek 会同时收到这条念头。</p>
           </div>
         ) : (
           <ChatWelcome missing={missing} onPrompt={prompt => {
@@ -133,7 +144,8 @@ export function ChatThread({
           <textarea
             ref={composer}
             aria-label="输入消息"
-            placeholder={chat ? '继续聊聊…' : '输入消息…'}
+            placeholder={chat ? '继续聊聊…' : pendingSource ? '围绕这条念头提问…' : '输入消息…'}
+            autoFocus={Boolean(pendingSource)}
             rows={1}
             value={draft}
             onChange={(event) => changeDraft(event.target.value)}

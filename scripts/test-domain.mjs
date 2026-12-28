@@ -95,6 +95,9 @@ test('聊天历史随备份往返，已删除或已更新的对话不会接收�
   const restored = parseBackup(JSON.stringify(createBackup(answered))).data
   assert.deepEqual(restored.chats, [{ ...chat, messages: [...chat.messages, append.message] }])
   assert.equal(restored.prefs.apiKey, '')
+  const ideaChat = { ...chat, id: 'idea-chat', source: { kind: 'idea', content: '引用的念头' } }
+  const withIdea = reduceData(answered, { type: 'chat/add', chat: ideaChat }, 4)
+  assert.deepEqual(parseBackup(JSON.stringify(createBackup(withIdea))).data.chats, withIdea.chats)
   const cleared = reduceData(answered, { type: 'chat/remove', id: chat.id }, 4)
   assert.equal(reduceData(cleared, append, 5), cleared)
 })
@@ -292,7 +295,26 @@ test('旧快照没有排序权重时按创建时间接上', () => {
 
 const message = ': keep-alive\r\n\r\ndata: {"choices":\r\ndata: [{"delta":{"content":"《中文输出》"}}]}\r\n\n'
 const end = (reason) => 'data: {"choices":[{"finish_reason":"' + reason + '"}]}\n\ndata: [DONE]\n\n'
-const options = { apiKey: 'mock', mode: 'clear', text: '原文', thinking: false }
+const options = { apiKey: 'mock', mode: 'optimize', text: '原文', thinking: false }
+
+test('优化保留段落，总结的预览与最终结果都只有一段', async (t) => {
+  const fallback = globalThis.fetch
+  t.after(() => { globalThis.fetch = fallback })
+  const content = '明早发报告。\r\n\n等待客户确认。'
+  const requests = []
+  globalThis.fetch = async (_url, { body }) => {
+    requests.push(JSON.parse(body))
+    return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n' + end('stop'))
+  }
+  assert.equal((await polishText(options)).text, content)
+  let preview
+  const summary = await polishText({ ...options, mode: 'summarize', onContent: text => { preview = text } })
+  assert.equal(summary.text, '明早发报告。等待客户确认。')
+  assert.equal(summary.text, preview)
+  assert.match(requests[0].messages[0].content, /错别字.*语法.*冗余.*逻辑/)
+  assert.match(requests[1].messages[0].content, /核心要点.*一段话/)
+  assert.deepEqual(requests[1].messages[1], { role: 'user', content: options.text })
+})
 
 test('火种优化只预览当前类别的有效改动，截断的结果不可写回', async (t) => {
   const fallback = globalThis.fetch

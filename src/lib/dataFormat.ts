@@ -163,8 +163,11 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     if (!messages.length || messages[0].role !== 'user') return null
     const chat: ChatConversation = { id: raw.id as string, messages }
     if (raw.source !== undefined) {
-      if (isRecord(raw.source) && isText(raw.source.title) && isText(raw.source.content)) {
-        chat.source = { title: raw.source.title, content: raw.source.content }
+      const source = raw.source
+      if (isRecord(source) && source.kind === 'idea' && isText(source.content)) {
+        chat.source = { kind: 'idea', content: source.content }
+      } else if (isRecord(source) && isText(source.title) && isText(source.content)) {
+        chat.source = { title: source.title, content: source.content }
       } else report('chats', 'repaired')
     }
     return chat

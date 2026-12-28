@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { DeepSeekError } from '../../lib/deepseek'
-import type { PolishMode, PolishStyle } from '../../lib/polishPrompts'
-import { POLISH_MODEL } from '../../lib/models'
 import { usePolishRun } from './usePolishRun'
 import { useApp } from '../../lib/store'
+import type { PolishMode } from '../../lib/polishPrompts'
 import { PolishResult } from './PolishResult'
-import { PolishOptions } from './PolishOptions'
+import { ACTION_LABELS, PolishActions, type PolishAction } from './PolishActions'
+import { ThinkingToggle } from '../../components/ThinkingToggle'
 import { SecretInput } from '../../components/SecretInput'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Modal'
@@ -18,6 +17,7 @@ interface AiPolishSheetProps {
   onAfterClose: () => void
   sourceText: string
   onApply: (text: string) => void
+  onChat: () => void
 }
 
 export function AiPolishSheet({
@@ -26,45 +26,55 @@ export function AiPolishSheet({
   onAfterClose,
   sourceText,
   onApply,
+  onChat,
 }: AiPolishSheetProps) {
   const { data, dispatch } = useApp()
-  const [mode, setMode] = useState<PolishMode>('clear')
-  const [style, setStyle] = useState<PolishStyle>('cold')
   const [thinking, setThinking] = useState(false)
-  const { output, start: run, stop, cancel } = usePolishRun(open)
-  const { state: runState, content, input } = output
-  const [dismissedError, setDismissedError] = useState<DeepSeekError | null>(null)
+  const { output, start: run, stop, cancel, reset } = usePolishRun(open)
+  const { state: runState, content, input, error } = output
   const [keyDraft, setKeyDraft] = useState('')
-  const [keyEditing, setKeyEditing] = useState(false)
+  const [keyTask, setKeyTask] = useState<PolishMode | 'change' | null>(null)
   const [showOriginal, setShowOriginal] = useState(false)
-  const requestError = output.error !== dismissedError ? output.error : null
-  const error = requestError?.message
-  const errorKind = requestError?.kind
-  const apiKey = data.prefs.apiKey
-  const hasKey = Boolean(apiKey)
+  const apiKey = data.prefs.apiKey.trim()
 
   useEffect(() => {
     if (!open) return
-    setMode('clear')
-    setStyle('cold')
     setThinking(false)
     setKeyDraft('')
-    setKeyEditing(false)
+    setKeyTask(null)
     setShowOriginal(false)
-    setDismissedError(null)
   }, [open])
 
   const isRunning = runState === 'running'
-  const editingKey = !hasKey || keyEditing
-  const key = (editingKey ? keyDraft : apiKey).trim()
-  const canStart = !isRunning && Boolean(key && sourceText.trim())
+  const keyAction = error?.kind === 'auth' ? input?.mode : keyTask
+  const hasText = Boolean(sourceText.trim())
 
-  const start = () => {
-    if (!canStart) return
+  const back = () => {
+    reset()
+    setKeyTask(null)
+    setKeyDraft('')
+  }
+
+  const start = (action: PolishAction, key = apiKey) => {
+    if (!hasText || isRunning) return
+    if (action === 'chat') {
+      onChat()
+      return
+    }
+    setShowOriginal(false)
+    if (!key) {
+      setKeyTask(action)
+      return
+    }
+    void run({ apiKey: key, mode: action, text: sourceText, thinking })
+  }
+
+  const saveKey = () => {
+    const key = keyDraft.trim()
+    if (!key || !keyAction) return
     if (key !== apiKey) dispatch({ type: 'prefs/update', patch: { apiKey: key } })
-    setKeyEditing(false)
-    setDismissedError(null)
-    void run({ apiKey: key, mode, style, text: sourceText, thinking })
+    back()
+    if (keyAction !== 'change') start(keyAction, key)
   }
 
   const unchanged = runState === 'done' && content === input?.text.trim()
@@ -83,23 +93,14 @@ export function AiPolishSheet({
         onClose()
       }}
       onAfterClose={onAfterClose}
-      title="让文字更靠近你"
-      subtitle="开始润色时，原文将发送给 DeepSeek。"
+      title="AI 润色"
+      subtitle={input || keyAction === 'change' ? undefined : '原文将由 DeepSeek 优化或总结。'}
       titleId="ai-polish-title"
       panelClassName="ai-sheet"
       bodyClassName="ai-sheet-body"
       closeOnBackdrop={!isRunning}
       footer={
-        canReplace ? (
-          <>
-            <Button variant="ghost" icon="refresh" onClick={start} disabled={!canStart}>
-              再来一版
-            </Button>
-            <Button variant="primary" icon="check" onClick={handleApply}>
-              替换原文
-            </Button>
-          </>
-        ) : isRunning ? (
+        !input && !keyAction ? null : isRunning ? (
           <>
             <span className="ai-running-note" role="status">
               <span className="typing-dots" aria-hidden="true">
@@ -107,7 +108,7 @@ export function AiPolishSheet({
                 <i />
                 <i />
               </span>
-              {thinking ? '正在思考…' : '正在润色…'}
+              {thinking && !content ? '正在思考…' : input?.mode === 'summarize' ? '正在总结…' : '正在优化…'}
             </span>
             <Button variant="secondary" onClick={stop}>
               停下
@@ -115,16 +116,19 @@ export function AiPolishSheet({
           </>
         ) : (
           <>
-            <span className="ai-footer-hint">{hasKey && !editingKey ? POLISH_MODEL.name : '请填写 API Key'}</span>
-            <Button
-              variant="primary"
-              icon="spark"
-              onClick={start}
-              disabled={!canStart}
-            >
-              {runState === 'done' ? '再来一版' : runState === 'stopped' ? '重新落笔'
-                : runState === 'error' || runState === 'truncated' ? '再试一次' : '开始润色'}
+            <Button className="ai-back" variant="ghost" icon="arrowLeft" onClick={back}>
+              返回
             </Button>
+            {keyAction ? (
+              <Button variant="primary" onClick={saveKey} disabled={!keyDraft.trim()}>
+                {keyAction === 'change' ? '保存密钥' : ACTION_LABELS[keyAction]}
+              </Button>
+            ) : input && (
+              <Button variant={canReplace ? 'secondary' : 'primary'} onClick={() => start(input.mode)} disabled={!hasText}>
+                {runState === 'done' ? '再来一版' : '再试一次'}
+              </Button>
+            )}
+            {canReplace && <Button variant="primary" onClick={handleApply}>替换原文</Button>}
           </>
         )
       }
@@ -145,25 +149,19 @@ export function AiPolishSheet({
         {showOriginal ? <p className="ai-original-text">{sourceText}</p> : null}
       </div>
 
-      {editingKey ? (
+      {keyAction ? (
         <div className="ai-key-setup">
           <div className="ai-key-copy">
             <p className="ai-key-title">
               <Icon name="key" size={15} />
-              {hasKey ? '更换 DeepSeek 密钥' : 'DeepSeek API Key'}
+              {apiKey ? '更换 DeepSeek 密钥' : 'DeepSeek API Key'}
             </p>
-            <p>开始润色后，密钥仅保存在本机。</p>
+            <p>密钥仅保存在本机，不随备份导出。</p>
           </div>
-          <SecretInput aria-label="DeepSeek API Key" value={keyDraft}
-            onChange={event => {
-              setKeyDraft(event.target.value)
-              if (errorKind === 'auth') setDismissedError(requestError)
-            }}
+          <SecretInput autoFocus aria-label="DeepSeek API Key" value={keyDraft}
+            onChange={event => setKeyDraft(event.target.value)}
             onKeyDown={event => {
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing && canStart) {
-                event.preventDefault()
-                start()
-              }
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) saveKey()
             }} />
           <div className="ai-key-actions">
             <a
@@ -175,52 +173,26 @@ export function AiPolishSheet({
               获取密钥
               <Icon name="external" size={13} />
             </a>
-            {hasKey ? (
-              <button
-                type="button"
-                className="text-action"
-                onClick={() => {
-                  setKeyEditing(false)
-                  setKeyDraft('')
-                  setDismissedError(requestError)
-                }}
-              >
-                取消更换
-              </button>
-            ) : null}
           </div>
         </div>
-      ) : null}
-
-      <PolishOptions mode={mode} style={style} thinking={thinking} disabled={isRunning}
-        onMode={setMode} onStyle={setStyle} onThinking={setThinking} />
-      {hasKey && !editingKey && !isRunning && errorKind !== 'auth' && (
-        <button type="button" className="ai-key-change" onClick={() => {
-          setKeyEditing(true)
-          setKeyDraft('')
-        }}>更换密钥</button>
+      ) : input ? <PolishResult output={output} unchanged={unchanged} /> : (
+        <>
+          <PolishActions hasText={hasText} onAction={start} />
+          <div className="polish-preferences">
+            <ThinkingToggle checked={thinking} disabled={false} onChange={setThinking} />
+            <button type="button" className="ai-key-change" onClick={() => setKeyTask('change')}>
+              {apiKey ? '更换密钥' : '配置密钥'}
+            </button>
+          </div>
+        </>
       )}
-
-      <PolishResult output={output} unchanged={unchanged} />
 
       {error ? (
         <div className="ai-error" role="alert">
           <Icon name="alert" size={17} />
           <div>
-            <p>{error}</p>
-            {errorKind === 'auth' ? (
-              <button
-                type="button"
-                className="text-action"
-                onClick={() => {
-                  setKeyEditing(true)
-                  setKeyDraft('')
-                  setDismissedError(requestError)
-                }}
-              >
-                更换密钥
-              </button>
-            ) : errorKind === 'balance' ? (
+            <p>{error.message}</p>
+            {error.kind === 'balance' ? (
               <a
                 className="text-action"
                 href="https://platform.deepseek.com/top_up"
@@ -235,7 +207,7 @@ export function AiPolishSheet({
         </div>
       ) : null}
 
-      {!sourceText.trim() ? (
+      {!hasText ? (
         <p className="inline-note">先写下一点内容，再让 AI 帮你润色。</p>
       ) : null}
     </Sheet>

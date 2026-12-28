@@ -4,12 +4,15 @@ import { IconButton } from '../../components/Button'
 import { ConfirmSheet } from '../../components/ConfirmSheet'
 import { useToast } from '../../components/Toast'
 import { useApp } from '../../lib/store'
+import type { IdeaChatSource } from '../../lib/types'
+import { chatTitle } from './chatContext'
 import { ChatHistory } from './ChatHistory'
 import { ChatThread } from './ChatThread'
 import type { ChatSession } from './useChat'
 
 interface ChatViewProps {
   id?: string
+  ideaId?: string
   historyOpen: boolean
   backActions: HTMLDivElement | null
   session: ChatSession
@@ -18,7 +21,7 @@ interface ChatViewProps {
   onSettings: () => void
 }
 
-export default function ChatView({ id, historyOpen, backActions, session, onSelect, onOpenIdea, onSettings }: ChatViewProps) {
+export default function ChatView({ id, ideaId, historyOpen, backActions, session, onSelect, onOpenIdea, onSettings }: ChatViewProps) {
   const { data, dispatch, getData, flushSave } = useApp()
   const { showToast } = useToast()
   const [removeId, setRemoveId] = useState<string>()
@@ -26,6 +29,13 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
   const deletedFromHistory = useRef<string>(undefined)
   const removing = data.chats.find(chat => chat.id === removeId)
   const current = data.chats.find((chat) => chat.id === id)
+  // 输入可能还在等待写入，进入对话时从最新的编辑内容取一次原文。
+  const pendingSource = useMemo<IdeaChatSource | undefined>(() => {
+    if (!ideaId) return
+    const idea = getData().ideas.find(item => item.id === ideaId)
+    return idea && { kind: 'idea', content: idea.text }
+  }, [getData, ideaId])
+  const draftId = ideaId ? `idea:${ideaId}` : id
   const connected = Boolean(data.prefs.apiKey.trim())
   const savedIdeas = useMemo(() => new Set(data.ideas.map((idea) => idea.id)), [data.ideas])
   const ideaExists = useCallback((messageId: string) => savedIdeas.has(`ai-${messageId}`), [savedIdeas])
@@ -59,7 +69,7 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
     if (current) {
       if (session.send(current.id, text)) return true
     } else {
-      const nextId = session.start(text)
+      const nextId = session.start(text, pendingSource)
       if (nextId) {
         onSelect(nextId)
         return true
@@ -108,11 +118,12 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
       {historyOpen ? <ChatHistory chats={data.chats} currentId={id} onSelect={onSelect} onRemove={setRemoveId} /> : null}
       <Activity mode={historyOpen ? 'hidden' : 'visible'}>
         <ChatThread
-          key={id ? `chat-${id}` : 'new'}
-          id={id}
+          key={id ? `chat-${id}` : draftId ?? 'new'}
+          draftId={draftId}
           drafts={session.drafts}
           chat={current}
-          missing={Boolean(id && !current)}
+          pendingSource={pendingSource}
+          missing={Boolean((id && !current) || (ideaId && !pendingSource))}
           connected={connected}
           replies={session.replies}
           ideaExists={ideaExists}
@@ -128,7 +139,7 @@ export default function ChatView({ id, historyOpen, backActions, session, onSele
         title="删除这段对话？"
         description={
           <div className="delete-preview">
-            <p>{(removing?.source?.title ?? removing?.messages[0].content)?.slice(0, 140)}</p>
+            <p>{removing && chatTitle(removing).slice(0, 140)}</p>
             <small>对话将从本机永久删除，已保存的念头会保留。</small>
           </div>
         }

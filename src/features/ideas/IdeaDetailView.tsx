@@ -29,6 +29,7 @@ interface IdeaDetailViewProps {
   /** null while a new thought is being written: the page creates it on the first word. */
   ideaId: string | null
   onBack: () => void
+  onChat: (ideaId: string) => void
 }
 
 function sameTags(a: string[], b: string[]): boolean {
@@ -43,7 +44,7 @@ const CARET_AIR = 16
  * A new thought starts with the draft last left behind, and exists from its
  * first word, so leaving the page never strands what was typed.
  */
-export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) {
+export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailViewProps) {
   const { data, dispatch, flushSave, getData, saveStatus } = useApp()
   const { showToast } = useToast()
   const moveToTrash = useTrashAction()
@@ -372,7 +373,7 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
         {aiUndo !== null ? (
           <div className="inline-undo">
             <Icon name="spark" size={14} />
-            <span>已换成润色后的文字</span>
+            <span>已替换原文</span>
             <button type="button" onClick={() => restoreAiText(aiUndo)}>
               撤回
             </button>
@@ -453,6 +454,14 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
           editorRef.current?.focus()
         }}
         sourceText={text}
+        onChat={() => {
+          if (!ensureIdea(text)) {
+            showToast('念头还未保存，请稍后再试。', { tone: 'error' })
+            return
+          }
+          void flushSave()
+          onChat(localId)
+        }}
         onApply={(next) => {
           const previous = text
           writeText(next)

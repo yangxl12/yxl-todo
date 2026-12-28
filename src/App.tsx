@@ -56,7 +56,7 @@ function BootScreen() {
 function AppContent() {
   const { data, dispatch, ready, problem, flushSave } = useApp()
   const {
-    tab, ideaId, composing, item, chatId, chatHistory,
+    tab, ideaId, composing, item, chatId, chatIdeaId, chatHistory,
     navigate, openIdea, openItem, openComposer, closeIdea, openChat, openChatHistory, closeChat,
   } = useHashRoute()
   const resolvedDark = useTheme(data.prefs.theme, ready)
@@ -251,7 +251,7 @@ function AppContent() {
                 >
                   {collection && <h1 className="sr-only">{collection.label}</h1>}
                   {onThoughtPage ? (
-                    <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
+                    <IdeaDetailView ideaId={ideaId} onBack={closeIdea} onChat={id => openChat(undefined, id)} />
                   ) : tab === 'ideas' ? (
                     <IdeasView
                       restoringScroll={wasOnThoughtPage.current && listScroll.current > 0}
@@ -265,6 +265,7 @@ function AppContent() {
                   {onChatPage && (
                     <ChatView
                       id={chatId}
+                      ideaId={chatIdeaId}
                       historyOpen={Boolean(chatHistory)}
                       backActions={chatBackActions}
                       session={chat}

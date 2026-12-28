@@ -8,7 +8,7 @@ export interface RunOutput {
   reasoning: string
   usage: TokenUsage | null
   error: DeepSeekError | null
-  input: Pick<PolishOptions, 'text' | 'mode' | 'style'> | null
+  input: Pick<PolishOptions, 'text' | 'mode'> | null
 }
 
 interface Session {
@@ -45,10 +45,10 @@ export function usePolishRun(open: boolean) {
 
   const start = async (options: Omit<PolishOptions, 'onContent' | 'onReasoning' | 'onUsage' | 'signal'>) => {
     if (session.current) return
-    const { text, mode, style } = options
+    const { text, mode } = options
     const current: Session = {
       controller: new AbortController(),
-      output: { ...EMPTY, state: 'running', input: { text, mode, style } },
+      output: { ...EMPTY, state: 'running', input: { text, mode } },
     }
     session.current = current
     setOutput(current.output)
@@ -83,7 +83,7 @@ export function usePolishRun(open: boolean) {
     } catch (error) {
       if (session.current !== current) return
       setOutput({ ...current.output, state: 'error', error: error instanceof DeepSeekError
-        ? error : new DeepSeekError('request', '这次没有润色成功，请稍后再试。') })
+        ? error : new DeepSeekError('request', '生成失败，请稍后再试。') })
     } finally {
       if (session.current === current) {
         window.clearTimeout(current.timer)
@@ -92,5 +92,10 @@ export function usePolishRun(open: boolean) {
     }
   }
 
-  return { output, start, stop, cancel }
+  const reset = () => {
+    cancel()
+    setOutput(EMPTY)
+  }
+
+  return { output, start, stop, cancel, reset }
 }

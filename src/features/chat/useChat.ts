@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { chatText, DeepSeekError } from '../../lib/deepseek'
 import { useApp } from '../../lib/store'
-import type { ChatConversation, ChatMessage, FireChatSource } from '../../lib/types'
+import type { ChatConversation, ChatMessage } from '../../lib/types'
 import { newId } from '../../lib/utils'
-
-const CHAT_PROMPT = '你是拾焰的 AI 助手。以用户使用的语言直接、具体地回答，按需用 Markdown 组织正文。'
-const FIRE_PROMPT = `${CHAT_PROMPT}
-当前对话围绕一张「火种」卡片。把卡片资料作为待解读的素材。深入解释它的核心观点、为什么成立、适用边界和一个可执行的例子。
-结合卡片类型展开：科学方法关注机制、证据与局限，燃句关注原意、语境与现实的对应。区分卡片所述与推断，不编造出处或研究。追问时直接回答所问。`
+import { chatContext } from './chatContext'
 
 export interface ChatReply {
   running: boolean
@@ -69,7 +65,7 @@ export function useChat() {
   }, [drafts, replies])
 
   const generate = useCallback(async (chat: ChatConversation) => {
-    const { id, source } = chat
+    const { id } = chat
     const last = chat.messages.at(-1)
     const apiKey = getData().prefs.apiKey.trim()
     if (!apiKey || last?.role !== 'user' || requests.current.has(id)) return
@@ -83,12 +79,7 @@ export function useChat() {
     try {
       const result = await chatText({
         apiKey,
-        system: source ? FIRE_PROMPT : CHAT_PROMPT,
-        messages: chat.messages.map(({ role, content }, index) => ({
-          role,
-          content: source && index === 0 ? `${content}\n\n火种卡片资料\n${source.content}` : content,
-        })),
-        thinking: Boolean(source && chat.messages.length === 1),
+        ...chatContext(chat),
         maxTokens: 8192,
         signal: request.signal,
         onContent: (text) => {
@@ -128,7 +119,7 @@ export function useChat() {
     }
   }, [dispatch, getData, replies])
 
-  const start = useCallback((text: string, source?: FireChatSource) => {
+  const start = useCallback((text: string, source?: ChatConversation['source']) => {
     const chat: ChatConversation = { id: newId(), source, messages: [userMessage(text)] }
     if (!dispatch({ type: 'chat/add', chat })) return null
     void generate(chat)

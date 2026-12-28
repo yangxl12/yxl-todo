@@ -15,7 +15,6 @@ export const TABS: Array<{
 
 /** `#/ideas/new` writes a thought on the same page a saved one opens. */
 const COMPOSER_PATH = 'new'
-const CHAT_HISTORY_QUERY = '?view=history'
 
 export interface ItemLocation {
   id: string
@@ -30,11 +29,16 @@ interface Route {
   composing: boolean
   item?: ItemLocation
   chatId?: string
+  chatIdeaId?: string
   chatHistory?: boolean
 }
 
-function chatHash(id?: string) {
-  return id ? `#/ai/${encodeURIComponent(id)}` : '#/ai'
+function chatHash(id?: string, ideaId?: string, history = false) {
+  const path = id ? `#/ai/${encodeURIComponent(id)}` : '#/ai'
+  const params = new URLSearchParams()
+  if (!id && ideaId) params.set('idea', ideaId)
+  if (history) params.set('view', 'history')
+  return params.size ? `${path}?${params}` : path
 }
 
 function decodeSegment(segment: string) {
@@ -48,10 +52,14 @@ function decodeSegment(segment: string) {
 function readRoute(): Route {
   const [path, query] = window.location.hash.replace(/^#\/?/, '').split('?')
   const [tab, second, third] = path.split('/')
-  if (tab === 'ai') return {
-    tab, ideaId: null, composing: false,
-    chatId: second ? decodeSegment(second) : undefined,
-    chatHistory: new URLSearchParams(query).get('view') === 'history',
+  if (tab === 'ai') {
+    const params = new URLSearchParams(query)
+    return {
+      tab, ideaId: null, composing: false,
+      chatId: second ? decodeSegment(second) : undefined,
+      chatIdeaId: second ? undefined : params.get('idea') || undefined,
+      chatHistory: params.get('view') === 'history',
+    }
   }
   if (tab === 'goals' || tab === 'fire') return {
     tab, ideaId: null, composing: false,
@@ -66,7 +74,7 @@ function readRoute(): Route {
 
 export function useHashRoute() {
   const [route, setRoute] = useState<Route>(readRoute)
-  const { tab, ideaId, composing, item, chatId, chatHistory } = route
+  const { tab, ideaId, composing, item, chatId, chatIdeaId, chatHistory } = route
   const selectedChatHash = useRef<string | null>(null)
 
   useEffect(() => {
@@ -150,8 +158,8 @@ export function useHashRoute() {
   // cold link still falls back to the list rather than leaving the app.
   const closeIdea = useCallback(() => replaceHash('/ideas'), [replaceHash])
 
-  const openChat = useCallback((id?: string) => {
-    const hash = chatHash(id)
+  const openChat = useCallback((id?: string, fromIdea?: string) => {
+    const hash = chatHash(id, fromIdea)
     if (window.location.hash === hash) return
     const current = readRoute()
     if (current.chatHistory && window.history.state?.enteredChatHistory) {
@@ -160,6 +168,9 @@ export function useHashRoute() {
       selectedChatHash.current = hash
       window.history.back()
       return
+    }
+    if (current.composing && fromIdea) {
+      window.history.replaceState(null, '', `#/ideas/${encodeURIComponent(fromIdea)}`)
     }
     if (current.tab === 'ai') window.history.replaceState(window.history.state, '', hash)
     else window.history.pushState({ enteredChat: true }, '', hash)
@@ -170,7 +181,7 @@ export function useHashRoute() {
   const openChatHistory = useCallback(() => {
     const current = readRoute()
     if (current.chatHistory) return
-    window.history.pushState({ enteredChatHistory: true }, '', `${chatHash(current.chatId)}${CHAT_HISTORY_QUERY}`)
+    window.history.pushState({ enteredChatHistory: true }, '', chatHash(current.chatId, current.chatIdeaId, true))
     setRoute(readRoute())
   }, [])
 
@@ -180,14 +191,14 @@ export function useHashRoute() {
       if (window.history.state?.enteredChatHistory) {
         if (!selectedChatHash.current) window.history.back()
       } else {
-        openChat(current.chatId)
+        openChat(current.chatId, current.chatIdeaId)
       }
     } else if (window.history.state?.enteredChat) window.history.back()
     else replaceHash('/ideas')
   }, [openChat, replaceHash])
 
   return {
-    tab, ideaId, composing, item, chatId, chatHistory,
+    tab, ideaId, composing, item, chatId, chatIdeaId, chatHistory,
     navigate, openIdea, openItem, openComposer, closeIdea, openChat, openChatHistory, closeChat,
   }
 }
