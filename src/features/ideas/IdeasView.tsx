@@ -4,42 +4,51 @@ import { CollectionActions } from '../../components/CollectionActions'
 import { EmptyState } from '../../components/EmptyState'
 import { PageFilter } from '../../components/PageFilter'
 import { useToast } from '../../components/Toast'
-import { scrollToTop } from '../../lib/utils'
+import { jumpTo, scrollToTop } from '../../lib/utils'
 import { writeClipboard } from '../../lib/clipboard'
 import { IDEA_SORTS } from '../../lib/domains'
 import { useApp } from '../../lib/store'
-import { collectTags } from '../../lib/tags'
 import { useProgressiveCount } from '../../lib/useProgressiveCount'
 import { useTrashAction } from '../../lib/useTrashAction'
 import type { Idea } from '../../lib/types'
+import { ideaDate } from '../archive/archive'
 import { IdeaCard } from './IdeaCard'
-import { PAGE_SIZE, streamMemory } from './stream'
+import { PAGE_SIZE, streamMemory, type IdeaFilter } from './stream'
 
 interface IdeasViewProps {
+  tags: [string, number][]
+  filter: IdeaFilter
+  onFilter: (filter: IdeaFilter) => void
   restoringScroll: boolean
   onOpenIdea: (id: string) => void
   onCompose: () => void
   onEditorIntent: () => void
 }
 
-export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorIntent }: IdeasViewProps) {
+export function IdeasView({
+  tags, filter, onFilter, restoringScroll, onOpenIdea, onCompose, onEditorIntent,
+}: IdeasViewProps) {
   const { data, dispatch } = useApp()
   const layout = data.prefs.ideaLayout ?? 'grid'
   const setLayout = (next: 'grid' | 'list') => {
     if (layout !== next) dispatch({ type: 'prefs/update', patch: { ideaLayout: next } })
   }
-  const [activeTag, setActiveTag] = useState<string | null>(() => streamMemory.activeTag)
+  const activeTag = filter?.type === 'tag' ? filter.value : null
   const [visibleCount, setVisibleCount] = useState(() => streamMemory.visibleCount)
   const [lastAddedId] = useState<string | null>(() => streamMemory.justAddedId)
 
+  const setActiveTag = useCallback((tag: string | null) => {
+    onFilter(tag === null ? null : { type: 'tag', value: tag })
+  }, [onFilter])
   const toggleTag = useCallback((tag: string) => {
-    setActiveTag(current => current === tag ? null : tag)
+    setActiveTag(activeTag === tag ? null : tag)
     scrollToTop()
-  }, [])
-  const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
+  }, [activeTag, setActiveTag])
 
   const sortedIdeas = useMemo(() => {
-    const copy = activeTag ? data.ideas.filter((idea) => idea.tags.includes(activeTag)) : [...data.ideas]
+    const copy = filter ? data.ideas.filter(idea => filter.type === 'date'
+      ? ideaDate(idea) === filter.value
+      : idea.tags.includes(filter.value)) : [...data.ideas]
     copy.sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
       if (a.pinned && b.pinned) {
@@ -51,7 +60,7 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
       return b.updatedAt - a.updatedAt
     })
     return copy
-  }, [activeTag, data.ideas, data.prefs.ideaSort])
+  }, [filter, data.ideas, data.prefs.ideaSort])
 
   // Restored filters keep their own place in the stream; only a real change
   // starts the list over at the first page.
@@ -62,15 +71,15 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
       return
     }
     setVisibleCount(PAGE_SIZE)
-  }, [activeTag, data.prefs.ideaSort])
+  }, [filter, data.prefs.ideaSort])
 
   useEffect(() => {
-    Object.assign(streamMemory, { activeTag, visibleCount })
-  }, [activeTag, visibleCount])
+    streamMemory.visibleCount = visibleCount
+  }, [visibleCount])
 
   useEffect(() => {
-    if (activeTag && !allTags.includes(activeTag)) setActiveTag(null)
-  }, [activeTag, allTags])
+    if (filter && !sortedIdeas.length) onFilter(null)
+  }, [filter, sortedIdeas.length, onFilter])
 
   useEffect(() => {
     // Only highlight a freshly written note on the first visit back.
@@ -111,7 +120,7 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
           title="念头筛选"
           filter={{
             label: '按标签筛选',
-            options: [{ value: null, label: '全部' }, ...allTags.map((tag) => ({ value: tag, label: tag }))],
+            options: [{ value: null, label: '全部' }, ...tags.map(([tag]) => ({ value: tag, label: tag }))],
             value: activeTag,
             onChange: setActiveTag,
           }}
@@ -123,6 +132,16 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
         />
       </CollectionActions>
       <section className="ideas-stream" aria-label="念头列表">
+        {filter && (
+          <div className="idea-filter-summary">
+            <span>{filter.type === 'date' ? filter.value : `# ${filter.value}`}</span>
+            <span role="status">{sortedIdeas.length} 则念头</span>
+            <IconButton icon="close" label="取消筛选" onClick={() => {
+              onFilter(null)
+              jumpTo(0)
+            }} />
+          </div>
+        )}
         {!data.ideas.length ? (
           <EmptyState
             icon="notes"
@@ -132,17 +151,6 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
             <Button variant="primary" icon="plus" onClick={onCompose}
               onPointerEnter={onEditorIntent} onFocus={onEditorIntent}>
               新增念头
-            </Button>
-          </EmptyState>
-        ) : sortedIdeas.length === 0 ? (
-          <EmptyState
-            icon="tag"
-            title="此标签下没有念头"
-            body="清除标签筛选，查看全部念头。"
-            compact
-          >
-            <Button variant="secondary" onClick={() => setActiveTag(null)}>
-              清除筛选
             </Button>
           </EmptyState>
         ) : (

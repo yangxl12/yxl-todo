@@ -1,0 +1,117 @@
+.idea-archive,
+.idea-filter-summary,
+.browse-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card-solid);
+  box-shadow: var(--shadow-sm);
+}
+
+.idea-archive {
+  --archive-inset: clamp(16px, 3vw, 32px);
+  max-width: 800px;
+  margin-inline: auto;
+  padding: 0 var(--archive-inset) 24px;
+}
+.archive-heading { padding-top: 24px; }
+.archive-heading > div:first-child,
+.archive-heading h1,
+.archive-row,
+.idea-filter-summary { display: flex; align-items: center; gap: 12px; }
+.archive-heading h1 { font-size: var(--fs-title); gap: 9px; }
+.archive-heading h1 svg { color: var(--accent-text); }
+.archive-heading > div:first-child > span,
+.idea-filter-summary [role='status'] { color: var(--ink-faint); font-size: var(--fs-body-s); }
+.archive-month { margin-top: 26px; }
+.archive-month h2 { margin-bottom: 6px; font-size: var(--fs-title-s); }
+.archive-row {
+  width: 100%;
+  min-height: 48px;
+  padding-block: 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-soft);
+  outline-offset: -2px;
+}
+.archive-row:last-child { border-bottom: 0; }
+.archive-row time {
+  color: var(--ink-faint);
+  font-size: var(--fs-body-s);
+  width: 3.25em;
+}
+.archive-row svg { color: var(--ink-ghost); }
+.archive-row svg[role='img'] { color: var(--accent-text); transform: rotate(24deg); }
+.archive-row span,
+.idea-filter-summary span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archive-row:is(:hover, :focus-visible) { color: var(--accent-text); }
+.archive-row:is(:hover, :focus-visible) svg:last-child { color: currentColor; }
+
+.archive-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.archive-tags .tag-chip {
+  max-width: 100%;
+  min-height: 32px;
+  color: var(--ink-soft);
+  font-size: var(--fs-label);
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.archive-tags .tag-chip span:first-child { color: var(--accent-text); font-weight: var(--fw-bold); }
+.archive-tags .tag-chip:nth-child(4n+2) span:first-child { color: var(--moss); }
+.archive-tags .tag-chip:nth-child(4n+3) span:first-child { color: var(--domain-study); }
+.archive-tags .tag-chip:nth-child(4n) span:first-child { color: var(--ember-text); }
+.archive-tags .tabular { color: var(--ink-faint); font-size: var(--fs-micro); }
+.archive-tags .tag-chip:is(:hover, [aria-pressed='true']) { color: var(--accent-text); background: var(--accent-soft); }
+.archive-tags .tag-chip[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--accent-line); }
+
+.idea-filter-summary {
+  position: sticky;
+  top: calc(var(--topbar-height) + env(safe-area-inset-top));
+  z-index: 3;
+  padding-left: var(--card-inset);
+  margin-bottom: var(--card-gap);
+  color: var(--accent-text);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-ui);
+}
+.ideas-stream:has(.idea-filter-summary) .idea-card { scroll-margin-top: 54px; }
+
+@media (max-width: 979px) {
+  .archive-heading {
+    position: sticky;
+    top: calc(var(--topbar-height) + env(safe-area-inset-top));
+    z-index: 1;
+    padding: 16px var(--archive-inset) 12px;
+    margin-inline: calc(-1 * var(--archive-inset));
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--card-solid);
+  }
+  .archive-heading .archive-tags {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin: 6px calc(-1 * var(--archive-inset)) -6px;
+    padding: 6px var(--archive-inset);
+  }
+  .archive-heading .tag-chip { flex: none; }
+  .archive-heading .tag-chip span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .archive-month { margin-top: 18px; }
+  .archive-month h2 { font-size: var(--fs-body); }
+  .archive-row { gap: 8px; font-size: var(--fs-ui); scroll-margin-top: 104px; }
+}
+
+@media (forced-colors: active) {
+  .archive-tags [aria-pressed='true'] { outline: 2px solid Highlight; }
+}

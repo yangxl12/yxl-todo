@@ -1,7 +1,7 @@
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
 import { scrollToTop } from './utils'
 
-export type TabKey = 'ideas' | 'goals' | 'fire'
+export type TabKey = 'ideas' | 'goals' | 'fire' | 'archive'
 
 export const TABS: Array<{
   key: TabKey
@@ -11,6 +11,7 @@ export const TABS: Array<{
   { key: 'goals', label: '目标', title: '拾焰 · 目标' },
   { key: 'ideas', label: '念头', title: '拾焰 · 念头' },
   { key: 'fire', label: '火种', title: '拾焰 · 火种' },
+  { key: 'archive', label: '归档', title: '拾焰 · 归档' },
 ]
 
 /** `#/ideas/new` writes a thought on the same page a saved one opens. */
@@ -65,9 +66,9 @@ function readRoute(): Route {
     tab, ideaId: null, composing: false,
     item: second ? { id: decodeSegment(second), taskId: tab === 'goals' && third ? decodeSegment(third) : undefined } : undefined,
   }
-  if (tab === 'ideas' && second === COMPOSER_PATH) return { tab, ideaId: null, composing: true }
-  if (tab === 'ideas' && second) {
-    return { tab, ideaId: decodeSegment(second), composing: false }
+  if (tab === 'ideas' || tab === 'archive') {
+    const composing = second === COMPOSER_PATH
+    return { tab, ideaId: second && !composing ? decodeSegment(second) : null, composing }
   }
   return { tab: 'ideas', ideaId: null, composing: false }
 }
@@ -75,6 +76,7 @@ function readRoute(): Route {
 export function useHashRoute() {
   const [route, setRoute] = useState<Route>(readRoute)
   const { tab, ideaId, composing, item, chatId, chatIdeaId, chatHistory } = route
+  const ideaList = tab === 'archive' ? '/archive' : '/ideas'
   const selectedChatHash = useRef<string | null>(null)
 
   useEffect(() => {
@@ -119,7 +121,7 @@ export function useHashRoute() {
   const navigate = useCallback(
     (next: TabKey) => {
       if (next === tab && readRoute().tab === tab) {
-        if (ideaId || composing) replaceHash('/ideas')
+        if (ideaId || composing) replaceHash(`/${tab}`)
         else {
           if (item) replaceHash(`/${tab}`)
           scrollToTop()
@@ -134,8 +136,8 @@ export function useHashRoute() {
   // Opening a thought pushes one history entry, so the platform back gesture
   // returns to the list exactly as the page's own 完成 does.
   const openIdea = useCallback((id: string) => {
-    window.location.hash = `/ideas/${encodeURIComponent(id)}`
-  }, [])
+    window.location.hash = `${ideaList}/${encodeURIComponent(id)}`
+  }, [ideaList])
 
   const openItem = useCallback((next: 'goals' | 'fire', id: string, taskId?: string) => {
     const path = `/${next}/${encodeURIComponent(id)}${taskId ? `/${encodeURIComponent(taskId)}` : ''}`
@@ -148,15 +150,16 @@ export function useHashRoute() {
   // pushed and the route applied in the same task as the tap, so the focus
   // that raises the phone's keyboard still counts as the reader's gesture.
   const openComposer = useCallback(() => {
-    if (window.location.hash === `#/ideas/${COMPOSER_PATH}`) return
-    window.history.pushState(null, '', `#/ideas/${COMPOSER_PATH}`)
+    const hash = `#${ideaList}/${COMPOSER_PATH}`
+    if (window.location.hash === hash) return
+    window.history.pushState(null, '', hash)
     setRoute(readRoute())
-  }, [])
+  }, [ideaList])
 
   // 完成 replaces the thought's entry with the list instead of stacking a
   // second one. Back then never lands on a page the reader just closed, and a
   // cold link still falls back to the list rather than leaving the app.
-  const closeIdea = useCallback(() => replaceHash('/ideas'), [replaceHash])
+  const closeIdea = useCallback(() => replaceHash(ideaList), [ideaList, replaceHash])
 
   const openChat = useCallback((id?: string, fromIdea?: string) => {
     const hash = chatHash(id, fromIdea)
@@ -170,7 +173,7 @@ export function useHashRoute() {
       return
     }
     if (current.composing && fromIdea) {
-      window.history.replaceState(null, '', `#/ideas/${encodeURIComponent(fromIdea)}`)
+      window.history.replaceState(null, '', `#/${current.tab}/${encodeURIComponent(fromIdea)}`)
     }
     if (current.tab === 'ai') window.history.replaceState(window.history.state, '', hash)
     else window.history.pushState({ enteredChat: true }, '', hash)

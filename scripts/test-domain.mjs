@@ -12,7 +12,9 @@ const { TRASH_LIMIT_BYTES, measureTrashEntry } = await server.ssrLoadModule('/sr
 const { polishText, checkDeepSeekKey } = await server.ssrLoadModule('/src/lib/deepseek.ts')
 const { groupGoals } = await server.ssrLoadModule('/src/features/goals/taskUtils.ts')
 const { normalizeIdeaMarkdown } = await server.ssrLoadModule('/src/features/ideas/normalizeIdeaMarkdown.ts')
-const { parseDateKey } = await server.ssrLoadModule('/src/lib/date.ts')
+const { parseDateKey, toDateKey } = await server.ssrLoadModule('/src/lib/date.ts')
+const { tagCounts } = await server.ssrLoadModule('/src/lib/tags.ts')
+const { archiveMonths, archiveSummary, calendarDays, shiftMonth } = await server.ssrLoadModule('/src/features/archive/archive.ts')
 const { FIRE_ITEMS, getDailyFireIndex } = await server.ssrLoadModule('/src/features/fire/fireContent.ts')
 
 const { createSearchIndex } = await server.ssrLoadModule('/src/features/search/searchIndex.ts')
@@ -52,6 +54,36 @@ test('念头还原转义的 Markdown 标记，保留引用内容、代码和普�
   ].join('\r\n\r\n')
   assert.equal(normalizeIdeaMarkdown(input), expected)
   assert.equal(normalizeIdeaMarkdown(expected), expected)
+})
+
+test('归档按本地创建时间倒序分月，置顶和编辑不影响顺序，同一念头只计一次标签', () => {
+  const midnight = new Date(2026, 0, 1).getTime()
+  const notes = [
+    { ...idea('old'), pinned: true, updatedAt: midnight + 500, createdAt: midnight - 1 },
+    { ...idea('first'), createdAt: midnight, tags: ['生活', '标签', '生活'] },
+    { ...idea('second'), createdAt: midnight + 1 },
+  ]
+  assert.deepEqual(archiveMonths(notes), [
+    ['2026-01', [notes[2], notes[1]]],
+    ['2025-12', [notes[0]]],
+  ])
+  assert.deepEqual(notes.map(note => note.id), ['old', 'first', 'second'])
+  assert.deepEqual(tagCounts(notes), [['标签', 3], ['生活', 1]])
+  assert.equal(archiveSummary('\n## 第一天\r\n第二行'), '第一天')
+  assert.equal(archiveSummary('#灵感'), '#灵感')
+  assert.deepEqual(archiveMonths([]), [])
+})
+
+test('月历从周一排到周日，兼容闰年、跨年和月末翻页', () => {
+  const february = shiftMonth(new Date(2024, 0, 31), 1)
+  assert.equal(toDateKey(february), '2024-02-01')
+  const days = calendarDays(february).map(day => toDateKey(day))
+  assert.equal(days[0], '2024-01-29')
+  assert.equal(days[31], '2024-02-29')
+  assert.equal(days.at(-1), '2024-03-03')
+  assert.equal(calendarDays(new Date(2021, 1, 1)).length, 28)
+  assert.equal(calendarDays(new Date(2026, 2, 1)).length, 42)
+  assert.equal(toDateKey(shiftMonth(new Date(2026, 0, 31), -1)), '2025-12-01')
 })
 
 test('旧备份无需修复，新增的念头布局偏好可随备份往返', () => {

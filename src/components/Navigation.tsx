@@ -5,6 +5,7 @@ const TAB_ICONS: Record<TabKey, IconName> = {
   ideas: 'notes',
   goals: 'target',
   fire: 'flame',
+  archive: 'archive',
 }
 
 interface NavigationProps {

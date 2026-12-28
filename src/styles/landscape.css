@@ -78,7 +78,7 @@ html[data-theme='dark'] .empty-art { filter: brightness(.93) drop-shadow(0 6px 3
   padding-bottom: calc(var(--dock-clearance) + var(--landscape-size) * .55);
 }
 .page-container:has(.empty-art),
-.page-container:has(.empty-art) :is(.ideas-view, .ideas-stream, .goals-view) {
+.page-container:has(.empty-art) :is(.idea-library, .ideas-view, .ideas-stream, .goals-view) {
   display: flex;
   flex-direction: column;
   flex: 1;

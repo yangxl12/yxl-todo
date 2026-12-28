@@ -7,13 +7,14 @@ interface HeaderActionsProps {
   dark: boolean
   onTheme: () => void
   onSearch: (trigger: HTMLElement) => void
+  calendar?: ReactNode
   onSettings: () => void
   onSettingsIntent: () => void
   children: ReactNode
 }
 
 export function HeaderActions({
-  dark, onTheme, onSearch, onSettings, onSettingsIntent, children,
+  dark, onTheme, onSearch, calendar, onSettings, onSettingsIntent, children,
 }: HeaderActionsProps) {
   return (
     <div className="topbar-actions">
@@ -26,6 +27,7 @@ export function HeaderActions({
         </button>
         <kbd aria-hidden="true">{isMac() ? '⌘ K' : 'Ctrl K'}</kbd>
       </div>
+      {calendar}
       <IconButton label={dark ? '切换到浅色主题' : '切换到深色主题'} icon={dark ? 'sun' : 'moon'}
         onClick={onTheme} size={20} />
       <IconButton label="打开设置" icon="settings" aria-haspopup="dialog" size={20}

@@ -11,6 +11,7 @@ export type IconName =
   | 'history'
   | 'stop'
   | 'notes'
+  | 'archive'
   | 'target'
   | 'plus'
   | 'filter'
@@ -67,6 +68,12 @@ const paths: Record<IconName, ReactNode> = {
   history: <path d="M3 11a9 9 0 1 1 2.6 7.5M3 5v6h6m3-4v5l3.5 2" />,
   stop: <rect x="6.5" y="6.5" width="11" height="11" rx="1.4" fill="currentColor" stroke="none" />,
   notes: <path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm1 0v16M12 9h4m-4 4h4" />,
+  archive: (
+    <>
+      <rect x="3" y="4" width="18" height="4.5" rx="1.2" />
+      <path d="M4.5 8.5V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8.5M10 12.5h4" />
+    </>
+  ),
   target: (
     <>
       <circle cx="12" cy="12" r="8.5" />

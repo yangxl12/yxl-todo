@@ -17,7 +17,8 @@ import { CalendarDayProvider } from './lib/calendarDay'
 import { HeaderActions } from './components/HeaderActions'
 import { InstallProvider } from './lib/useInstallPrompt'
 import { cx, jumpTo } from './lib/utils'
-import { IdeasView } from './features/ideas/IdeasView'
+import { useBrowsePanel } from './features/archive/useBrowsePanel'
+import { IdeaLibrary } from './features/ideas/IdeaLibrary'
 import { useChat } from './features/chat/useChat'
 import { SearchDialog } from './features/search/SearchDialog'
 import type { SearchTarget } from './features/search/searchIndex'
@@ -91,6 +92,8 @@ function AppContent() {
   // back gesture does the closing. Neither swap animates: the list is already
   // standing on its old line when the page appears, not sliding toward it.
   const onThoughtPage = Boolean(ideaId || composing)
+  const ideaCollection = tab === 'ideas' || tab === 'archive'
+  const browse = useBrowsePanel(ideaCollection && !onThoughtPage ? tab : undefined)
   const listScroll = useRef(0)
   const previousTab = useRef(tab)
   // The dock stays mounted. The active editor supplies its action at commit,
@@ -114,8 +117,8 @@ function AppContent() {
     previousTab.current = tab
     wasOnThoughtPage.current = onThoughtPage
     if (changedTab || onThoughtPage) jumpTo(0)
-    else if (cameFromThoughtPage && tab === 'ideas') jumpTo(listScroll.current)
-  }, [onThoughtPage, ideaId, composing, tab])
+    else if (cameFromThoughtPage && ideaCollection) jumpTo(listScroll.current)
+  }, [onThoughtPage, ideaId, composing, tab, ideaCollection])
 
   const [dataEpoch, setDataEpoch] = useState(0)
   const { dismissToast, showToast } = useToast()
@@ -156,16 +159,16 @@ function AppContent() {
     if (onThoughtPage) void flushSave()
     switch (target.kind) {
       case 'idea':
-        if (tab === 'ideas' && !onThoughtPage) openFromList(target.id)
+        if (ideaCollection && !onThoughtPage) openFromList(target.id)
         else {
-          if (tab !== 'ideas') listScroll.current = 0
+          if (!ideaCollection) listScroll.current = 0
           openIdea(target.id)
         }
         break
       case 'draft':
-        if (tab === 'ideas' && !onThoughtPage) composeFromList()
+        if (ideaCollection && !onThoughtPage) composeFromList()
         else {
-          if (tab !== 'ideas') listScroll.current = 0
+          if (!ideaCollection) listScroll.current = 0
           openComposer()
         }
         break
@@ -204,7 +207,7 @@ function AppContent() {
               ) : onThoughtPage ? (
                 <button type="button" className="topbar-back" onClick={backToIdeas}>
                   <Icon name="arrowLeft" size={16} />
-                  <span>念头</span>
+                  <span>{tab === 'archive' ? '归档' : '念头'}</span>
                 </button>
               ) : (
                 <Brand />
@@ -216,6 +219,11 @@ function AppContent() {
               dark={resolvedDark}
               onTheme={() => dispatch({ type: 'prefs/update', patch: { theme: nextTheme } })}
               onSearch={showSearch}
+              calendar={ideaCollection && !onThoughtPage && (
+                <IconButton icon="calendar" label="日历和标签" id="idea-browse-trigger" size={20}
+                  aria-expanded={browse.open} aria-controls={browse.open ? 'idea-browse' : undefined}
+                  onClick={browse.toggle} />
+              )}
               onSettings={() => showSettings()}
               onSettingsIntent={preloadSettings}
             >
@@ -249,11 +257,14 @@ function AppContent() {
                   className={cx('page-container', `page-${tab}`, onThoughtPage && 'page-idea-detail')}
                   key={ideaId ? `idea-${ideaId}` : composing ? 'idea-new' : `${tab}-${dataEpoch}`}
                 >
-                  {collection && <h1 className="sr-only">{collection.label}</h1>}
+                  {collection && tab !== 'archive' && <h1 className="sr-only">{collection.label}</h1>}
                   {onThoughtPage ? (
                     <IdeaDetailView ideaId={ideaId} onBack={closeIdea} onChat={id => openChat(undefined, id)} />
-                  ) : tab === 'ideas' ? (
-                    <IdeasView
+                  ) : ideaCollection ? (
+                    <IdeaLibrary
+                      archive={tab === 'archive'}
+                      browse={browse}
+                      onShowIdeas={() => navigate('ideas')}
                       restoringScroll={wasOnThoughtPage.current && listScroll.current > 0}
                       onOpenIdea={openFromList}
                       onCompose={composeFromList}
@@ -286,9 +297,9 @@ function AppContent() {
           <BottomNav active={collection.key} onNavigate={navigate} onIntent={preloadTab} />
           <BackToTop />
           <AddButton
-            label={`新增${collection.label}`}
-            onClick={tab === 'ideas' ? composeFromList : () => addToCollection.current?.()}
-            onIntent={tab === 'ideas' ? preloadIdeaDetail : undefined}
+            label={`新增${ideaCollection ? '念头' : collection.label}`}
+            onClick={ideaCollection ? composeFromList : () => addToCollection.current?.()}
+            onIntent={ideaCollection ? preloadIdeaDetail : undefined}
           />
         </>
       )}
