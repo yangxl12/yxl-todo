@@ -344,7 +344,7 @@ export default function GoalsView({ item, addRef }: { item?: ItemLocation; addRe
                   <span className="achieved-seal"><Icon name="check" size={15} /></span>
                   已达成
                 </span>
-                <span className="achieved-hint">
+                <span className="achieved-hint tabular">
                   {visibleCompleted.length}
                   <Icon
                     name="chevronDown"

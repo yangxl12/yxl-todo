@@ -96,22 +96,19 @@
   font-size: var(--fs-body-s);
 }
 
-.search-group + .search-group {
-  margin-top: 8px;
-  border-top: 1px solid var(--line);
-}
+.search-group + .search-group { margin-top: 16px; }
 
 .search-group h3 {
   display: flex;
   align-items: baseline;
   gap: 7px;
-  padding: 10px 12px 5px;
-  color: var(--ink-faint);
-  font-size: var(--fs-label);
+  padding: 10px 12px 2px;
+  color: var(--ink-soft);
+  font-size: var(--fs-body-s);
   line-height: var(--lh-ui);
-  font-weight: 580;
+  font-weight: var(--fw-semibold);
 }
-.search-group h3 span { font-weight: 450; font-size: var(--fs-micro); }
+.search-group h3 span { color: var(--ink-faint); font-weight: var(--fw-regular); font-size: var(--fs-label); }
 .search-result {
   display: flex;
   align-items: center;
@@ -138,10 +135,10 @@
   overflow-wrap: anywhere;
   line-height: var(--lh-snug);
 }
-.search-result-title { font-size: var(--fs-ui); font-weight: 580; }
+.search-result-title { font-size: var(--fs-ui); font-weight: var(--fw-semibold); }
 .search-recent .search-result-title { -webkit-line-clamp: 1; }
 .search-result-context { margin-top: 3px; color: var(--ink-faint); font-size: var(--fs-label); }
-.search-result mark { color: var(--accent-text); background: var(--accent-soft); border-radius: 3px; font-weight: 675; }
+.search-result mark { color: var(--accent-text); background: var(--accent-soft); border-radius: 3px; font-weight: var(--fw-semibold); }
 .search-result:is(:hover, :focus-visible) mark { background: var(--card-solid); }
 .search-tips { display: none; }
 
@@ -160,8 +157,6 @@
     display: inline-block;
     margin-right: 2px;
     padding: 0 5px;
-    font: inherit;
-    line-height: 19px;
     border-radius: 5px;
     background: var(--sheet);
     border: 1px solid var(--line);

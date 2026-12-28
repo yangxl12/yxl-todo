@@ -13,14 +13,16 @@
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--fs-body-s);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   letter-spacing: var(--tracking-wide);
-  line-height: 1;
+  line-height: var(--lh-ui);
   white-space: nowrap;
   transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
     color var(--dur-fast) ease, transform var(--dur-base) var(--ease-settle),
     filter var(--dur-fast) ease, box-shadow var(--dur-base) ease, opacity var(--dur-fast) ease;
 }
+
+.btn > svg { flex: none; }
 
 .btn:not(:disabled):active {
   transform: translateY(0) scale(0.975);
@@ -246,7 +248,7 @@ input:focus-visible + .switch {
   background: transparent;
   color: var(--ink-soft);
   font-size: var(--fs-label);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   letter-spacing: var(--tracking-wide);
   transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease,
     background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);

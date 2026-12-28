@@ -139,7 +139,7 @@ export function AiPolishSheet({
           <span>
             <Icon name="notes" size={14} /> 查看原文
           </span>
-          <span className="ai-context-date">{sourceText.trim().length} 字</span>
+          <span className="ai-context-date tabular">{sourceText.trim().length} 字</span>
           <Icon name="chevronDown" size={14} className={cx('chevron', showOriginal && 'is-up')} />
         </button>
         {showOriginal ? <p className="ai-original-text">{sourceText}</p> : null}

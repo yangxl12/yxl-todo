@@ -162,9 +162,10 @@ src/
 
 ## 回归检查
 
+`npm test` 包含字号、行高、字重和明暗主题对比度检查。[中文排版说明](docs/typography/README.md) 中有调整前后的截图、实测行宽和浏览器检查范围。
+
 ```bash
 npm run typecheck
-node scripts/type-audit.mjs --strict
 npm test
 MSYS2_ENV_CONV_EXCL=BASE_PATH BASE_PATH=/yxl-todo/ npm run build
 npm run build:single

@@ -333,7 +333,7 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
             </span>
           )}
           <div className="idea-mode-controls">
-            <span className="idea-detail-count">{count} 字</span>
+            <span className="idea-detail-count tabular">{count} 字</span>
             <button
               type="button"
               className="idea-source-toggle"
@@ -428,7 +428,7 @@ export default function IdeaDetailView({ ideaId, onBack }: IdeaDetailViewProps) 
         initialFocusRef={tagInputRef}
         footer={
           <>
-            <span className="sheet-counter">
+            <span className="sheet-counter tabular">
               {tags.length} / 12 个标签
             </span>
             <Button variant="primary" icon="check" onClick={() => setTagOpen(false)}>

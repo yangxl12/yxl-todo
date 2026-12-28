@@ -26,7 +26,7 @@ export function ChatHistory({ chats, currentId, onSelect, onRemove }: ChatHistor
   return (
     <section className="chat-history" aria-label="对话记录">
       <header className="history-head">
-        <h2>全部对话<span className="collection-count">{results.length}</span></h2>
+        <h2>全部对话<span className="collection-count tabular">{results.length}</span></h2>
         {chats.length > 0 && (
           <label className="history-filter">
             <Icon name="search" size={18} />

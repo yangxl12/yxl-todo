@@ -1,101 +1,11 @@
-.idea-markdown > * + * {
-  margin-top: 0.7em;
-}
-
-.idea-markdown-surface .milkdown .ProseMirror > :not(.prosemirror-virtual-cursor) + * {
-  margin-top: 0.55em;
-}
-
-.idea-markdown :is(h1, h2, h3, h4, h5, h6),
-.idea-markdown-surface .milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
-  margin-bottom: 0;
-  color: var(--ink);
-  font: 700 var(--idea-heading-size, var(--fs-title-s)) / var(--lh-title) var(--font-sans);
-  letter-spacing: var(--tracking-snug);
-  text-wrap: wrap;
-}
-
-.idea-markdown h1 { --idea-heading-size: 1.38em; }
-.idea-markdown h2 { --idea-heading-size: 1.25em; }
-.idea-markdown-surface h1 { --idea-heading-size: 1.9em; }
-.idea-markdown-surface h2 { --idea-heading-size: 1.55em; }
-.idea-markdown-surface h3 { --idea-heading-size: 1.28em; }
-
-.idea-markdown :is(ul, ol) { padding-inline-start: 1.4em; }
-.idea-markdown ul { list-style: disc; }
-.idea-markdown ol { list-style: decimal; }
-.idea-markdown .task-list-item { list-style: none; }
-.idea-markdown :is(ul, ol) input { accent-color: var(--accent-text); }
-
-.idea-markdown a,
-.idea-markdown-surface .milkdown .ProseMirror a {
-  color: var(--accent-text);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.idea-markdown :is(a, pre, .idea-markdown-table) {
-  position: relative;
-  z-index: 1;
-}
-
-.idea-markdown blockquote,
-.idea-markdown-surface .milkdown .ProseMirror blockquote {
-  border-inline-start: 3px solid var(--accent-line);
-  padding: 0.1em 0.8em;
-  color: var(--ink-soft);
-}
-
-.idea-markdown :is(pre, code),
-.idea-markdown-surface .milkdown .ProseMirror :is(pre, code) {
-  font-family: var(--font-mono);
-}
-
-.idea-markdown :not(pre) > code,
-.idea-markdown-surface .milkdown .ProseMirror :not(pre) > code {
-  padding: 0.12em 0.35em;
-  border-radius: 4px;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: var(--fs-body-s);
-}
-
-.idea-markdown pre {
-  margin-bottom: 0;
-  padding: 0.65em 0.8em;
-  border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  background: var(--card-deep);
-  font-size: var(--fs-body-s);
-  line-height: var(--lh-ui);
-}
-
-.idea-markdown :is(pre, .idea-markdown-table) {
-  overflow: auto;
-  overscroll-behavior-inline: contain;
-}
+.idea-markdown :is(a, pre, .prose-table) { pointer-events: auto; }
 
 .idea-markdown img {
   width: auto;
   max-block-size: 8rem;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: var(--radius-tight);
 }
-
-.idea-markdown table {
-  width: max-content;
-  min-width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-body-s);
-}
-
-.idea-markdown :is(th, td) {
-  padding: 0.25em 0.65em;
-  border: 1px solid var(--line);
-}
-
-.idea-markdown th { background: var(--accent-soft); }
-.idea-markdown hr { border: 0; border-top: 1px solid var(--line); }
 
 .idea-mode-controls {
   display: flex;
@@ -135,7 +45,7 @@
   --crepe-color-surface-low: var(--card-deep);
   --crepe-color-on-surface: var(--ink);
   --crepe-color-on-surface-variant: var(--ink-faint);
-  --crepe-color-outline: var(--line);
+  --crepe-color-outline: var(--ink-faint);
   --crepe-color-primary: var(--accent-text);
   --crepe-color-secondary: var(--accent-soft);
   --crepe-color-on-secondary: var(--accent-text);
@@ -164,20 +74,39 @@
   overflow-wrap: anywhere;
 }
 
-.idea-markdown-surface .milkdown .ProseMirror p {
-  line-height: inherit;
+.ProseMirror.prose :is(h1, h2, h3, h4, h5, h6, p) {
+  text-wrap-style: stable;
 }
 
-.idea-markdown-surface .milkdown .ProseMirror :is(ul, ol) {
+.ProseMirror.prose h1 {
+  font-size: var(--fs-display);
+  letter-spacing: var(--tracking-tight);
+}
+
+.ProseMirror.prose h2 { font-size: var(--fs-title); }
+.ProseMirror.prose :is(h3, h4, h5, h6) { font-size: var(--fs-title-s); }
+.ProseMirror.prose h3 { font-weight: var(--fw-bold); }
+
+.ProseMirror.prose .label-wrapper,
+.ProseMirror.prose .label-wrapper .label {
+  height: 1lh;
   padding: 0;
 }
 
-.idea-markdown-surface .milkdown .ProseMirror > :first-child {
-  margin-top: 0;
+.ProseMirror.prose .milkdown-list-item-block + .milkdown-list-item-block {
+  margin-block-start: 0.2em;
 }
 
-.idea-markdown-surface .milkdown .ProseMirror > .prosemirror-virtual-cursor + * {
-  margin-top: 0;
+.ProseMirror.prose .table-wrapper table {
+  table-layout: auto;
+  line-height: var(--lh-snug);
+}
+
+.ProseMirror.prose .cm-scroller {
+  font-family: var(--font-mono);
+  font-size: var(--fs-body);
+  line-height: var(--lh-snug);
+  tab-size: 2;
 }
 
 .idea-markdown-surface .milkdown .ProseMirror blockquote::before {
@@ -237,6 +166,7 @@
   resize: none;
   overflow: hidden;
   field-sizing: content;
+  tab-size: 2;
   font-family: var(--font-mono);
 }
 
@@ -245,10 +175,11 @@
     --idea-editor-height: clamp(260px, 46dvh, 520px);
   }
   .idea-markdown-surface { --crepe-base-font-size: var(--fs-title-s); }
-  .idea-page-source,
   .idea-markdown-surface .milkdown .ProseMirror {
     font-size: var(--fs-title-s);
+    line-height: var(--lh-reading);
   }
+  .ProseMirror.prose :not(pre) > code { font-size: var(--fs-body); }
 }
 
 @media (forced-colors: none) {

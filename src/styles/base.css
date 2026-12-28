@@ -40,10 +40,8 @@ body {
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   line-height: var(--lh-snug);
-  font-feature-settings: 'tnum' 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+  text-autospace: normal;
+  line-break: strict;
 }
 
 #root {
@@ -56,19 +54,48 @@ h1,
 h2,
 h3,
 h4,
+h5,
+h6,
 p,
 blockquote,
+pre,
+hr,
 figure {
   margin: 0;
 }
 
-h1,
-h2,
-h3,
-h4 {
-  font-weight: 650;
+:is(h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-title);
   letter-spacing: var(--tracking-snug);
-  text-wrap: balance;
+  text-wrap-style: balance;
+}
+
+:where(p, dd) {
+  text-wrap-style: pretty;
+  overflow-wrap: anywhere;
+}
+
+:where(strong, b) {
+  font-weight: var(--fw-bold);
+}
+
+:where(time, .tabular) {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+
+:where(kbd, code, pre, samp, .cm-editor, .idea-page-source, .secret-field, .key-mask) {
+  text-autospace: no-autospace;
+  line-break: auto;
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-snug);
+  white-space: nowrap;
 }
 
 ul,

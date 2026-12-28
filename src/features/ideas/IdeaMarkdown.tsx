@@ -40,11 +40,11 @@ export const IdeaMarkdown = memo(function IdeaMarkdown({ text }: { text: string 
   const id = useId()
 
   if (plainParagraph.test(text)) {
-    return <div className="idea-card-text idea-markdown"><p>{text.trimEnd()}</p></div>
+    return <div className="idea-card-text idea-markdown prose"><p>{text.trimEnd()}</p></div>
   }
 
   return (
-    <div className="idea-card-text idea-markdown">
+    <div className="idea-card-text idea-markdown prose">
       <Markdown
         remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkBreaks, renderMarkdownBreaks]}
         remarkRehypeOptions={{ clobberPrefix: `note-${id}-` }}
@@ -64,7 +64,7 @@ export const IdeaMarkdown = memo(function IdeaMarkdown({ text }: { text: string 
           img: ({ src, alt, title }) => src
             ? <img src={src} alt={alt ?? ''} title={title} loading="lazy" referrerPolicy="no-referrer" />
             : alt,
-          table: ({ children }) => <div className="idea-markdown-table"><table>{children}</table></div>,
+          table: ({ children }) => <div className="prose-table"><table>{children}</table></div>,
         }}
       >
         {normalizeIdeaMarkdown(previewSource(text))}

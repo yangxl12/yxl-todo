@@ -162,7 +162,7 @@ export default function FireView({ item, onChat, addRef }: {
           <button className="saved-filter" type="button" aria-label="我的收藏"
             title="我的收藏" onClick={() => setFilter('saved')}>
             <Icon name="bookmark" size={18} />
-            <span>收藏{savedTotal > 0 ? ` ${savedTotal}` : ''}</span>
+            <span className="tabular">收藏{savedTotal > 0 ? ` ${savedTotal}` : ''}</span>
           </button>
         )}
         <PageFilter
@@ -264,7 +264,7 @@ export default function FireView({ item, onChat, addRef }: {
             <section className="fire-section" aria-labelledby="fire-methods-title">
               <div className="fire-section-head">
                 <Icon name="flask" size={20} />
-                <h2 id="fire-methods-title">科学方法</h2><span>{visibleMethodList.length}</span>
+                <h2 id="fire-methods-title">科学方法</h2><span className="tabular">{visibleMethodList.length}</span>
               </div>
               <FireList key={filter} className="fire-grid" items={visibleMethodList} revealId={revealId}
                 render={(item) => <MethodCard key={item.id} item={item} onDelete={deleteItem} onChat={onChat} />}
@@ -276,7 +276,7 @@ export default function FireView({ item, onChat, addRef }: {
             <section className="fire-section" aria-labelledby="fire-quotes-title">
               <div className="fire-section-head">
                 <Icon name="quote" size={21} />
-                <h2 id="fire-quotes-title">燃句</h2><span>{visibleQuoteList.length}</span>
+                <h2 id="fire-quotes-title">燃句</h2><span className="tabular">{visibleQuoteList.length}</span>
               </div>
               <FireList key={filter} className="quote-grid" items={visibleQuoteList} revealId={revealId}
                 render={(item) => <QuoteCard key={item.id} item={item} onDelete={deleteItem} onChat={onChat} />}

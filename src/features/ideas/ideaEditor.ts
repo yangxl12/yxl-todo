@@ -134,6 +134,7 @@ export function createIdeaEditor(root: HTMLElement, markdown: string, hint: stri
       ...markdownInput(() => ctx.get(parserCtx)),
       handleKeyDown: (view, event) => finishMarkdownBlock(view, event, ctx.get(parserCtx), ctx.get(serializerCtx)),
       attributes: {
+        class: 'prose',
         role: 'textbox',
         'aria-label': '念头正文',
         'aria-multiline': 'true',

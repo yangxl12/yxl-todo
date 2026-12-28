@@ -15,7 +15,7 @@ export function CollectionHeader({ title, count, children }: CollectionHeaderPro
     <header className="collection-header">
       <div className="collection-info">
         <h1>{title}</h1>
-        <span className="collection-count">{count}</span>
+        <span className="collection-count tabular">{count}</span>
         <time className="collection-date" dateTime={toDateKey(today)}>
           <Icon name="calendar" size={16} />
           <span><span className="collection-year">{today.getFullYear()}年</span>{formatMonthDayWithWeekday(today)}</span>

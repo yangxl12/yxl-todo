@@ -109,7 +109,7 @@
 
 .tag-suggestions-label {
   font-size: var(--fs-micro);
-  letter-spacing: var(--tracking-caps);
+  letter-spacing: var(--tracking-wide);
   color: var(--ink-ghost);
 }
 

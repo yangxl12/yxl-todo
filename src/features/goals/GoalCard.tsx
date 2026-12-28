@@ -109,7 +109,7 @@ export const GoalCard = memo(function GoalCard({
         <div className="goal-meter">
           {total > 0 && (
             <>
-              <span className="goal-progress-count">已完成 {done}/{total}</span>
+              <span className="goal-progress-count tabular">已完成 {done}/{total}</span>
               <span className="goal-bar" role="progressbar" aria-label={`${goal.title}完成进度`}
                 aria-valuenow={done} aria-valuemax={total}>
                 <span style={{ transform: `scaleX(${progress})` }} />

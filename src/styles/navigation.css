@@ -29,9 +29,9 @@
   gap: 10px;
   color: var(--ink);
   font-size: var(--fs-title);
-  font-weight: 760;
+  font-weight: var(--fw-bold);
   letter-spacing: .06em;
-  line-height: 1;
+  line-height: var(--lh-title);
   user-select: none;
 }
 
@@ -47,7 +47,7 @@
   margin-left: -8px;
   border-radius: var(--radius-inner);
   font-size: var(--fs-ui);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 
 .topbar-back svg { width: 20px; height: 20px; }
@@ -71,7 +71,7 @@
 .ai-trigger span { display: none; }
 
 .ai-trigger {
-  font-weight: 620;
+  font-weight: var(--fw-semibold);
   color: var(--accent-text);
 }
 
@@ -89,12 +89,12 @@
   justify-content: center;
   min-height: 48px;
   color: var(--ink-faint);
-  font-weight: 520;
+  font-weight: var(--fw-medium);
   line-height: var(--lh-ui);
   transition: color var(--dur-fast);
 }
 
-.nav-item[aria-current] { color: var(--accent); font-weight: 700; }
+.nav-item[aria-current] { color: var(--accent); font-weight: var(--fw-bold); }
 .nav-item[aria-current] svg { stroke-width: 2.15px; }
 .nav-icon { transition: transform var(--dur-fast) var(--ease-settle); }
 .nav-item:active .nav-icon { transform: scale(.88); }
@@ -126,7 +126,7 @@
   }
   .search-trigger {
     height: 38px;
-    width: clamp(136px, 13vw, 186px);
+    width: clamp(9.5rem, 13vw, 12rem);
     margin-right: 10px;
     padding: 0 8px 0 12px;
     justify-content: flex-start;
@@ -146,8 +146,6 @@
     border: 1px solid var(--line);
     border-radius: 5px;
     background: var(--paper-raised);
-    font: 520 var(--fs-micro)/20px var(--font-sans);
-    white-space: nowrap;
   }
   .ai-trigger {
     margin-left: 12px;
@@ -204,7 +202,7 @@
     flex-direction: column;
     gap: 4px;
     font-size: var(--fs-micro);
-    font-weight: 560;
+    font-weight: var(--fw-medium);
     outline-offset: -6px;
   }
   .nav-icon svg { width: 23px; height: 23px; }

@@ -34,7 +34,7 @@
   border-radius: 7px;
   color: var(--accent-text);
   font-size: var(--fs-micro);
-  font-weight: 580;
+  font-weight: var(--fw-semibold);
 }
 .trash-kind-goal { color: var(--moss); background: var(--moss-soft); }
 .trash-kind-task { color: var(--brass); background: var(--brass-soft); }
@@ -46,7 +46,7 @@
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
   font-size: var(--fs-body-s);
-  font-weight: 550;
+  font-weight: var(--fw-medium);
 }
 .trash-meta, .trash-usage { color: var(--ink-faint); font-size: var(--fs-micro); overflow-wrap: anywhere; }
 .trash-meta { margin-top: 4px; }

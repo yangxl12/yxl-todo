@@ -102,16 +102,17 @@ html.reserve-gutter { scrollbar-gutter: stable; }
 .sheet-title {
   margin-top: 5px;
   font-size: var(--fs-title);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: var(--lh-title);
   letter-spacing: var(--tracking-tight);
 }
 
 .sheet-subtitle {
-  margin-top: 6px;
+  margin-top: 4px;
   color: var(--ink-faint);
-  font-size: var(--fs-label);
+  font-size: var(--fs-body-s);
   line-height: var(--lh-snug);
+  text-wrap-style: balance;
 }
 
 .sheet-head > .icon-btn {
@@ -159,7 +160,7 @@ html.reserve-gutter { scrollbar-gutter: stable; }
 /* —— 确认 —— */
 .confirm-copy {
   color: var(--ink-soft);
-  font-size: var(--fs-label);
+  font-size: var(--fs-ui);
   line-height: var(--lh-body);
 }
 
@@ -180,7 +181,7 @@ html.reserve-gutter { scrollbar-gutter: stable; }
   display: block;
   margin-top: 8px;
   color: var(--ink-faint);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   line-height: var(--lh-snug);
 }
 

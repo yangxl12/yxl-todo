@@ -47,6 +47,8 @@ export function caretLineBottom(field: HTMLTextAreaElement): number | null {
   el.style.fontVariant = style.fontVariant
   el.style.letterSpacing = style.letterSpacing
   el.style.wordSpacing = style.wordSpacing
+  el.style.setProperty('text-autospace', style.getPropertyValue('text-autospace'))
+  el.style.lineBreak = style.lineBreak
   el.style.lineHeight = style.lineHeight
   el.style.textIndent = style.textIndent
   el.style.textTransform = style.textTransform

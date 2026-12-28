@@ -125,7 +125,7 @@ export function DataSettings({ open }: { open: boolean }) {
           </span>
           <h3 id="settings-data-title">本地数据</h3>
         </div>
-        <dl className="data-counts">
+        <dl className="data-counts tabular">
           <div><dt>念头</dt><dd>{data.ideas.length}</dd></div>
           <div><dt>目标</dt><dd>{data.goals.length}</dd></div>
           <div><dt>任务</dt><dd>{stats.total}</dd></div>
@@ -165,11 +165,11 @@ export function DataSettings({ open }: { open: boolean }) {
               <Icon name="upload" size={16} />
               <p>{imported ? '备份已导入' : '请核对备份内容'}</p>
             </div>
-            <p className="import-counts">
-              {pendingImport.data.ideas.length} 则念头 · {pendingImport.data.goals.length} 个目标 ·{' '}
-              {goalTaskCounts(pendingImport.data.goals).total} 个任务 · {pendingImport.data.favorites.length} 条收藏 ·{' '}
-              {pendingImport.data.fireCards.length} 张自添火种 · {pendingImport.data.chats.length} 段 AI 对话 ·{' '}
-              {pendingImport.data.trash.length} 条最近删除
+            <p className="import-counts tabular">
+              <span>{pendingImport.data.ideas.length} 则念头</span> · <span>{pendingImport.data.goals.length} 个目标</span> ·{' '}
+              <span>{goalTaskCounts(pendingImport.data.goals).total} 个任务</span> · <span>{pendingImport.data.favorites.length} 条收藏</span> ·{' '}
+              <span>{pendingImport.data.fireCards.length} 张自添火种</span> · <span>{pendingImport.data.chats.length} 段 AI 对话</span> ·{' '}
+              <span>{pendingImport.data.trash.length} 条最近删除</span>
             </p>
             <p className="import-warning">
               {imported ? '数据和偏好设置已更新。本机 API Key 已保留。' : '导入会覆盖当前数据和偏好设置。本机 API Key 会保留。'}
@@ -203,7 +203,7 @@ export function DataSettings({ open }: { open: boolean }) {
           aria-haspopup="dialog" onClick={() => setTrashOpen(true)}>
           <Icon name="trash" size={17} />
           <span>最近删除</span>
-          <span className="trash-total">{trashTotal}</span>
+          <span className="trash-total tabular">{trashTotal}</span>
           <Icon name="chevronRight" size={17} />
         </button>
         <button type="button" className="danger-link" onClick={() => setClearOpen(true)} disabled={replacing}>

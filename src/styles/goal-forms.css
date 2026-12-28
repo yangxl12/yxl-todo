@@ -1,6 +1,7 @@
 .goal-editor-sheet { max-width: 540px; }
 .goal-editor-sheet .textarea-field { min-height: 76px; }
 .domain-picker, .priority-picker { display: flex; gap: 7px; }
+.domain-picker { flex-wrap: wrap; }
 .domain-picker button, .priority-option {
   display: flex;
   align-items: center;
@@ -11,7 +12,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   font-size: var(--fs-body-s);
-  font-weight: 530;
+  font-weight: var(--fw-medium);
   white-space: nowrap;
   transition: background var(--dur-fast), border-color var(--dur-fast);
 }

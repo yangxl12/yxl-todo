@@ -1,0 +1,116 @@
+/* 念头预览、即时编辑与对话共用一套正文层级。 */
+.prose {
+  display: flow-root;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.prose :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-ui);
+  letter-spacing: normal;
+}
+
+.prose h1 {
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-snug);
+  line-height: var(--lh-title);
+}
+
+.prose h2 { font-size: var(--fs-title-s); }
+.prose :is(h5, h6) { color: var(--ink-soft); }
+.prose p { padding: 0; line-height: inherit; }
+
+/* 编辑器会在首段前插入光标占位节点，聚焦后再替换它。 */
+.prose > * + *,
+.prose :where(blockquote, li:not(.list-item)) > * + * {
+  margin-block-start: 0.7em;
+}
+
+.prose > * + :is(h1, h2, h3, h4, h5, h6) {
+  margin-block-start: 1.25em;
+}
+
+.prose > :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-block-start: 0.35em;
+}
+
+.prose > :is(.ProseMirror-widget, .prosemirror-virtual-cursor):first-child + * {
+  margin-block-start: 0;
+}
+
+.prose a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.prose blockquote {
+  padding: 0.1em 0 0.1em 0.85em;
+  border-inline-start: 3px solid var(--accent-line);
+  color: var(--ink-soft);
+}
+
+.prose :is(pre, code) {
+  font-family: var(--font-mono);
+  font-size: var(--fs-body-s);
+}
+
+.prose :not(pre) > code {
+  display: inline;
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-decoration-break: clone;
+}
+
+.prose pre {
+  padding: 0.75em 0.9em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--card-deep);
+  line-height: var(--lh-snug);
+  white-space: pre;
+}
+
+.prose :is(pre, .prose-table, .table-wrapper) {
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.prose-table table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-snug);
+}
+
+.prose :is(th, td) {
+  padding: 0.35em 0.7em;
+  min-width: 5em;
+  max-width: 24em;
+  border: 1px solid var(--line);
+}
+
+.prose th { background: var(--paper-wash); text-align: start; }
+.prose:not(.ProseMirror) hr { border: 0; border-top: 1px solid var(--line); }
+.prose:not(.ProseMirror) :is(ul, ol) { padding-inline-start: 1.5em; }
+.prose:not(.ProseMirror) ul { list-style: disc; }
+.prose:not(.ProseMirror) ol { list-style: decimal; }
+.prose li::marker { color: var(--ink-faint); }
+.prose li + li { margin-block-start: 0.2em; }
+.prose:not(.ProseMirror) .task-list-item { list-style: none; }
+.prose .task-list-item input { accent-color: var(--accent); }
+
+.chat-markdown { line-height: var(--lh-body); }
+@media (min-width: 640px) {
+  .chat-markdown { line-height: var(--lh-reading); }
+}

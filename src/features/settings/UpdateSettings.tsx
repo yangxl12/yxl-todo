@@ -28,7 +28,7 @@ export function UpdateSettings() {
           <Icon name="refresh" size={17} />
         </span>
         <h3 id="settings-update-title">版本与更新</h3>
-        <span className="settings-status">{stamp || (portable ? '单文件' : build.id)}</span>
+        <span className="settings-status tabular">{stamp || (portable ? '单文件' : build.id)}</span>
       </div>
       <p className="settings-description">
         {portable

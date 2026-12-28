@@ -44,10 +44,11 @@ export const TaskRow = memo(function TaskRow({ task, goalId, goalTitle, onToggle
         {!task.done && (task.dueDate || task.priority !== 'normal') ? (
           <span className="task-meta">
             {task.dueDate ? (
-              <span title={task.dueDate} className={cx('task-due', tone && `due-${tone}`)}>
+              <time dateTime={task.dueDate} title={task.dueDate} className={cx('task-due', tone && `due-${tone}`)}>
                 <Icon name="calendar" size={14} />
-                {tone === 'overdue' && '已逾期 · '}{formatDueDate(task.dueDate, today)}
-              </span>
+                {tone === 'overdue' && <span>已逾期</span>}
+                <span>{formatDueDate(task.dueDate, today)}</span>
+              </time>
             ) : null}
             {task.priority !== 'normal' ? (
               <span className={cx('task-priority', `priority-${task.priority}`)}>

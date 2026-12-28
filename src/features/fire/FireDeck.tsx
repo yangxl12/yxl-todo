@@ -352,7 +352,7 @@ export function FireDeck<T extends { id: string }>({
                 <button type="button" className="deck-previous" aria-label="上一张" title="上一张" onClick={() => step(-1)}>
                   <Icon name="chevronLeft" size={17} />
                 </button>
-                <span className="deck-count" aria-hidden="true"><b>{at + 1}</b> / {total}</span>
+                <span className="deck-count tabular" aria-hidden="true"><b>{at + 1}</b> / {total}</span>
                 <button type="button" className="deck-next" aria-label="下一张" title="下一张" onClick={() => step(1)}>
                   <Icon name="chevronRight" size={17} />
                   <Icon name="refresh" className="deck-cycle" size={18} />

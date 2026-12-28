@@ -1,25 +1,21 @@
 #!/usr/bin/env node
 /**
- * 文字排版体检：字号 / 行高 / 对比度。
+ * 文字排版体检：字号 / 行高 / 字重 / 对比度。
  * 只读，不修改任何文件。用法：node scripts/type-audit.mjs [--strict]
  *
- * 判定基准（见 docs/2026-12-01-文字排版与配色规范优化方案.md）：
+ * 检查项目样式及主题变量，浏览器实际布局由 test-browser.py 检查。
  * - 字号只用 tokens.css 里的八档，任何文字不得小于 12px
- * - 行高只用五档
+ * - 行高五档，字重四档
  * - 对比度（WCAG 2.2）：正文 ≥7:1（AAA），小字/辅助 ≥4.5:1，UI 控件边框 ≥3:1
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import postcss from 'postcss';
+import { basename, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const styleDir = join(root, 'src/styles');
 const strict = process.argv.includes('--strict');
-
-const MIN_FONT = 12;
-const BODY_MIN = 16;
-const MAX_FONT_KINDS = 8;
-const MAX_LH_KINDS = 5;
 
 const hex2rgb = (hex) => {
   const h = hex.replace('#', '');
@@ -44,132 +40,85 @@ const over = ([r, g, b, a], bgHex) => {
   return '#' + [r, g, b].map((v, i) => Math.round(v * a + bg[i] * (1 - a)).toString(16).padStart(2, '0')).join('');
 };
 
-// ---------- 0. 读出 token ----------
-const tokensText = readFileSync(join(styleDir, 'tokens.css'), 'utf8');
-const themeBlock = (selector) => {
-  const start = tokensText.indexOf(selector);
-  if (start < 0) return {};
-  const body = tokensText.slice(tokensText.indexOf('{', start) + 1, tokensText.indexOf('\n}', start));
-  const out = {};
-  for (const m of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) out[m[1]] = m[2].trim();
-  return out;
+// 直接读取 CSS 声明，避免漏掉同行的第二条规则、跨行写法或嵌套选择器。
+const styles = readdirSync(styleDir).filter(file => file.endsWith('.css')).map(file =>
+  postcss.parse(readFileSync(join(styleDir, file), 'utf8'), { from: join(styleDir, file) })
+);
+const tokens = styles.find(sheet => sheet.source.input.file === join(styleDir, 'tokens.css'));
+function themeBlock(selector) {
+  const rule = tokens.nodes.find(node => node.selector === selector);
+  if (!rule) throw new Error(`找不到主题 ${selector}`);
+  return Object.fromEntries(rule.nodes.filter(node => node.type === 'decl').map(({ prop, value }) => [prop, value]));
+}
+const light = themeBlock(':root');
+const dark = { ...light, ...themeBlock("html[data-theme='dark']") };
+
+const issues = [];
+const scales = {
+  'font-size': { label: '字号', prefix: '--fs-', limit: 8 },
+  'line-height': { label: '行高', prefix: '--lh-', limit: 5 },
+  'font-weight': { label: '字重', prefix: '--fw-', limit: 4 },
 };
-const light = themeBlock(':root {');
-const dark = themeBlock("html[data-theme='dark']");
-
-const fsTokens = Object.fromEntries(Object.entries(light).filter(([k]) => k.startsWith('--fs-')));
-const lhTokens = Object.fromEntries(Object.entries(light).filter(([k]) => k.startsWith('--lh-')));
-
-// ---------- 1. 扫描字号 / 行高 ----------
-const files = readdirSync(styleDir).filter((f) => f.endsWith('.css') && f !== 'tokens.css');
-const fontSizes = [];
-const lineHeights = [];
-const offenders = [];
-
-for (const file of files) {
-  const text = readFileSync(join(styleDir, file), 'utf8');
-  text.split('\n').forEach((line, i) => {
-    const at = { file, line: i + 1 };
-
-    const fs = line.match(/font-size:\s*([^;]+);/);
-    if (fs) {
-      const raw = fs[1].trim();
-      const token = raw.match(/^var\((--fs-[\w-]+)\)$/);
-      if (token) {
-        fontSizes.push({ ...at, kind: 'token', key: token[1] });
-      } else if (raw.includes('clamp')) {
-        // 水印字这类上百像素的装饰性字形不算排版档位，只用来铺底纹。
-        const lower = parseFloat(raw.match(/clamp\(\s*([\d.]+)px/)?.[1] ?? 'NaN');
-        const decorative = lower >= 100;
-        fontSizes.push({ ...at, kind: decorative ? 'decor' : 'clamp', key: decorative ? 'decor' : 'clamp' });
-        if (!decorative) offenders.push({ ...at, raw, reason: '裸 clamp，应改用 var(--fs-display)' });
-      } else {
-        const px = parseFloat(raw);
-        fontSizes.push({ ...at, kind: 'px', key: px });
-        if (px < MIN_FONT) offenders.push({ ...at, raw, reason: '小于 12px 硬下限' });
-        else if (px < BODY_MIN) offenders.push({ ...at, raw, reason: '裸 px 辅助字号，应改用 token' });
-        else offenders.push({ ...at, raw, reason: '裸 px 正文，应改用 token' });
-      }
+const counts = new Map();
+for (const sheet of styles) {
+  sheet.walkDecls(/^(font|font-size|font-weight|line-height)$/, decl => {
+    const { prop, value } = decl;
+    if (value === 'inherit') return;
+    const token = value.match(/^var\((--[\w-]+)\)$/)?.[1];
+    if (!token || !scales[prop] || !token.startsWith(scales[prop].prefix) || !Object.hasOwn(light, token)) {
+      issues.push(`${basename(decl.source.input.file)}:${decl.source.start.line}  ${prop}: ${value}`);
+      return;
     }
-
-    const lh = line.match(/line-height:\s*([^;]+);/);
-    if (lh) {
-      const raw = lh[1].trim();
-      const token = raw.match(/^var\((--lh-[\w-]+)\)$/);
-      if (token) {
-        lineHeights.push({ ...at, kind: 'token', key: token[1] });
-      } else if (/^1$/.test(raw)) {
-        lineHeights.push({ ...at, kind: 'single', key: '1' });
-      } else if (/^[\d.]+$/.test(raw)) {
-        lineHeights.push({ ...at, kind: 'raw', key: parseFloat(raw) });
-        offenders.push({ ...at, raw, reason: '裸倍数行高，应改用 token' });
-      } else {
-        lineHeights.push({ ...at, kind: 'other', key: raw });
-      }
-    }
+    counts.set(token, (counts.get(token) ?? 0) + 1);
   });
 }
 
-const tally = (list, keyOf) => {
-  const m = new Map();
-  for (const item of list) {
-    const k = keyOf(item);
-    if (k === null || k === undefined) continue;
-    m.set(k, (m.get(k) || 0) + 1);
+// 按浏览器默认的 16px 根字号换算，流式标题检查 clamp 的下限。
+function minimumSize(value) {
+  const match = value.match(/^(?:clamp\(\s*)?([\d.]+)(px|rem)(?:\s*,|$)/);
+  if (!match) return NaN;
+  return Number(match[1]) * (match[2] === 'rem' ? 16 : 1);
+}
+
+for (const { label, prefix, limit } of Object.values(scales)) {
+  const entries = Object.entries(light).filter(([key]) => key.startsWith(prefix));
+  console.log(`=== ${label} ${entries.length} / ${limit} ===`);
+  if (entries.length > limit) issues.push(`${label}档位超过 ${limit} 档`);
+  for (const [key, value] of entries) {
+    console.log(`${key.padEnd(16)} ${value.padEnd(34)} ×${counts.get(key) ?? 0}`);
+    if (prefix === '--fs-') {
+      const min = key === '--fs-body' ? 16 : 12;
+      if (!(minimumSize(value) >= min)) issues.push(`${key} 的字号下限应为 ${min}px 或以上`);
+    } else if (!(Number(value) > 0)) {
+      issues.push(`${key} 需要无单位的正数`);
+    }
   }
-  return [...m.entries()].sort((a, b) => b[1] - a[1]);
-};
-
-const fsKinds = tally(fontSizes, (f) => f.key).filter(([k]) => k !== 'clamp' && k !== 'decor');
-// 「1」是单行盒（按钮、徽标）的结构行高，--goal-title-line 是标题行的固定
-// 行盒，两者都不是字号档位，单独列出来但不计入收敛目标。
-const lhTiers = tally(lineHeights.filter((l) => l.kind === 'token' || l.kind === 'raw'), (l) => l.key);
-const lhStruct = tally(lineHeights.filter((l) => l.kind === 'single' || l.kind === 'other'), (l) => l.key);
-const clampUses = fontSizes.filter((f) => f.kind === 'clamp');
-
-console.log('=== 字号分布 ===');
-for (const [key, n] of fsKinds) {
-  const value = fsTokens[key];
-  const px = value ? parseFloat(value) : null;
-  const label = value ? `${key.padEnd(14)} ${value}` : `${String(key).padEnd(14)} ${key}px`;
-  const flag = px === null ? '  · 裸 px' : px < MIN_FONT ? '  ✗ 低于 12px' : px < BODY_MIN ? '  · 辅助' : '  ✓';
-  console.log(`${label.padEnd(30)} ×${String(n).padStart(3)}${flag}`);
-}
-console.log(`\n字号档位：${fsKinds.length} 种（上限 ${MAX_FONT_KINDS}），未定义 token 的档位 ${
-  fsKinds.filter(([k]) => !fsTokens[k]).length
-} 个`);
-
-console.log('\n=== 行高分布 ===');
-for (const [key, n] of lhTiers) {
-  const value = lhTokens[key];
-  console.log(`${(value ? `${key} (${value})` : String(key)).padEnd(22)} ×${String(n).padStart(3)}`);
-}
-console.log(`行高档位：${lhTiers.length} 种（上限 ${MAX_LH_KINDS}）`);
-for (const [key, n] of lhStruct) {
-  console.log(`结构行高 ${String(key).padEnd(24)} ×${String(n).padStart(3)}  （单行/固定行盒，不计档）`);
 }
 
 // ---------- 2. 对比度 ----------
-const fgKeys = ['--ink', '--ink-soft', '--ink-faint', '--ink-ghost', '--accent-text', '--danger', '--moss', '--brass'];
-const bgKeys = ['--paper', '--paper-raised', '--paper-deep', '--sheet'];
+const fgKeys = ['--ink', '--ink-soft', '--ink-faint', '--ink-ghost', '--accent-text', '--danger', '--moss', '--brass', '--ember-text'];
+const bgKeys = ['--paper', '--paper-raised', '--paper-deep', '--sheet', '--card-solid', '--card-deep', '--method-bg', '--quote-bg'];
 
 const report = (name, set) => {
   console.log(`\n=== 对比度 · ${name}（正文 ≥7 / 辅助 ≥4.5）===`);
-  const bgs = bgKeys.filter((k) => set[k]);
-  console.log(['前景'.padEnd(18), ...bgs.map((b) => b.replace('--paper', 'p').padEnd(10))].join(''));
+  for (const key of [...fgKeys, ...bgKeys]) {
+    if (!/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(set[key])) {
+      throw new Error(`${name}主题的 ${key} 缺失或不是十六进制色值`);
+    }
+  }
+  console.log(['前景'.padEnd(14), ...bgKeys.map(key => key.slice(2).padStart(13))].join(''));
   let failures = 0;
   for (const fg of fgKeys) {
-    if (!set[fg]) continue;
-    const row = [fg.padEnd(18)];
-    for (const bg of bgs) {
+    const row = [fg.padEnd(16)];
+    for (const bg of bgKeys) {
       const c = contrast(set[fg], set[bg]);
-      const ok = c >= 4.5;
+      const ok = c >= (fg === '--ink' || fg === '--ink-soft' ? 7 : 4.5);
       if (!ok) failures++;
-      row.push(`${c.toFixed(2).padStart(5)}${ok ? '✓' : '✗'}  `);
+      row.push(`${c.toFixed(2)}${ok ? '✓' : '✗'}`.padStart(13));
     }
     console.log(row.join(''));
   }
-  console.log(`低于 4.5:1 的组合：${failures} 个`);
+  console.log(`低于目标对比度的组合：${failures} 个`);
   return failures;
 };
 
@@ -183,7 +132,7 @@ const borderCheck = (name, set) => {
   let failures = 0;
   for (const key of ['--line', '--line-strong', '--line-control']) {
     const rgba = parseRgba(set[key] || '');
-    if (!rgba) continue;
+    if (!rgba) throw new Error(`${name}主题的 ${key} 缺失或不是 RGB 色值`);
     const c = contrast(over(rgba, bg), bg);
     const need = key === '--line-control' ? 3 : 0;
     const ok = c >= need;
@@ -197,20 +146,12 @@ const bd = borderCheck('暗色', dark);
 
 // ---------- 3. 结论 ----------
 console.log('\n=== 结论 ===');
-console.log(`字号档位 ${fsKinds.length} / ${MAX_FONT_KINDS}，行高档位 ${lhTiers.length} / ${MAX_LH_KINDS}`);
-console.log(`装饰性 clamp 字号（水印字）：${fontSizes.filter((f) => f.kind === 'decor').length} 处`);
-console.log(`裸值与过小字号：${offenders.length} 处`);
+for (const issue of issues) console.log(`  ✗ ${issue}`);
+console.log(`排版规则问题：${issues.length} 处`);
 console.log(`对比度不达标：亮色 ${fl} 个 / 暗色 ${fd} 个`);
 console.log(`控件边框不达标：亮色 ${bl} 个 / 暗色 ${bd} 个`);
 
-const failed =
-  offenders.length > 0 ||
-  fl > 0 ||
-  fd > 0 ||
-  bl > 0 ||
-  bd > 0 ||
-  fsKinds.length > MAX_FONT_KINDS ||
-  lhTiers.length > MAX_LH_KINDS;
+const failed = issues.length + fl + fd + bl + bd > 0;
 
 if (strict && failed) {
   console.log('\n--strict：存在不达标项，退出码 1');

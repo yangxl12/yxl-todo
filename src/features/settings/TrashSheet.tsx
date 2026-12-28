@@ -85,7 +85,7 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
         footer={
           entries.length ? (
             <div className="sheet-foot-split">
-              <span className="trash-usage">
+              <span className="trash-usage tabular">
                 已用 {formatBytes(used)} / {formatBytes(TRASH_LIMIT_BYTES)}
               </span>
               <Button size="small" variant="danger" icon="trash" onClick={() => setRemoval('all')}>
@@ -93,7 +93,7 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
               </Button>
             </div>
           ) : (
-            <span className="trash-usage">已用 {formatBytes(used)}</span>
+            <span className="trash-usage tabular">已用 {formatBytes(used)}</span>
           )
         }
       >
@@ -119,7 +119,7 @@ export function TrashSheet({ open, onClose }: TrashSheetProps) {
                       {TRASH_KIND_LABEL[entry.kind]}
                     </span>
                     <p className="trash-text">{trashTitle(entry).slice(0, 200)}</p>
-                    <p className="trash-meta">
+                    <p className="trash-meta tabular">
                       {formatNoteTime(entry.deletedAt, today)} 删除
                       {trashNote(entry) ? ` · ${trashNote(entry)}` : ''}
                       {canRestore(entry) ? '' : ' · 请先恢复原目标'}

@@ -8,6 +8,7 @@
 }
 
 .collection-header {
+  container-type: inline-size;
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 26px;
@@ -15,10 +16,9 @@
 
 .collection-info { gap: 12px; flex-wrap: wrap; }
 .collection-info h1 {
-  font-weight: 740;
-  line-height: var(--lh-tight);
+  font-weight: var(--fw-bold);
   font-size: var(--fs-display);
-  letter-spacing: .015em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .collection-count {
@@ -29,15 +29,15 @@
   border-radius: var(--radius-inner);
   color: var(--accent-text);
   font-size: var(--fs-ui);
-  font-weight: 680;
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
 }
 
 .collection-date {
   gap: 7px;
   margin-left: 6px;
   color: var(--ink-faint);
-  font-weight: 470;
+  font-weight: var(--fw-regular);
   font-size: var(--fs-body-s);
   white-space: nowrap;
 }
@@ -55,7 +55,7 @@
   box-shadow: var(--shadow-xs);
   background: var(--paper-raised);
   color: var(--ink-soft);
-  font-weight: 560;
+  font-weight: var(--fw-medium);
   font-size: var(--fs-body-s);
   transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
 }
@@ -85,8 +85,13 @@
 @media (max-width: 440px) {
   .collection-header:has(.filter-reset) .collection-year { display: none; }
 }
-@media (max-width: 360px) {
+@container (max-width: 20rem) {
   .collection-year { display: none; }
+}
+
+@container (width < 18rem) {
+  .collection-filter { min-width: 44px; padding-inline: 8px; }
+  .collection-filter:not(.is-active) span { display: none; }
 }
 
 @media (forced-colors: active) {

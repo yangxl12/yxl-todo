@@ -67,7 +67,7 @@ export function SearchGroup({ label, group: { results, total }, term, onMore, on
   const words = normalizeSearch(term).split(/\s+/)
   return (
     <section className="search-group" aria-label={label}>
-      <h3>{label}<span>{total}</span></h3>
+      <h3>{label}<span className="tabular">{total}</span></h3>
       <ul>
         {results.map(result => (
           <ResultRow key={JSON.stringify(result.target)} result={result} terms={words} onSelect={onSelect} />

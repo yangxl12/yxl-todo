@@ -356,6 +356,79 @@ class BrowserTest(unittest.TestCase):
         source.click()
         expect(editor).to_have_value(markdown.replace("周一", "周二").replace("- [ ]", "- [x]"))
 
+    def test_chinese_reading_width_and_editor_heading_spacing(self):
+        page = self.page
+        page.set_viewport_size({"width": 1366, "height": 860})
+        markdown = "# 用15分钟记录声音\n\n" + "用Markdown记录第1次练习。" * 12 + "\n\n## 录音\n\n回听。"
+        data = library(idea(markdown))
+        data["chats"] = [dict(id="reading", messages=[
+            dict(id="q", role="user", content="如何开始？"),
+            dict(id="a", role="assistant", content=markdown),
+        ])]
+        self.seed(data)
+        self.open_app()
+
+        def check_prose(content):
+            expect(content.locator("h1")).to_have_text("用15分钟记录声音")
+            width = content.evaluate("el => el.clientWidth / parseFloat(getComputedStyle(el).fontSize)")
+            self.assertLessEqual(width, 40.5)
+            self.assertGreater(width, 32)
+            self.assertTrue(content.locator("h2").evaluate("""el =>
+                parseFloat(getComputedStyle(el).marginTop) >
+                parseFloat(getComputedStyle(el.nextElementSibling).marginTop)"""))
+
+        check_prose(page.locator(".idea-markdown"))
+        expect(page.locator(".collection-count")).to_have_css("font-variant-numeric", "tabular-nums")
+        page.locator(".idea-card-open").click()
+        editor = page.locator(".ProseMirror")
+        check_prose(editor)
+        editor.blur()
+        expect(editor.locator("h1")).to_have_css("margin-top", "0px")
+        editor.focus()
+        expect(editor.locator("h1")).to_have_css("margin-top", "0px")
+        page.get_by_role("button", name="源码").click()
+        expect(page.locator(".idea-page-source")).to_have_value(markdown)
+        self.open_app(tab="ai/reading")
+        check_prose(page.locator(".chat-markdown"))
+
+    def test_wide_tables_scroll_inside_the_note_on_mobile(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        markdown = (
+            "| 星期 | 地点 | 天气 | 标题 | 时长 | 设备 |\n"
+            "| --- | --- | --- | --- | --- | --- |\n"
+            "| 周一 | 桥下 | 晴天 | 渡轮 | 30秒 | 手机 |"
+        )
+        self.seed(library(idea(markdown)))
+        self.open_app()
+
+        def check_table(table):
+            expect(table.get_by_role("cell", name="手机")).to_be_attached()
+            self.assertTrue(table.evaluate("""el => {
+                el.scrollLeft = el.scrollWidth
+                return el.scrollLeft > 0 && document.documentElement.scrollWidth <= innerWidth
+            }"""))
+
+        check_table(page.locator(".idea-markdown .prose-table"))
+        page.locator(".idea-card-open").click()
+        check_table(page.locator(".ProseMirror .table-wrapper"))
+
+    def test_overdue_task_fits_with_enlarged_text(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        task = dict(id="walk", title="沿河散步", done=False, createdAt=1, updatedAt=1,
+                    completedAt=None, dueDate="2020-12-28", priority="high")
+        goal = dict(id="audio", title="录音", why="", domain="create", tasks=[task],
+                    dueDate=None, createdAt=1, updatedAt=1)
+        self.seed(library(goals=[goal]))
+        self.open_app(tab="goals")
+        page.add_style_tag(content="html { font-size: 150%; }")
+        expect(page.locator(".task-due")).to_contain_text("已逾期")
+        self.assertTrue(page.locator(".task-meta").evaluate("""el =>
+            el.scrollWidth <= el.clientWidth &&
+            el.getBoundingClientRect().right <= el.closest('.task-row').querySelector('.task-edit').getBoundingClientRect().left
+        """))
+
     def test_idea_markdown_paste_and_table_input(self):
         self.open_app()
         page = self.page

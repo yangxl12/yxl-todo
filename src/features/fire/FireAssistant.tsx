@@ -89,7 +89,7 @@ export function FireAssistant({ open, draft, onClose, onApply }: FireAssistantPr
         <>
           <p className="field-hint" role="status">
             {result.change || '确认后将更新当前草稿。'}
-            {result.usage && ` · ${formatNumber(result.usage.totalTokens)} tokens`}
+            {result.usage && <span className="tabular"> · {formatNumber(result.usage.totalTokens)}&nbsp;tokens</span>}
           </p>
           <dl className="fire-changes">
             {(Object.keys(result.patch) as FireEditableField[]).map(field => (

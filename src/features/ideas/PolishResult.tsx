@@ -8,10 +8,10 @@ import type { RunOutput } from './usePolishRun'
 
 function usageLine(usage: TokenUsage | null): string | null {
   if (!usage) return null
-  const parts = [`${formatNumber(usage.totalTokens)} tokens`]
-  if (usage.reasoningTokens) parts.push(`思考 ${formatNumber(usage.reasoningTokens)}`)
+  const parts = [`${formatNumber(usage.totalTokens)}\u00a0tokens`]
+  if (usage.reasoningTokens) parts.push(`思考\u00a0${formatNumber(usage.reasoningTokens)}`)
   if (usage.promptTokens > 0 && usage.cacheHitTokens > 0) {
-    parts.push(`缓存 ${Math.round((usage.cacheHitTokens / usage.promptTokens) * 100)}%`)
+    parts.push(`缓存\u00a0${Math.round((usage.cacheHitTokens / usage.promptTokens) * 100)}%`)
   }
   return parts.join(' · ')
 }
@@ -69,7 +69,7 @@ export function PolishResult({ output, unchanged }: { output: RunOutput; unchang
             <span>
               <Icon name="bulb" size={14} />
               {isRunning && !content ? '正在思考' : '思考过程'}
-              <span className="reasoning-count">{reasoning.length} 字</span>
+              <span className="reasoning-count tabular">{reasoning.length} 字</span>
             </span>
             <Icon name="chevronDown" size={14} className={cx('chevron', showReasoning && 'is-up')} />
           </button>
@@ -99,7 +99,7 @@ export function PolishResult({ output, unchanged }: { output: RunOutput; unchang
       ) : null}
 
       {!isRunning && content.trim() ? (
-        <div className="ai-result-meta">
+        <div className="ai-result-meta tabular">
           {copyFailed ? (
             <span className="field-error" role="alert">无法复制，请选中文字手动复制。</span>
           ) : <span>{usageLine(usage) ?? (runState === 'done' ? 'DeepSeek 已完成这次润色' : '润色片段')}</span>}

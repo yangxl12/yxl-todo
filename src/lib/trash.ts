@@ -50,13 +50,13 @@ export function trimTrash(entries: TrashEntry[]): TrashEntry[] {
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${Math.max(bytes, 0)} B`
+  if (bytes < 1024) return `${Math.max(bytes, 0)}\u00a0B`
   if (bytes < 1024 * 1024) {
     const kb = bytes / 1024
-    return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`
+    return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)}\u00a0KB`
   }
   const mb = bytes / (1024 * 1024)
-  return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`
+  return `${Number.isInteger(mb) ? mb : mb.toFixed(1)}\u00a0MB`
 }
 
 export const TRASH_KIND_LABEL: Record<TrashKind, string> = {

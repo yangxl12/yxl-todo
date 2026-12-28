@@ -93,7 +93,7 @@ html[data-theme='dark'] .empty-art { filter: brightness(.93) drop-shadow(0 6px 3
   user-select: none;
   transition: transform var(--dur-slow) var(--ease-settle);
 }
-.empty-art + div .empty-title { font-size: var(--fs-display); font-weight: 710; }
+.empty-art + div .empty-title { font-size: var(--fs-display); font-weight: var(--fw-bold); }
 .empty-art + div .empty-body { font-size: var(--fs-body); margin-top: 10px; }
 .empty-art + div .empty-actions { margin-top: 26px; }
 .empty-art + div .btn {

@@ -19,7 +19,7 @@
   min-height: 36px;
   border-radius: var(--radius-inner);
   color: var(--ink-faint);
-  font-weight: 590;
+  font-weight: var(--fw-semibold);
   font-size: var(--fs-body-s);
   transition: background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast);
 }
@@ -27,7 +27,7 @@
 .fire-kind-grid button[aria-pressed='true'] { background: var(--sheet); color: var(--ink); box-shadow: var(--shadow-sm); }
 .fire-kind-grid button[aria-pressed='true']:first-child svg { color: var(--moss); }
 .fire-kind-grid button[aria-pressed='true']:last-child svg { color: var(--ember-text); }
-.fire-theme-row button { border: 1px solid var(--line); font-weight: 550; }
+.fire-theme-row button { border: 1px solid var(--line); font-weight: var(--fw-medium); }
 .fire-theme-row button[aria-pressed='true'] { color: var(--accent-text); border-color: var(--accent-line); background: var(--accent-soft); }
 .fire-more { border-top: 1px solid var(--line); }
 .fire-more summary {
@@ -38,7 +38,7 @@
   cursor: pointer;
   font-size: var(--fs-body-s);
   color: var(--ink-soft);
-  font-weight: 550;
+  font-weight: var(--fw-medium);
 }
 .fire-more summary::-webkit-details-marker { display: none; }
 .fire-more summary:hover { color: var(--accent-text); }
@@ -48,7 +48,7 @@
 .fire-editor-sheet .btn-ghost:not(:disabled) { color: var(--accent-text); }
 .fire-ai-modes { grid-template-columns: 1fr 1fr; }
 .fire-changes { margin: 0; display: grid; gap: 14px; font-size: var(--fs-body-s); line-height: var(--lh-snug); }
-.fire-changes dt { font-size: var(--fs-label); color: var(--accent-text); font-weight: 630; }
+.fire-changes dt { font-size: var(--fs-label); color: var(--accent-text); font-weight: var(--fw-semibold); }
 .fire-changes dd { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; }
 .fire-changes del { color: var(--ink-faint); text-decoration-color: var(--line-control); }
 @media (pointer: coarse) {

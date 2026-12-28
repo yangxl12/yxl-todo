@@ -1,5 +1,6 @@
 @import './tokens.css';
 @import './base.css';
+@import './prose.css';
 @import './layout.css';
 @import './components.css';
 @import './forms.css';
@@ -21,7 +22,6 @@
 @import './fire-editor.css';
 @import './search.css';
 @import './chat.css';
-@import './chat-markdown.css';
 @import './chat-history.css';
 @import './landscape.css';
 @import './navigation.css';
