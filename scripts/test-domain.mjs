@@ -7,6 +7,7 @@ after(() => server.close())
 
 const { createEmptyData, decodeLocalData } = await server.ssrLoadModule('/src/lib/dataFormat.ts')
 const { createBackup, parseBackup } = await server.ssrLoadModule('/src/lib/backup.ts')
+const { MAX_IDEA_IMAGES, MAX_IMAGE_BYTES } = await server.ssrLoadModule('/src/lib/ideaImages.ts')
 const { moveToTrash, restoreFromTrash, reduceData } = await server.ssrLoadModule('/src/lib/operations.ts')
 const { TRASH_LIMIT_BYTES, measureTrashEntry } = await server.ssrLoadModule('/src/lib/trash.ts')
 const { polishText, checkDeepSeekKey } = await server.ssrLoadModule('/src/lib/deepseek.ts')
@@ -96,6 +97,24 @@ test('旧备份无需修复，新增的念头布局偏好可随备份往返', ()
   }
   data.prefs.ideaLayout = 'invalid'
   assert.equal(parseBackup(JSON.stringify(data)).changes.preferences.repaired, 1)
+})
+
+test('纯图片念头可备份、删除和恢复，九张满额图片能放进最近删除', () => {
+  const image = 'data:image/webp;base64,' + 'A'.repeat(4 * Math.ceil(MAX_IMAGE_BYTES / 3))
+  const note = { ...idea('photo', ''), images: Array(MAX_IDEA_IMAGES).fill(image) }
+  const data = { ...createEmptyData(), ideas: [note] }
+  const deleted = moveToTrash(data, { kind: 'idea', id: note.id }, 'deleted', 42)
+  assert.equal(deleted.status, 'deleted')
+  assert.ok(deleted.data.trash[0].size <= TRASH_LIMIT_BYTES)
+  const backup = parseBackup(JSON.stringify(createBackup(deleted.data)))
+  assert.deepEqual(backup.changes, {})
+  const restored = restoreFromTrash(decodeLocalData(backup.data), 'deleted')
+  assert.deepEqual(restored.data.ideas, [note])
+  const invalid = { ...data, ideas: [{ ...note, text: '保留正文', images: [image, image + 'AAAA', 'https://example.org/img'] }] }
+  assert.throws(() => decodeLocalData(invalid))
+  const repaired = parseBackup(JSON.stringify(invalid))
+  assert.equal(repaired.changes.ideas.repaired, 1)
+  assert.deepEqual(repaired.data.ideas[0].images, [image])
 })
 
 test('搜索保留原始字符和高亮范围，裁剪长行时不拆开 emoji', () => {

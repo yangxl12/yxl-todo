@@ -18,6 +18,7 @@ import type { EditorView } from '@milkdown/kit/prose/view'
 import type { Parser, Serializer } from '@milkdown/kit/transformer'
 import { $inputRule } from '@milkdown/kit/utils'
 import { markdownInput } from './ideaMarkdownInput'
+import { prepareIdeaImage } from './prepareIdeaImage'
 import '../../styles/idea-editor-vendor.css'
 
 const languages = [
@@ -34,15 +35,6 @@ const codeColors = syntaxHighlighting(HighlightStyle.define([
   { tag: [tags.number, tags.bool, tags.null], color: 'var(--ember-text)' },
   { tag: tags.comment, color: 'var(--ink-faint)', fontStyle: 'italic' },
 ]))
-
-function readImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
-}
 
 const linkAndImageInput = $inputRule((ctx) => new InputRule(
   /!?\[(?:\\.|[^\]\\])*\]\((?:\\.|[^\\()]|\([^()]*\))*\)$/,
@@ -101,14 +93,21 @@ function finishMarkdownBlock(view: EditorView, event: KeyboardEvent, parse: Pars
   return true
 }
 
-export function createIdeaEditor(root: HTMLElement, markdown: string, hint: string) {
+export function createIdeaEditor(root: HTMLElement, markdown: string, hint: string, reportError: (message: string) => void) {
   const editor = new CrepeBuilder({ root, defaultValue: markdown, preserveSource: true })
     .addFeature(cursor)
     .addFeature(listItem)
     .addFeature(placeholder, { text: hint, mode: 'doc' })
     .addFeature(table)
     .addFeature(imageBlock, {
-      onUpload: readImage,
+      onUpload: async file => {
+        try {
+          return await prepareIdeaImage(file)
+        } catch (error) {
+          reportError(error instanceof Error ? error.message : '图片添加失败，请重试。')
+          return ''
+        }
+      },
       inlineUploadButton: '选择图片',
       blockUploadButton: '选择图片',
       inlineUploadPlaceholderText: '或粘贴图片地址',

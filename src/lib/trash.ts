@@ -1,3 +1,4 @@
+import { ideaLabel } from './ideaImages'
 import type { TrashEntry, TrashKind } from './types'
 
 /** Deleted things are only kept while they fit in this much space. */
@@ -66,7 +67,7 @@ export const TRASH_KIND_LABEL: Record<TrashKind, string> = {
 }
 
 export function trashTitle(entry: TrashEntry): string {
-  if (entry.kind === 'idea') return entry.idea?.text ?? ''
+  if (entry.kind === 'idea') return entry.idea ? ideaLabel(entry.idea) : ''
   if (entry.kind === 'goal') return entry.goal?.title ?? ''
   return entry.task?.task.title ?? ''
 }

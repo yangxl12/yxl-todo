@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadDraft } from '../../lib/draft'
+import { ideaLabel } from '../../lib/ideaImages'
 import { useApp } from '../../lib/store'
 import type { createSearchIndex, SearchLimits, SearchPage, SearchRequest, SearchResponse, SearchSource } from './searchIndex'
 import SearchWorker from './searchWorker?worker&inline'
@@ -47,7 +48,9 @@ export function useLibrarySearch(open: boolean, term: string, limits: SearchLimi
   const getPayload = useMemo(() => {
     let payload: Promise<SearchSource> | undefined
     return () => payload ??= import('../fire/fireLibrary').then(({ getFireLibrary }) => ({
-      ideas: source.ideas, goals: source.goals, draft: source.draft,
+      ideas: source.ideas.map(idea => idea.images?.length
+        ? { ...idea, text: ideaLabel(idea), images: undefined } : idea),
+      goals: source.goals, draft: source.draft,
       fire: getFireLibrary(source.fireCards, source.fireHidden),
     }))
   }, [source])

@@ -10,6 +10,7 @@ export type ThemeMode = 'system' | 'light' | 'dark'
 export interface Idea {
   id: string
   text: string
+  images?: string[]
   tags: string[]
   pinned: boolean
   pinnedAt: number | null
@@ -150,7 +151,7 @@ export interface ComposerDraft {
 
 export type AppAction =
   | { type: 'idea/add'; idea: Idea }
-  | { type: 'idea/update'; id: string; patch: Partial<Pick<Idea, 'text' | 'tags'>> }
+  | { type: 'idea/update'; id: string; patch: Partial<Pick<Idea, 'text' | 'tags' | 'images'>> }
   | { type: 'idea/togglePin'; id: string }
   | { type: 'idea/undoAdd'; idea: Idea }
   | { type: 'chat/add'; chat: ChatConversation }

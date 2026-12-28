@@ -2,9 +2,11 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { useCalendarDay } from '../../lib/calendarDay'
 import { formatNoteTime, formatRecordTime } from '../../lib/date'
+import { ideaLabel } from '../../lib/ideaImages'
 import type { Idea } from '../../lib/types'
 import { cx } from '../../lib/utils'
 import { IdeaMarkdown } from './IdeaMarkdown'
+import { IdeaImages } from './IdeaImages'
 
 interface IdeaCardProps {
   idea: Idea
@@ -21,6 +23,7 @@ export const IdeaCard = memo(function IdeaCard({
   idea, isNew, activeTag, onTag, onOpen, onOpenIntent, onDelete, onCopy,
 }: IdeaCardProps) {
   const edited = idea.updatedAt - idea.createdAt > 60_000
+  const label = ideaLabel(idea)
   const timestamp = edited ? idea.updatedAt : idea.createdAt
   const today = useCalendarDay()
   const preview = useRef<HTMLDivElement>(null)
@@ -42,21 +45,24 @@ export const IdeaCard = memo(function IdeaCard({
           {formatNoteTime(timestamp, today)}{edited ? ' 更新' : ''}
         </time>
       </div>
-      <div ref={preview} className={cx('idea-preview', clipped && 'is-clipped')}>
-        <IdeaMarkdown text={idea.text} />
+      <div className="idea-card-content">
+        <div ref={preview} className={cx('idea-preview', clipped && 'is-clipped')} hidden={!idea.text.trim()}>
+          <IdeaMarkdown text={idea.text} />
+        </div>
+        {!!idea.images?.length && <IdeaImages images={idea.images} />}
       </div>
       <div className="idea-card-foot">
         {idea.tags.length > 0 && <CardTags tags={idea.tags} activeTag={activeTag} onTag={onTag} />}
         <div className="idea-card-actions">
           <button type="button" className="idea-card-action idea-card-trash"
-            aria-label={`删除念头：${idea.text.slice(0, 30)}`} title="删除这则念头" onClick={() => onDelete(idea)}>
+            aria-label={`删除念头：${label.slice(0, 30)}`} title="删除这则念头" onClick={() => onDelete(idea)}>
             <Icon name="trash" size={17} />
           </button>
-          <button type="button" className="idea-card-action idea-card-copy"
+          {idea.text.trim() && <button type="button" className="idea-card-action idea-card-copy"
             aria-label={`复制念头：${idea.text.slice(0, 30)}`} title="复制这则念头" onClick={() => onCopy(idea.text)}>
             <Icon name="copy" size={17} />
-          </button>
-          <button type="button" className="idea-card-open" aria-label={`打开念头：${idea.text.slice(0, 40)}${clipped ? ' · 全文' : ''}`}
+          </button>}
+          <button type="button" className="idea-card-open" aria-label={`打开念头：${label.slice(0, 40)}${clipped ? ' · 全文' : ''}`}
             onClick={() => onOpen(idea.id)} onPointerEnter={onOpenIntent} onFocus={onOpenIntent}>
             {clipped && <span>全文</span>}<Icon name="chevronRight" size={17} />
           </button>

@@ -3,6 +3,7 @@ import { redo, redoDepth, undo, undoDepth } from '@milkdown/kit/prose/history'
 import { Selection } from '@milkdown/kit/prose/state'
 import { setMarkdown } from '@milkdown/kit/utils'
 import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useToast } from '../../components/Toast'
 import { caretLineBottom } from '../../lib/caretLine'
 import { createIdeaEditor } from './ideaEditor'
 import { normalizeIdeaMarkdown } from './normalizeIdeaMarkdown'
@@ -29,6 +30,7 @@ interface IdeaMarkdownEditorProps {
 export function IdeaMarkdownEditor({
   ref, text, placeholder, composing, source, onChange, onHistoryChange, onCaretChange, onFinish,
 }: IdeaMarkdownEditorProps) {
+  const { showToast } = useToast()
   const host = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const editor = useRef<ReturnType<typeof createIdeaEditor> | null>(null)
@@ -67,7 +69,8 @@ export function IdeaMarkdownEditor({
     const mount = document.createElement('div')
     element.appendChild(mount)
     const startText = handlers.current.text
-    const instance = createIdeaEditor(mount, normalizeIdeaMarkdown(startText), placeholder)
+    const instance = createIdeaEditor(mount, normalizeIdeaMarkdown(startText), placeholder,
+      message => showToast(message, { tone: 'error' }))
     let mounted = true
     instance.on((listener) => {
       listener.stateUpdated((_ctx, state, previous) => {
@@ -120,7 +123,7 @@ export function IdeaMarkdownEditor({
         void instance.destroy()
       }
     }
-  }, [composing, placeholder])
+  }, [composing, placeholder, showToast])
 
   useLayoutEffect(() => {
     const element = field.current

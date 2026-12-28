@@ -21,12 +21,14 @@ import { useTrashAction } from '../../lib/useTrashAction'
 import { cx, newId } from '../../lib/utils'
 import { AiPolishSheet } from './AiPolishSheet'
 import { IdeaToolbar } from './IdeaToolbar'
+import { IdeaImages } from './IdeaImages'
 import { IdeaMarkdownEditor, type IdeaEditorHandle } from './IdeaMarkdownEditor'
 import type { IdeaEditorHistory } from './sourceHistory'
 import { rememberNewIdea } from './stream'
+import { useIdeaImageUpload } from './useIdeaImageUpload'
 
 interface IdeaDetailViewProps {
-  /** null while a new thought is being written: the page creates it on the first word. */
+  /** null for a new thought, including after its first auto-save. */
   ideaId: string | null
   onBack: () => void
   onChat: (ideaId: string) => void
@@ -42,7 +44,7 @@ const CARET_AIR = 16
 /**
  * One thought as a page of its own — the saved one, and the one being written.
  * A new thought starts with the draft last left behind, and exists from its
- * first word, so leaving the page never strands what was typed.
+ * first word or photo, so leaving the page never strands what was typed.
  */
 export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailViewProps) {
   const { data, dispatch, flushSave, getData, saveStatus } = useApp()
@@ -51,6 +53,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   const composing = ideaId === null
   const [localId] = useState(() => ideaId ?? newId())
   const idea = data.ideas.find((item) => item.id === localId) ?? null
+  const images = idea?.images ?? []
   const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
   const [initialDraft] = useState(() => (composing ? loadDraft() : null))
   const [text, setText] = useState(idea?.text ?? initialDraft?.text ?? '')
@@ -69,8 +72,6 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   const snapshot = useRef<Idea | null>(idea)
   const caretFrame = useRef<number | null>(null)
   const catchUpTimer = useRef<number | null>(null)
-  // A page opened on a saved thought always has one; the composer gets its
-  // idea the moment the first word is written.
   const created = useRef(ideaId !== null)
 
   const updateHistory = useCallback((next: IdeaEditorHistory) => {
@@ -175,8 +176,9 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   // from what is on screen, so a save can never pull the caret backwards.
   useEffect(() => {
     if (!idea || idea === snapshot.current) return
+    const cleared = !latestText.current.trim() && snapshot.current?.text.trim()
     snapshot.current = idea
-    if (latestText.current.trim() && idea.text !== latestText.current) {
+    if (!cleared && idea.text !== latestText.current) {
       latestText.current = idea.text
       setText(idea.text)
       setAiUndo(null)
@@ -192,17 +194,14 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
     }
   }
 
-  /**
-   * The first word is what makes a thought exist. Until then there is nothing
-   * to save but the draft, which is why an empty page leaves no trace.
-   */
-  const ensureIdea = (nextText: string): boolean => {
+  const ensureIdea = (nextText: string, nextImages = images): boolean => {
     if (created.current) return true
-    if (!nextText.trim()) return false
+    if (!nextText.trim() && !nextImages.length) return false
     const now = Date.now()
     const nextIdea: Idea = {
       id: localId,
       text: nextText,
+      ...(nextImages.length ? { images: nextImages } : {}),
       tags,
       pinned: false,
       pinnedAt: null,
@@ -221,20 +220,46 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
     return true
   }
 
+  const discardEmptyIdea = () => {
+    if (!composing || !created.current) return
+    const current = getData().ideas.find((item) => item.id === localId)
+    if (!current || dispatch({ type: 'idea/undoAdd', idea: current })) created.current = false
+  }
+
+  const updateImages = (next: string[]) => {
+    const value = latestText.current
+    if (!value.trim() && !next.length) {
+      if (!composing) {
+        showToast('请先添加文字或其他图片。也可以在「更多念头操作」中删除这一念。')
+        return
+      }
+      discardEmptyIdea()
+      persistDraft(value, tags)
+      return
+    }
+    const saved = created.current
+      ? dispatch({ type: 'idea/update', id: localId, patch: { text: value, tags, images: next } })
+      : ensureIdea(value, next)
+    if (!saved) {
+      showToast('图片还没有保存，请稍后重试。', { tone: 'error' })
+      return
+    }
+    void flushSave()
+  }
+  const { addFiles, processing, transfer } = useIdeaImageUpload(images, updateImages)
+
   const writeText = (next: string) => {
     setText(next)
     latestText.current = next
     setRestored(false)
     setAiUndo(null)
     scheduleCatchUp()
-    if (next.trim()) {
+    if (next.trim() || images.length) {
       if (ensureIdea(next)) dispatch({ type: 'idea/update', id: localId, patch: { text: next, tags } })
       return
     }
     // Undoing the first edit should leave an empty composer without an auto-created card.
-    if (!composing || !created.current) return
-    const current = getData().ideas.find((item) => item.id === localId)
-    if (!current || dispatch({ type: 'idea/undoAdd', idea: current })) created.current = false
+    discardEmptyIdea()
   }
 
   const updateText = (next: string) => {
@@ -262,6 +287,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   }
 
   const finish = () => {
+    if (processing) return
     void flushSave()
     onBack()
   }
@@ -307,13 +333,13 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   }
 
   const count = text.trim().length
-  const status = count && idea && idea.text === text && ['pending', 'idle'].includes(saveStatus)
+  const status = (count || images.length) && idea && idea.text === text && ['pending', 'idle'].includes(saveStatus)
     ? saveStatus === 'pending' ? '正在保存' : '已保存到本机'
     : null
 
   return (
     <div className="idea-page" ref={pageRef}>
-      <article className="idea-page-content">
+      <article className="idea-page-content" {...transfer}>
         <h1 className="sr-only">{composing ? '新念头' : '念头详情'}</h1>
 
         <div className="idea-page-meta">
@@ -328,7 +354,11 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
               <span aria-hidden="true">已置顶</span>
             </span>
           ) : null}
-          {status && (
+          {processing ? (
+            <span className="idea-save-status" role="status" aria-label="正在处理图片">
+              <Icon name="clock" size={15} /><span>正在处理图片</span>
+            </span>
+          ) : status && (
             <span className="idea-save-status" role="img" aria-label={status} title={status}>
               <Icon name={saveStatus === 'pending' ? 'clock' : 'checkCircle'} size={15} /><span>{status}</span>
             </span>
@@ -360,6 +390,10 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
           placeholder={composing ? '此刻在想什么？' : '继续写下去…'}
         />
 
+        {images.length > 0 && (
+          <IdeaImages images={images} onRemove={index => updateImages(images.filter((_, i) => i !== index))} />
+        )}
+
         {restored && text.trim() ? (
           <div className="composer-restore">
             <Icon name="clock" size={14} />
@@ -380,10 +414,10 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
           </div>
         ) : null}
 
-        {!text.trim() ? (
+        {!text.trim() && !images.length ? (
           <p className={cx('field-hint', !composing && 'field-hint-warn')}>
             {!composing && <Icon name="alert" size={13} />}
-            {composing ? '支持 Markdown，输入后自动保存到本机。' : '正文为空，原文仍保留。可在「更多念头操作」中删除。'}
+            {composing ? '支持 Markdown，可粘贴或拖入图片，自动保存到本机。' : '正文为空，原文仍保留。可在「更多念头操作」中删除。'}
           </p>
         ) : null}
 
@@ -409,10 +443,12 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
         ref={barRef}
         history={history}
         hasText={count > 0}
+        processing={processing}
         pinned={idea?.pinned}
         tags={tags}
         onHistory={(action) => editorRef.current?.runHistory(action)}
         onCopy={copyText}
+        onUpload={addFiles}
         onPin={() => dispatch({ type: 'idea/togglePin', id: localId })}
         onRemove={remove}
         onTag={() => setTagOpen(true)}

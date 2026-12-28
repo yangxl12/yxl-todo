@@ -159,7 +159,7 @@
 }
 .idea-page-tools button:disabled { opacity: .4; cursor: not-allowed; background: transparent; }
 .idea-page-tools .detail-tool span { display: none; }
-.detail-tags { color: var(--ink-faint); }
+.detail-images, .detail-tags { color: var(--ink-faint); }
 .detail-tags i {
   position: absolute;
   top: 1px;
@@ -220,8 +220,8 @@
   .idea-page-tools .detail-tool { padding-inline: 12px; max-width: fit-content; flex: none; }
   .idea-page-tools .icon-btn { flex: none; }
   .idea-page-tools .detail-tool span { display: inline; }
-  .detail-tags { margin-left: 16px; }
-  .detail-tags::before {
+  .detail-images { margin-left: 16px; }
+  .detail-images::before {
     content: '';
     position: absolute;
     height: 20px;

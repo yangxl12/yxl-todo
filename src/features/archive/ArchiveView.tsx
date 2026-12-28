@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
+import { ideaLabel } from '../../lib/ideaImages'
 import type { Idea } from '../../lib/types'
 import { archiveMonths, archiveSummary, ideaDate, monthLabel } from './archive'
 import { TagCloud, type TagCloudProps } from './TagCloud'
@@ -34,7 +35,7 @@ export function ArchiveView({ ideas, tags, onTag, onOpenIdea, onEditorIntent }: 
               <button type="button" key={idea.id} className="archive-row" onClick={() => onOpenIdea(idea.id)}
                 onPointerEnter={onEditorIntent} onFocus={onEditorIntent}>
                 <time dateTime={date}>{date.slice(5)}</time>
-                <span>{archiveSummary(idea.text)}</span>
+                <span>{archiveSummary(ideaLabel(idea))}</span>
                 {idea.pinned && <Icon name="pin" size={15} filled aria-hidden={false} role="img" aria-label="已置顶" />}
                 <Icon name="chevronRight" size={16} />
               </button>

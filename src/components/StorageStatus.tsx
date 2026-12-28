@@ -101,7 +101,7 @@ export function StorageNotice() {
           {entry.restorable ? (
             <button type="button" disabled={busy} onClick={() => void act(() => restoreJournal(entry), '恢复未完成，请重试保存。')}>恢复编辑</button>
           ) : entry.journal.changes.some(({ action }) =>
-            action.type === 'idea/add' || (action.type === 'idea/update' && action.patch.text)) ? (
+            action.type === 'idea/add' || (action.type === 'idea/update' && (action.patch.text || action.patch.images?.length))) ? (
             <button type="button" disabled={busy} onClick={() => void act(() => restoreIdeaCopies(entry), '恢复未完成，请重试保存。')}>将念头存为副本</button>
           ) : null}
           <button type="button" onClick={() => {

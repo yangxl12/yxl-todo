@@ -1,4 +1,5 @@
 import { parseDateKey } from './date'
+import { isIdeaImage, MAX_IDEA_IMAGES } from './ideaImages'
 import { POLISH_MODEL } from './models'
 import type { AppData, ChatConversation, ChatMessage, FireCard, FireMethodCard, FireQuoteCard, Goal, Idea, Preferences, Task, TrashEntry } from './types'
 import { newId } from './utils'
@@ -99,7 +100,16 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
   const dateDefaults = (raw: Raw) => ({ createdAt: 0, updatedAt: isTime(raw.createdAt) ? raw.createdAt : 0 })
 
   const readIdea = (raw: Raw): Idea | null => {
-    if (!isText(raw.text) || !raw.text.trim()) return null
+    const text = raw.text
+    if (!isText(text)) return null
+    if (raw.images !== undefined) {
+      const images = Array.isArray(raw.images) ? raw.images.filter(isIdeaImage).slice(0, MAX_IDEA_IMAGES) : []
+      if (!Array.isArray(raw.images) || images.length !== raw.images.length) {
+        report('ideas', 'repaired')
+        raw = { ...raw, images }
+      }
+    }
+    if (!text.trim() && !(Array.isArray(raw.images) && raw.images.length)) return null
     return fields<Idea>(raw, 'ideas', {
       ...dateDefaults(raw), tags: [], pinned: false, pinnedAt: raw.pinned ? dateDefaults(raw).updatedAt : null,
     }, { ...timestamps, tags: (v) => Array.isArray(v) && v.every(isText),

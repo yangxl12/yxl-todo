@@ -270,6 +270,98 @@ class BrowserTest(unittest.TestCase):
         page.reload()
         expect(page.locator(".idea-card")).to_contain_text("改写")
 
+    def test_idea_images_survive_edit_preview_and_reload(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        self.open_app()
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        with page.expect_file_chooser() as chooser:
+            page.get_by_role("button", name="上传图片").click()
+        chooser.value.set_files([ROOT / "public/pwa-192x192.png", ROOT / "public/favicon-32.png"])
+        photos = page.locator(".idea-thumbnail img")
+        expect(photos).to_have_count(2)
+        expect(page.get_by_role("button", name="AI 润色")).to_be_disabled()
+        done = page.get_by_role("button", name="完成", exact=True)
+        done.click()
+        expect(page.locator(".idea-card")).to_be_visible()
+        page.reload()
+        expect(photos).to_have_count(2)
+        photos.first.click()
+        viewer = page.get_by_role("dialog", name="图片预览")
+        expect(viewer.get_by_role("img")).to_have_attribute("alt", "念头配图 1")
+        page.keyboard.press("ArrowRight")
+        expect(viewer.get_by_role("img")).to_have_attribute("alt", "念头配图 2")
+        page.keyboard.press("Escape")
+        page.locator(".idea-card-open").click()
+        page.get_by_role("button", name="移除第 1 张图片").click()
+        expect(photos).to_have_count(1)
+        page.get_by_role("textbox", name="念头正文").fill("再补一句")
+        page.get_by_role("button", name="源码").click()
+        expect(page.get_by_role("textbox", name="念头正文")).to_have_value("再补一句")
+        page.locator('input[aria-label="选择念头图片"]').set_input_files({
+            "name": "photo.PNG", "mimeType": "", "buffer": (ROOT / "public/pwa-192x192.png").read_bytes(),
+        })
+        expect(photos).to_have_count(2)
+        done.click()
+        expect(page.locator(".idea-card-text")).to_have_text("再补一句")
+        page.reload()
+        expect(photos).to_have_count(2)
+        self.assertEqual(photos.evaluate_all("async imgs => Promise.all(imgs.map(async img => {"
+                                             "await img.decode(); return img.naturalWidth }))"), [32, 192])
+        note = page.evaluate(READ_DB)["ideas"][0]
+        self.assertEqual(note["text"], "再补一句")
+        self.assertEqual(len(note["images"]), 2)
+
+    def test_idea_image_paste_drop_and_compression_limits(self):
+        page = self.page
+        self.open_app()
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        editor = page.get_by_role("textbox", name="念头正文")
+        editor.fill("保留正文")
+        transfer = """async (editor, type) => {
+            const canvas = document.createElement('canvas')
+            canvas.width = 3000
+            canvas.height = 1500
+            const ctx = canvas.getContext('2d')
+            if (type === 'paste') {
+                const pixels = ctx.createImageData(canvas.width, canvas.height)
+                for (let i = 0; i < pixels.data.length; i += 4) {
+                    pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = 255 * Math.random()
+                    pixels.data[i+3] = 255
+                }
+                ctx.putImageData(pixels, 0, 0)
+            }
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+            const files = new DataTransfer()
+            files.items.add(new File([blob], 'photo.png', { type: blob.type }))
+            const options = { bubbles: true, cancelable: true }
+            editor.dispatchEvent(type === 'paste'
+                ? new ClipboardEvent(type, {...options, clipboardData: files})
+                : new DragEvent(type, {...options, dataTransfer: files}))
+            return blob.size
+        }"""
+        photos = page.locator(".idea-thumbnail img")
+        self.assertGreater(editor.evaluate(transfer, "paste"), 384 * 1024)
+        expect(photos).to_have_count(1, timeout=15000)
+        self.assertLess(editor.evaluate(transfer, "drop"), 384 * 1024)
+        expect(photos).to_have_count(2)
+        dimensions = photos.evaluate_all("""async imgs => Promise.all(imgs.map(async img => {
+            await img.decode()
+            return [img.naturalWidth, img.naturalHeight, atob(img.src.split(',')[1]).length]
+        }))""")
+        for width, height, size in dimensions:
+            self.assertLessEqual(width, 2200)
+            self.assertAlmostEqual(width / height, 2, delta=0.01)
+            self.assertLessEqual(size, 384 * 1024)
+        self.assertEqual(dimensions[1][0], 2200)
+        expect(editor).to_have_text("保留正文")
+        picker = page.locator('input[aria-label="选择念头图片"]')
+        picker.set_input_files({"name": "broken.png", "mimeType": "image/png", "buffer": b"broken"})
+        expect(page.get_by_role("alert")).to_contain_text("无法读取图片")
+        picker.set_input_files([ROOT / "public/favicon-32.png"] * 8)
+        expect(page.get_by_role("alert")).to_contain_text("最多添加 9 张")
+        expect(photos).to_have_count(2)
+
     def test_undo_first_idea_edit_leaves_no_card_and_can_be_redone(self):
         page = self.page
         self.open_app()

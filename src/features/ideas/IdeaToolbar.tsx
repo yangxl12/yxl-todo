@@ -1,7 +1,8 @@
-import { useId, useState, type Ref } from 'react'
+import { useId, useRef, useState, type Ref } from 'react'
 import { Button, IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Modal'
+import { IMAGE_TYPES, MAX_IDEA_IMAGES } from '../../lib/ideaImages'
 import { isMac } from '../../lib/utils'
 import type { HistoryAction, IdeaEditorHistory } from './sourceHistory'
 
@@ -9,10 +10,12 @@ interface IdeaToolbarProps {
   ref: Ref<HTMLDivElement>
   history: IdeaEditorHistory
   hasText: boolean
+  processing: boolean
   pinned?: boolean
   tags: string[]
   onHistory: (action: HistoryAction) => void
   onCopy: () => void
+  onUpload: (files: File[]) => void
   onPin: () => void
   onRemove: () => void
   onTag: () => void
@@ -26,9 +29,10 @@ const markdownExamples = [
 ]
 
 export function IdeaToolbar({
-  ref, history, hasText, pinned, tags, onHistory, onCopy, onPin, onRemove, onTag, onPolish, onFinish,
+  ref, history, hasText, processing, pinned, tags, onHistory, onCopy, onUpload, onPin, onRemove, onTag, onPolish, onFinish,
 }: IdeaToolbarProps) {
   const [open, setOpen] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
   const id = useId()
   const shortcut = isMac() ? '⌘' : 'Ctrl'
   return (
@@ -40,6 +44,17 @@ export function IdeaToolbar({
           onMouseDown={event => event.preventDefault()} onClick={() => onHistory('redo')} />
         <IconButton label="复制念头" icon="copy" disabled={!hasText}
           onMouseDown={event => event.preventDefault()} onClick={onCopy} />
+        <input hidden ref={picker} type="file" multiple accept={IMAGE_TYPES.join(',') + ',.jpg,.jpeg,.png,.webp,.gif,.avif'}
+          aria-label="选择念头图片"
+          onChange={event => {
+            onUpload(Array.from(event.target.files ?? []))
+            event.target.value = ''
+          }} />
+        <button type="button" className="detail-tool detail-images" disabled={processing}
+          aria-label={processing ? '正在处理图片' : '上传图片'} title={`上传图片，最多 ${MAX_IDEA_IMAGES} 张，大图自动压缩`}
+          onClick={() => picker.current?.click()}>
+          <Icon name={processing ? 'clock' : 'image'} size={19} /><span>图片</span>
+        </button>
         <button type="button" className="detail-tool detail-tags" onClick={onTag}
           aria-label={tags.length ? `分类标签 ${tags.length} 个` : '添加分类标签'}
           aria-haspopup="dialog" title={tags.length ? tags.join('、') : '分类标签'}>
@@ -53,7 +68,7 @@ export function IdeaToolbar({
         </button>
         <IconButton label="更多念头操作" icon="more" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} />
       </div>
-      <Button variant="primary" className="detail-done" icon="check" onClick={onFinish}
+      <Button variant="primary" className="detail-done" icon="check" onClick={onFinish} disabled={processing}
         title={`完成 · ${shortcut} Enter`} aria-keyshortcuts="Control+Enter Meta+Enter">完成</Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="念头操作" titleId={id} panelClassName="sheet-small">
         <div className="idea-options">

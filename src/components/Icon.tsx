@@ -38,6 +38,7 @@ export type IconName =
   | 'bookmark'
   | 'download'
   | 'upload'
+  | 'image'
   | 'install'
   | 'more'
   | 'lock'
@@ -151,6 +152,13 @@ const paths: Record<IconName, ReactNode> = {
   bookmark: <path d="M6.5 4.2h11v16.3L12 16.7l-5.5 3.8V4.2Z" />,
   download: <path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17.5V20h16v-2.5" />,
   upload: <path d="M12 16V5m0 0 4 4m-4-4L8 9M4 17.5V20h16v-2.5" />,
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <circle cx="8.5" cy="9" r="1.5" />
+      <path d="m3.5 17 4.5-4 3.5 3 5-6 4.5 5" />
+    </>
+  ),
   install: (
     <>
       <path d="M12 3v10.5m0 0 3.8-3.8M12 13.5 8.2 9.7" />
