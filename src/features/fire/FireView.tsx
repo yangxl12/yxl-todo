@@ -1,6 +1,6 @@
-import { CollectionHeader } from '../../components/CollectionHeader'
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Button } from '../../components/Button'
+import { CollectionActions } from '../../components/CollectionActions'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { PageFilter } from '../../components/PageFilter'
@@ -8,6 +8,7 @@ import { useToast } from '../../components/Toast'
 import { focusItem } from '../../lib/itemFocus'
 import type { FireCard } from '../../lib/types'
 import type { ItemLocation } from '../../lib/useHashRoute'
+import { jumpTo } from '../../lib/utils'
 import {
   FIRE_ITEMS,
   FIRE_THEMES,
@@ -67,6 +68,7 @@ export default function FireView({ item, onChat, addRef }: {
   const { data, dispatch } = useApp()
   const { showToast } = useToast()
   const [filter, setFilter] = useState<FireFilter>('all')
+  const showingSaved = filter === 'saved'
   const [editorOpen, setEditorOpen] = useState(false)
   const [editorSession, setEditorSession] = useState(0)
   const newCardId = useRef<string | null>(null)
@@ -157,22 +159,25 @@ export default function FireView({ item, onChat, addRef }: {
 
   return (
     <div className="fire-view">
-      <CollectionHeader title="火种" count={total}>
-        {filter !== 'saved' && (
-          <button className="saved-filter" type="button" aria-label="我的收藏"
-            title="我的收藏" onClick={() => setFilter('saved')}>
-            <Icon name="bookmark" size={18} />
-            <span className="tabular">收藏{savedTotal > 0 ? ` ${savedTotal}` : ''}</span>
-          </button>
-        )}
+      <CollectionActions>
+        <button className="saved-filter" type="button" aria-label="我的收藏"
+          aria-pressed={showingSaved} title={showingSaved ? '查看全部火种' : '我的收藏'}
+          onClick={() => {
+            setFilter(showingSaved ? 'all' : 'saved')
+            jumpTo(0)
+          }}>
+          <Icon name="bookmark" size={20} filled={showingSaved} />
+          <span className="tabular">收藏{savedTotal > 0 ? ` ${savedTotal}` : ''}</span>
+        </button>
         <PageFilter
           title="火种筛选"
+          showSelection={!showingSaved}
           filter={{
             label: '按类型或来源', options: FILTERS, value: filter, onChange: setFilter,
             extraGroup: { label: '按主题', options: THEMES },
           }}
         />
-      </CollectionHeader>
+      </CollectionActions>
 
       {filter === 'all' && !nothingLeft && <div className="fire-decks">
         {method ? (

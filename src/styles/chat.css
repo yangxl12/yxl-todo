@@ -93,7 +93,7 @@ html:has(.app-column-chat) { overflow: hidden; --notice-bottom: calc(env(safe-ar
 .chat-illustration { width: clamp(122px, 17svh, 170px); margin-bottom: 14px; }
 .chat-empty h2 { font-size: var(--fs-display); font-weight: var(--fw-bold); line-height: var(--lh-title); }
 .chat-empty p { margin-top: 10px; color: var(--ink-faint); font-size: var(--fs-ui); }
-.chat-starters { margin-top: 30px; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.chat-starters { margin-top: 22px; gap: 9px; flex-wrap: wrap; justify-content: center; }
 .chat-starters button {
   padding: 0 15px;
   min-height: 48px;
@@ -101,7 +101,7 @@ html:has(.app-column-chat) { overflow: hidden; --notice-bottom: calc(env(safe-ar
   background: var(--card-solid);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-sm);
-  border-radius: 15px;
+  border-radius: var(--radius-card);
   font-size: var(--fs-body-s);
   color: var(--ink-soft);
   font-weight: var(--fw-medium);
@@ -173,7 +173,7 @@ html:has(.app-column-chat) { overflow: hidden; --notice-bottom: calc(env(safe-ar
   .chat-form kbd { display: block; align-self: center; color: var(--ink-ghost); margin-right: 7px; }
 }
 @media (max-width: 640px) {
-  .chat-starters { display: grid; grid-template-columns: minmax(0, 1fr); width: min(268px, 100%); gap: 10px; margin-top: 24px; }
+  .chat-starters { display: grid; grid-template-columns: minmax(0, 1fr); width: min(268px, 100%); gap: 8px; margin-top: 18px; }
   .chat-empty { padding-block: 12px 22px; }
   .chat-empty p { font-size: var(--fs-body-s); }
   .chat-user-text { padding: 10px 14px; }

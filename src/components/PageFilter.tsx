@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { Sheet } from './Modal'
 import { Icon } from './Icon'
-import { cx } from '../lib/utils'
+import { cx, jumpTo } from '../lib/utils'
 
 interface ChoiceOption<T> {
   value: T
@@ -66,18 +66,23 @@ function ChoiceList<T extends FilterValue>({ selection, label, heading, onSelect
 
 interface PageFilterProps<T extends FilterValue, S extends string> {
   title: string
+  showSelection?: boolean
   filter: Selection<T> & { label?: string; extraGroup?: { label: string; options: Array<ChoiceOption<T>> } }
   sort?: Selection<S>
 }
 
 export function PageFilter<T extends FilterValue, S extends string>({
-  title, filter, sort,
+  title, filter, sort, showSelection = true,
 }: PageFilterProps<T, S>) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const titleId = useId()
   const close = () => setOpen(false)
-  const active = filter.value !== filter.options[0]?.value
+  const finishSelection = () => {
+    close()
+    jumpTo(0)
+  }
+  const active = showSelection && filter.value !== filter.options[0]?.value
   const canFilter = filter.options.length > 1 || active || !sort
   const extra = filter.extraGroup
   const current = [...filter.options, ...(extra?.options ?? [])].find(option => option.value === filter.value)?.label
@@ -87,7 +92,7 @@ export function PageFilter<T extends FilterValue, S extends string>({
       <button ref={trigger} type="button" className={cx('collection-filter', active && 'is-active')}
         aria-label={active && current ? `${title}，${current}` : title} title={active ? current : title} aria-haspopup="dialog" aria-expanded={open}
         onClick={() => setOpen(true)}>
-        <Icon name="filter" size={18} />
+        <Icon name="filter" size={20} />
         <span>{active ? current : '筛选'}</span>
       </button>
       {active && (
@@ -95,14 +100,15 @@ export function PageFilter<T extends FilterValue, S extends string>({
           onClick={() => {
             filter.onChange(filter.options[0].value)
             trigger.current?.focus({ preventScroll: true })
+            jumpTo(0)
           }}>
           <Icon name="close" size={16} />
         </button>
       )}
       <Sheet open={open} onClose={close} title={title} titleId={titleId} panelClassName="sheet-small">
-        {canFilter && <ChoiceList selection={filter} label={filter.label ?? title} heading={Boolean(sort || extra)} onSelect={close} />}
-        {extra && <ChoiceList selection={{ ...filter, options: extra.options }} label={extra.label} heading onSelect={close} />}
-        {sort && <ChoiceList selection={sort} label="排序" heading onSelect={close} />}
+        {canFilter && <ChoiceList selection={filter} label={filter.label ?? title} heading={Boolean(sort || extra)} onSelect={finishSelection} />}
+        {extra && <ChoiceList selection={{ ...filter, options: extra.options }} label={extra.label} heading onSelect={finishSelection} />}
+        {sort && <ChoiceList selection={sort} label="排序" heading onSelect={finishSelection} />}
       </Sheet>
     </>
   )

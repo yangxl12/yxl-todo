@@ -37,3 +37,11 @@ export function scrollToTop(): void {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
 }
+
+export function jumpTo(top: number): void {
+  const root = document.documentElement
+  const previous = root.style.scrollBehavior
+  root.style.scrollBehavior = 'auto'
+  window.scrollTo({ top, behavior: 'instant' })
+  root.style.scrollBehavior = previous
+}

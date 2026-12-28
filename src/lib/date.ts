@@ -1,5 +1,4 @@
 const pad = (value: number) => String(value).padStart(2, '0')
-const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
 export function toDateKey(date = new Date()): string {
   return `${String(date.getFullYear()).padStart(4, '0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
@@ -18,10 +17,6 @@ export function addDays(date: Date, days: number): Date {
   const copy = new Date(date)
   copy.setDate(copy.getDate() + days)
   return copy
-}
-
-export function formatMonthDayWithWeekday(date = new Date()): string {
-  return `${date.getMonth() + 1}月${date.getDate()}日 · ${WEEKDAYS[date.getDay()]}`
 }
 
 export function formatTime(ts: number): string {

@@ -85,9 +85,9 @@
   --domain-create: #ae3e72;
 
   --radius-tight: 6px;
-  --radius-inner: 9px;
-  --radius-control: 12px;
-  --radius-card: 18px;
+  --radius-inner: 7px;
+  --radius-control: 9px;
+  --radius-card: 10px;
   --radius-sheet-mobile: 24px;
   --radius-sheet-desktop: 22px;
   --radius-pill: 999px;
@@ -101,8 +101,9 @@
   --dur-base: 200ms;
   --dur-slow: 320ms;
 
-  --card-gap: 14px;
-  --dock-height: 74px;
+  --card-gap: 8px;
+  --card-inset: clamp(12px, 3.2vw, 18px);
+  --dock-height: 62px;
   --dock-bottom: env(safe-area-inset-bottom);
   --dock-clearance: calc(var(--dock-bottom) + var(--dock-height));
   --floating-right: max(18px, env(safe-area-inset-right), 50% - 248px);
@@ -112,9 +113,9 @@
   --editor-bar-padding: 10px;
   --editor-clearance: calc(var(--floating-size) + 2 * var(--editor-bar-padding) + 1px + env(safe-area-inset-bottom));
   --notice-bottom: calc(var(--dock-clearance) + 10px);
-  --topbar-height: 62px;
+  --topbar-height: 52px;
   --page-max: 1000px;
-  --page-gutter: clamp(16px, 5vw, 48px);
+  --page-gutter: clamp(10px, 3vw, 36px);
 }
 
 @supports (width: 1ic) {
@@ -183,12 +184,12 @@ html[data-theme='dark'] {
 
 @media (min-width: 980px) {
   :root {
-    --card-gap: 20px;
+    --card-gap: 14px;
     --dock-clearance: 0px;
     --floating-right: max(28px, 50% - 670px);
     --floating-bottom: 28px;
     --floating-clearance: calc(var(--floating-size) + var(--floating-bottom) + 22px);
     --notice-bottom: 24px;
-    --topbar-height: 76px;
+    --topbar-height: 62px;
   }
 }

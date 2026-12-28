@@ -1,6 +1,6 @@
-import { CollectionHeader } from '../../components/CollectionHeader'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, IconButton } from '../../components/Button'
+import { CollectionActions } from '../../components/CollectionActions'
 import { EmptyState } from '../../components/EmptyState'
 import { PageFilter } from '../../components/PageFilter'
 import { useToast } from '../../components/Toast'
@@ -100,7 +100,7 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
 
   return (
     <div className="ideas-view">
-      <CollectionHeader title="念头" count={sortedIdeas.length}>
+      <CollectionActions>
         {data.ideas.length > 1 && (
           <div className="idea-layout" role="group" aria-label="念头布局">
             <IconButton icon="grid" label="双列卡片" aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')} />
@@ -121,7 +121,7 @@ export function IdeasView({ restoringScroll, onOpenIdea, onCompose, onEditorInte
             onChange: (value) => dispatch({ type: 'prefs/update', patch: { ideaSort: value } }),
           }}
         />
-      </CollectionHeader>
+      </CollectionActions>
       <section className="ideas-stream" aria-label="念头列表">
         {!data.ideas.length ? (
           <EmptyState

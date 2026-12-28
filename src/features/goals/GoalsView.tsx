@@ -1,6 +1,6 @@
-import { CollectionHeader } from '../../components/CollectionHeader'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useState, type Ref } from 'react'
 import { Button } from '../../components/Button'
+import { CollectionActions } from '../../components/CollectionActions'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { PageFilter } from '../../components/PageFilter'
@@ -269,7 +269,7 @@ export default function GoalsView({ item, addRef }: { item?: ItemLocation; addRe
 
   return (
     <div className="goals-view" ref={viewRef}>
-      <CollectionHeader title="目标" count={visibleActive.length + visibleCompleted.length}>
+      <CollectionActions>
         <PageFilter
           title="目标筛选"
           filter={{
@@ -290,7 +290,7 @@ export default function GoalsView({ item, addRef }: { item?: ItemLocation; addRe
             },
           }}
         />
-      </CollectionHeader>
+      </CollectionActions>
 
       {!data.goals.length ? (
         <EmptyState

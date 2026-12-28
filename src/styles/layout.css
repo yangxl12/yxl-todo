@@ -29,7 +29,7 @@
   width: 100%;
   max-width: calc(var(--page-max) + var(--page-gutter) * 2);
   margin-inline: auto;
-  padding-top: clamp(24px, 4.8svh, 48px);
+  padding-top: var(--card-gap);
   padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
     max(var(--page-gutter), env(safe-area-inset-right));
 }

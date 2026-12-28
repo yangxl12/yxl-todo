@@ -378,7 +378,7 @@ class BrowserTest(unittest.TestCase):
                 parseFloat(getComputedStyle(el.nextElementSibling).marginTop)"""))
 
         check_prose(page.locator(".idea-markdown"))
-        expect(page.locator(".collection-count")).to_have_css("font-variant-numeric", "tabular-nums")
+        expect(page.locator(".idea-card-meta time")).to_have_css("font-variant-numeric", "tabular-nums")
         page.locator(".idea-card-open").click()
         editor = page.locator(".ProseMirror")
         check_prose(editor)
@@ -783,7 +783,7 @@ class BrowserTest(unittest.TestCase):
         errors = []
         portable.on("pageerror", lambda error: errors.append(str(error)))
         portable.goto((ROOT / "shiyan.html").as_uri() + "#/goals")
-        expect(portable.locator(".collection-header").get_by_role("button", name="目标筛选")).to_be_visible()
+        expect(portable.locator(".topbar").get_by_role("button", name="目标筛选")).to_be_visible()
         portable.locator(".skip-link").focus()
         portable.keyboard.press("Enter")
         expect(portable.get_by_role("main")).to_be_focused()
@@ -1076,6 +1076,7 @@ class BrowserTest(unittest.TestCase):
         self.seed(library(goals=[goal]))
         self.page.clock.install(time="2026-11-27T23:55:00+08:00")
         self.open_app(tab="goals")
+        expect(self.page.locator(".task-due")).to_have_text("明天")
         for name, tab in (("目标", "goals"), ("火种", "fire"), ("念头", "ideas")):
             self.page.locator(".desktop-nav").get_by_role("button", name=name).click()
             self.page.locator(".skip-link").focus()
@@ -1093,7 +1094,6 @@ class BrowserTest(unittest.TestCase):
         self.page.clock.fast_forward(10 * 60 * 1000)
         # 首屏不再跟着日期换：看到哪一句，跨日之后还是哪一句。
         expect(quote).to_have_text(before)
-        expect(self.page.locator(".collection-date")).to_contain_text("11月28日")
         self.page.locator(".desktop-nav").get_by_role("button", name="目标").click()
         expect(self.page.locator(".task-due")).to_have_text("今天")
 
@@ -1388,9 +1388,10 @@ class BrowserTest(unittest.TestCase):
             self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
             expect(page.locator(".topbar")).to_be_visible()
             expect(page.locator("main h1")).to_have_text(name)
-            expect(page.locator(".filter-strip, .fire-tabs")).to_have_count(0)
+            expect(page.locator("main h1")).to_have_class("sr-only")
+            expect(page.locator(".collection-header, .filter-strip, .fire-tabs")).to_have_count(0)
             actions = page.locator(".topbar-actions")
-            expect(page.locator(".collection-filter")).to_have_accessible_name(name + "筛选")
+            expect(page.locator(".topbar .collection-filter")).to_have_accessible_name(name + "筛选")
             expect(actions.get_by_role("button").first).to_have_accessible_name("全局搜索")
             add = page.get_by_role("button", name="新增" + name, exact=True)
             expect(add).to_be_visible()
@@ -1444,6 +1445,57 @@ class BrowserTest(unittest.TestCase):
         desktop_add = page.get_by_role("button", name="新增念头", exact=True)
         expect(desktop_add).to_have_text("新增念头")
         expect(desktop_add).to_have_css("position", "fixed")
+
+    def test_collection_actions_fit_and_filter_from_the_sticky_bar(self):
+        page = self.page
+        tag = "项目计划和周末读书复盘记录"
+        self.seed(library(dict(idea("第一条"), tags=[tag]), idea("第二条", "other")))
+        self.open_app()
+        bar = page.locator(".topbar")
+        trigger = bar.locator(".collection-filter")
+
+        def check_bar():
+            for width in (320, 360, 390, 980, 1366):
+                page.set_viewport_size({"width": width, "height": 740})
+                self.assertTrue(bar.evaluate("""el => {
+                    const buttons = [...el.querySelectorAll('button')].filter(b => b.offsetWidth)
+                    const label = el.querySelector('.collection-filter:not(.is-active) span')
+                    if (label?.offsetWidth && label.scrollWidth > label.clientWidth) return false
+                    return document.documentElement.scrollWidth <= innerWidth && buttons.every(b => {
+                        const r = b.getBoundingClientRect()
+                        return r.left >= 0 && r.right <= innerWidth &&
+                            b.contains(document.elementFromPoint(r.left + 2, r.top + r.height / 2)) &&
+                            b.contains(document.elementFromPoint(r.right - 2, r.top + r.height / 2))
+                    })
+                }"""), width)
+
+        check_bar()
+        expect(bar.get_by_role("button", name="单列列表")).to_be_visible()
+        page.locator(".idea-card-tags button").click()
+        expect(trigger).to_have_accessible_name("念头筛选，" + tag)
+        check_bar()
+        bar.get_by_role("button", name="取消当前筛选").click()
+        expect(trigger).to_be_focused()
+        bar.get_by_role("button", name="火种", exact=True).click()
+        saved = bar.get_by_role("button", name="我的收藏")
+        expect(saved).to_be_visible()
+        check_bar()
+        page.set_viewport_size({"width": 320, "height": 680})
+        page.locator('.deck-method [data-slot="0"] .save-button').click()
+        page.evaluate("scrollTo({top: 900, behavior: 'instant'})")
+        saved.click()
+        expect(saved).to_have_attribute("aria-pressed", "true")
+        expect(page.locator(".fire-card")).to_have_count(1)
+        self.assertEqual(page.evaluate("scrollY"), 0)
+        saved.click()
+        expect(page.locator(".fire-decks")).to_be_visible()
+        page.evaluate("scrollTo({top: 900, behavior: 'instant'})")
+        trigger.click()
+        page.get_by_role("dialog", name="火种筛选").get_by_role("button", name="学习与记忆").click()
+        expect(bar.locator(".filter-reset")).to_be_visible()
+        expect(trigger).to_be_focused()
+        self.assertEqual(page.evaluate("scrollY"), 0)
+        check_bar()
 
     def test_direct_tab_switch_keeps_add_button_and_icon_in_place(self):
         page = self.page

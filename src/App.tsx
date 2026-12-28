@@ -3,6 +3,7 @@ import { AddButton } from './components/AddButton'
 import { BackToTop } from './components/BackToTop'
 import { Brand } from './components/Brand'
 import { IconButton } from './components/Button'
+import { CollectionActionsTarget } from './components/CollectionActions'
 import { Icon } from './components/Icon'
 import { BottomNav, DesktopNav } from './components/Navigation'
 import { StorageNotice, StorageRecovery } from './components/StorageStatus'
@@ -15,7 +16,7 @@ import type { FireChatSource } from './lib/types'
 import { CalendarDayProvider } from './lib/calendarDay'
 import { HeaderActions } from './components/HeaderActions'
 import { InstallProvider } from './lib/useInstallPrompt'
-import { cx } from './lib/utils'
+import { cx, jumpTo } from './lib/utils'
 import { IdeasView } from './features/ideas/IdeasView'
 import { useChat } from './features/chat/useChat'
 import { SearchDialog } from './features/search/SearchDialog'
@@ -44,19 +45,6 @@ function preloadIdeaDetail() {
   void loadIdeaDetail().catch(() => {})
 }
 
-/**
- * A page swap lands on its line before the first frame. The stylesheet scrolls
- * smoothly for taps and carets; a restore that inherited it would slide the
- * list down from the top in plain sight, so it is lifted for this one call.
- */
-function jumpTo(top: number) {
-  const root = document.documentElement
-  const previous = root.style.scrollBehavior
-  root.style.scrollBehavior = 'auto'
-  window.scrollTo({ top, behavior: 'instant' })
-  root.style.scrollBehavior = previous
-}
-
 function BootScreen() {
   return (
     <div className="boot-screen" aria-label="拾焰正在打开">
@@ -77,6 +65,7 @@ function AppContent() {
   const [configureAi, setConfigureAi] = useState(false)
   const [settingsMounted, setSettingsMounted] = useState(settingsOpen)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [collectionActions, setCollectionActions] = useState<HTMLDivElement | null>(null)
   const [chatBackActions, setChatBackActions] = useState<HTMLDivElement | null>(null)
   const searchOrigin = useRef<HTMLElement | null>(null)
   const showSearch = useCallback((origin: Element | null) => {
@@ -222,6 +211,7 @@ function AppContent() {
               )}
             </div>
             <DesktopNav active={onChatPage ? undefined : tab} onNavigate={navigate} onIntent={preloadTab} />
+            {collection && <div className="collection-actions" ref={setCollectionActions} />}
             <HeaderActions
               dark={resolvedDark}
               onTheme={() => dispatch({ type: 'prefs/update', patch: { theme: nextTheme } })}
@@ -254,34 +244,37 @@ function AppContent() {
 
           <main className={cx('main-content', (onThoughtPage || onChatPage) && 'main-content-detail')} id="main-content" tabIndex={-1}>
             <Suspense fallback={null}>
-              <div
-                className={cx('page-container', `page-${tab}`, onThoughtPage && 'page-idea-detail')}
-                key={ideaId ? `idea-${ideaId}` : composing ? 'idea-new' : `${tab}-${dataEpoch}`}
-              >
-                {onThoughtPage ? (
-                  <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
-                ) : tab === 'ideas' ? (
-                  <IdeasView
-                    restoringScroll={wasOnThoughtPage.current && listScroll.current > 0}
-                    onOpenIdea={openFromList}
-                    onCompose={composeFromList}
-                    onEditorIntent={preloadIdeaDetail}
-                  />
-                ) : null}
-                {tab === 'goals' && <GoalsView addRef={addToCollection} item={item} />}
-                {tab === 'fire' && <FireView addRef={addToCollection} item={item} onChat={openFireChat} />}
-                {onChatPage && (
-                  <ChatView
-                    id={chatId}
-                    historyOpen={Boolean(chatHistory)}
-                    backActions={chatBackActions}
-                    session={chat}
-                    onSelect={openChat}
-                    onOpenIdea={openIdea}
-                    onSettings={() => showSettings(true)}
-                  />
-                )}
-              </div>
+              <CollectionActionsTarget value={collectionActions}>
+                <div
+                  className={cx('page-container', `page-${tab}`, onThoughtPage && 'page-idea-detail')}
+                  key={ideaId ? `idea-${ideaId}` : composing ? 'idea-new' : `${tab}-${dataEpoch}`}
+                >
+                  {collection && <h1 className="sr-only">{collection.label}</h1>}
+                  {onThoughtPage ? (
+                    <IdeaDetailView ideaId={ideaId} onBack={closeIdea} />
+                  ) : tab === 'ideas' ? (
+                    <IdeasView
+                      restoringScroll={wasOnThoughtPage.current && listScroll.current > 0}
+                      onOpenIdea={openFromList}
+                      onCompose={composeFromList}
+                      onEditorIntent={preloadIdeaDetail}
+                    />
+                  ) : null}
+                  {tab === 'goals' && <GoalsView addRef={addToCollection} item={item} />}
+                  {tab === 'fire' && <FireView addRef={addToCollection} item={item} onChat={openFireChat} />}
+                  {onChatPage && (
+                    <ChatView
+                      id={chatId}
+                      historyOpen={Boolean(chatHistory)}
+                      backActions={chatBackActions}
+                      session={chat}
+                      onSelect={openChat}
+                      onOpenIdea={openIdea}
+                      onSettings={() => showSettings(true)}
+                    />
+                  )}
+                </div>
+              </CollectionActionsTarget>
             </Suspense>
           </main>
         </div>
