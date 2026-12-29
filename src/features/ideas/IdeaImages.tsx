@@ -1,16 +1,21 @@
 import { memo, useId, useState } from 'react'
 import { IconButton } from '../../components/Button'
+import { Icon } from '../../components/Icon'
 import { Modal } from '../../components/Modal'
+import type { ImageProgress } from './useIdeaImageUpload'
 
 interface IdeaImagesProps {
   images: string[]
+  progress?: ImageProgress | null
   onRemove?: (index: number) => void
 }
 
-export const IdeaImages = memo(function IdeaImages({ images, onRemove }: IdeaImagesProps) {
+export const IdeaImages = memo(function IdeaImages({ images: saved, progress, onRemove }: IdeaImagesProps) {
   const [selected, setSelected] = useState(0)
   const [open, setOpen] = useState(false)
   const titleId = useId()
+  const images = progress ? [...saved, ...progress.previews] : saved
+  const pending = progress ? progress.total - progress.current + 1 : 0
   const visible = onRemove ? images : images.slice(0, 3)
   const index = Math.min(selected, images.length - 1)
   const step = (offset: number) => setSelected((index + offset + images.length) % images.length)
@@ -26,8 +31,13 @@ export const IdeaImages = memo(function IdeaImages({ images, onRemove }: IdeaIma
               <span className="tabular">+{images.length - visible.length}</span>
             )}
           </button>
-          {onRemove && <IconButton className="idea-photo-remove" icon="close" size={16}
+          {onRemove && i < saved.length && <IconButton className="idea-photo-remove" icon="close" size={16}
             label={`移除第 ${i + 1} 张图片`} onClick={() => onRemove(i)} />}
+        </div>
+      ))}
+      {Array.from({ length: pending }, (_, i) => (
+        <div className="idea-photo idea-photo-pending" key={`pending-${i}`} aria-hidden="true">
+          {i === 0 ? <span className="idea-photo-spinner" /> : <Icon name="image" size={22} />}
         </div>
       ))}
       <Modal open={open} labelledBy={titleId} onClose={() => setOpen(false)} panelClassName="idea-viewer">

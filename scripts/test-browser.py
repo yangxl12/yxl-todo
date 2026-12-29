@@ -312,6 +312,71 @@ class BrowserTest(unittest.TestCase):
         self.assertEqual(note["text"], "再补一句")
         self.assertEqual(len(note["images"]), 2)
 
+    def test_idea_image_batch_shows_progress_while_editing_on_mobile(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 680})
+        self.open_app()
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        picker = page.locator('input[aria-label="选择念头图片"]')
+        # Pause the second photo without depending on how fast this machine encodes JPEGs.
+        picker.evaluate("""async picker => {
+            const send = Worker.prototype.postMessage
+            Worker.prototype.postMessage = function (file, ...args) {
+                if (file?.name === '2.jpg') {
+                    window.resumePhotos = () => send.call(this, file, ...args)
+                } else send.call(this, file, ...args)
+            }
+            const files = new DataTransfer()
+            const canvas = document.createElement('canvas')
+            for (let i = 1; i <= 4; i++) {
+                canvas.width = 4032
+                canvas.height = 3024 - 504 * (i - 1)
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'))
+                files.items.add(new File([blob], i + '.jpg', { type: blob.type }))
+            }
+            picker.files = files.files
+            picker.dispatchEvent(new Event('change', { bubbles: true }))
+        }""")
+        progress = page.locator(".idea-page-bar").get_by_role("status")
+        expect(progress).to_contain_text("2 / 4")
+        expect(progress).to_be_in_viewport()
+        expect(progress.locator("span")).to_be_visible()
+        expect(page.locator(".idea-photo-pending")).to_have_count(3)
+        photos = page.locator(".idea-thumbnail img")
+        expect(photos).to_have_count(1)
+        self.assertEqual(page.evaluate("window.puts"), 0)
+        done = page.get_by_role("button", name="完成", exact=True)
+        expect(done).to_be_disabled()
+        page.get_by_role("textbox", name="念头正文").fill("边加照片边写")
+        page.evaluate("resumePhotos()")
+        expect(photos).to_have_count(4)
+        expect(progress).to_have_count(0)
+        expect(done).to_be_enabled()
+        expect(page.get_by_role("img", name="已保存到本机")).to_be_visible()
+        self.assertEqual(photos.evaluate_all("""imgs => Promise.all(imgs.map(async img => {
+            await img.decode()
+            return [img.naturalWidth, img.naturalHeight]
+        }))"""), [[2200, 1650], [2200, 1375], [2200, 1100], [2200, 825]])
+        note = page.evaluate(READ_DB)["ideas"][0]
+        self.assertEqual(note["text"], "边加照片边写")
+        self.assertEqual(len(note["images"]), 4)
+
+    def test_idea_image_batch_without_worker_keeps_valid_files(self):
+        page = self.page
+        self.open_app()
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        page.evaluate("window.OffscreenCanvas = undefined")
+        picker = page.locator('input[aria-label="选择念头图片"]')
+        picker.set_input_files([
+            {"name": "first.png", "mimeType": "image/png", "buffer": (ROOT / "public/favicon-32.png").read_bytes()},
+            {"name": "broken.jpg", "mimeType": "image/jpeg", "buffer": b"broken"},
+            {"name": "last.png", "mimeType": "image/png", "buffer": (ROOT / "public/pwa-192x192.png").read_bytes()},
+        ])
+        expect(page.get_by_role("alert")).to_contain_text("已添加 2 张，1 张未添加。无法读取图片")
+        expect(page.get_by_role("img", name="已保存到本机")).to_be_visible()
+        expect(page.locator(".idea-thumbnail img")).to_have_count(2)
+        self.assertEqual(page.evaluate("window.puts"), 1)
+
     def test_idea_image_paste_drop_and_compression_limits(self):
         page = self.page
         self.open_app()

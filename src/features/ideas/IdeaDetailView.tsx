@@ -246,7 +246,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
     }
     void flushSave()
   }
-  const { addFiles, processing, transfer } = useIdeaImageUpload(images, updateImages)
+  const { addFiles, progress, transfer } = useIdeaImageUpload(images, updateImages)
 
   const writeText = (next: string) => {
     setText(next)
@@ -287,7 +287,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   }
 
   const finish = () => {
-    if (processing) return
+    if (progress) return
     void flushSave()
     onBack()
   }
@@ -354,11 +354,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
               <span aria-hidden="true">已置顶</span>
             </span>
           ) : null}
-          {processing ? (
-            <span className="idea-save-status" role="status" aria-label="正在处理图片">
-              <Icon name="clock" size={15} /><span>正在处理图片</span>
-            </span>
-          ) : status && (
+          {!progress && status && (
             <span className="idea-save-status" role="img" aria-label={status} title={status}>
               <Icon name={saveStatus === 'pending' ? 'clock' : 'checkCircle'} size={15} /><span>{status}</span>
             </span>
@@ -390,8 +386,9 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
           placeholder={composing ? '此刻在想什么？' : '继续写下去…'}
         />
 
-        {images.length > 0 && (
-          <IdeaImages images={images} onRemove={index => updateImages(images.filter((_, i) => i !== index))} />
+        {(images.length > 0 || progress) && (
+          <IdeaImages images={images} progress={progress}
+            onRemove={index => updateImages(images.filter((_, i) => i !== index))} />
         )}
 
         {restored && text.trim() ? (
@@ -414,7 +411,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
           </div>
         ) : null}
 
-        {!text.trim() && !images.length ? (
+        {!text.trim() && !images.length && !progress ? (
           <p className={cx('field-hint', !composing && 'field-hint-warn')}>
             {!composing && <Icon name="alert" size={13} />}
             {composing ? '支持 Markdown，可粘贴或拖入图片，自动保存到本机。' : '正文为空，原文仍保留。可在「更多念头操作」中删除。'}
@@ -443,7 +440,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
         ref={barRef}
         history={history}
         hasText={count > 0}
-        processing={processing}
+        progress={progress}
         pinned={idea?.pinned}
         tags={tags}
         onHistory={(action) => editorRef.current?.runHistory(action)}

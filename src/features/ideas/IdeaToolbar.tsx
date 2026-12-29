@@ -5,12 +5,13 @@ import { Sheet } from '../../components/Modal'
 import { IMAGE_TYPES, MAX_IDEA_IMAGES } from '../../lib/ideaImages'
 import { isMac } from '../../lib/utils'
 import type { HistoryAction, IdeaEditorHistory } from './sourceHistory'
+import type { ImageProgress } from './useIdeaImageUpload'
 
 interface IdeaToolbarProps {
   ref: Ref<HTMLDivElement>
   history: IdeaEditorHistory
   hasText: boolean
-  processing: boolean
+  progress: ImageProgress | null
   pinned?: boolean
   tags: string[]
   onHistory: (action: HistoryAction) => void
@@ -29,14 +30,26 @@ const markdownExamples = [
 ]
 
 export function IdeaToolbar({
-  ref, history, hasText, processing, pinned, tags, onHistory, onCopy, onUpload, onPin, onRemove, onTag, onPolish, onFinish,
+  ref, history, hasText, progress, pinned, tags, onHistory, onCopy, onUpload, onPin, onRemove, onTag, onPolish, onFinish,
 }: IdeaToolbarProps) {
   const [open, setOpen] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const id = useId()
   const shortcut = isMac() ? '⌘' : 'Ctrl'
+  const processing = progress !== null
   return (
     <div className="idea-page-bar" ref={ref}>
+      {progress && (
+        <div className="idea-upload-progress" role="status" aria-atomic="true">
+          正在处理图片
+          <span className="tabular">{progress.current} / {progress.total}</span>
+          <div aria-hidden="true">
+            {Array.from({ length: progress.total }, (_, i) => (
+              <i key={i} className={i + 1 === progress.current ? 'is-current' : i < progress.current ? 'is-done' : ''} />
+            ))}
+          </div>
+        </div>
+      )}
       <div className="idea-page-tools" role="group" aria-label="写作工具">
         <IconButton label="撤销" icon="undo" title={`撤销 · ${shortcut} Z`} disabled={!history.canUndo}
           onMouseDown={event => event.preventDefault()} onClick={() => onHistory('undo')} />

@@ -26,6 +26,48 @@
 .idea-photo:only-child { width: min(100%, 18rem); aspect-ratio: 3 / 2; }
 .idea-card .idea-photo:only-child { width: min(100%, 13rem); }
 
+.idea-photo-pending {
+  display: grid;
+  place-items: center;
+  background: var(--paper-wash);
+  border-radius: var(--radius-inner);
+  color: var(--ink-ghost);
+}
+.idea-photo-spinner {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid var(--accent-line);
+  border-top-color: var(--accent-text);
+}
+
+.idea-upload-progress {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  color: var(--ink-soft);
+  font-size: var(--fs-label);
+  line-height: var(--lh-ui);
+}
+.idea-upload-progress span { color: var(--accent-text); font-weight: var(--fw-semibold); }
+.idea-upload-progress div { display: flex; flex: 1; gap: 4px; }
+.idea-upload-progress i {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--paper-deep);
+}
+.idea-upload-progress .is-done { background: var(--accent); }
+.idea-upload-progress .is-current { background: var(--accent-line); }
+@media (prefers-reduced-motion: no-preference) {
+  .idea-photo-spinner { animation: photoSpin .8s linear infinite; }
+  .idea-upload-progress .is-current { animation: photoPulse .8s ease-in-out infinite alternate; }
+}
+@keyframes photoSpin { to { transform: rotate(1turn); } }
+@keyframes photoPulse { to { background: var(--accent); } }
+
 .idea-thumbnail,
 .idea-thumbnail img {
   display: block;
