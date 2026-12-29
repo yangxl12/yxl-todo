@@ -1038,6 +1038,33 @@ class BrowserTest(unittest.TestCase):
         self.page.locator(".toast-action").click()
         expect(task).to_be_visible()
 
+    def test_goal_progress_visibility_persists_without_hiding_due_dates(self):
+        page = self.page
+        task = dict(id="first", title="读第一章", done=False, createdAt=1, updatedAt=1,
+                    completedAt=None, dueDate=None, priority="normal")
+        goal = dict(id="reading", title="阅读计划", why="", domain="study", dueDate="2030-01-01",
+                    createdAt=1, updatedAt=1, tasks=[task])
+        self.seed(library(goals=[goal, {**goal, "id": "other", "title": "读书笔记", "dueDate": None}]))
+        self.open_app(tab="goals")
+        expect(page.locator(".goal-due")).to_be_visible()
+        expect(page.locator(".goal-meter")).to_have_count(1)
+        expect(page.locator(".goal-progress-count, .goal-bar")).to_have_count(0)
+
+        settings = self.settings()
+        toggle = settings.get_by_role("switch", name="显示目标卡片进度")
+        expect(toggle).not_to_be_checked()
+        settings.get_by_text("显示目标卡片进度").click()
+        expect(toggle).to_be_checked()
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("progressbar")).to_have_count(2)
+        page.reload()
+        expect(page.locator(".goal-progress-count")).to_have_text(["已完成 0/1", "已完成 0/1"])
+
+        self.settings().get_by_text("显示目标卡片进度").click()
+        page.keyboard.press("Escape")
+        expect(page.locator(".goal-progress-count, .goal-bar")).to_have_count(0)
+        expect(page.locator(".goal-due")).to_be_visible()
+
     def test_goal_reorder_by_long_press_and_keyboard_without_button_row(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         goals = [dict(id=str(i), title=f"目标{i}", why="", domain="study", dueDate=None,

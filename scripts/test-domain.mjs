@@ -99,6 +99,16 @@ test('旧备份无需修复，新增的念头布局偏好可随备份往返', ()
   assert.equal(parseBackup(JSON.stringify(data)).changes.preferences.repaired, 1)
 })
 
+test('目标卡片进度默认隐藏，兼容旧数据并随备份保留', () => {
+  const data = createEmptyData()
+  assert.equal(data.prefs.showGoalProgress, false)
+  delete data.prefs.showGoalProgress
+  assert.equal(decodeLocalData(data).prefs.showGoalProgress, false)
+  assert.deepEqual(parseBackup(JSON.stringify(data)).changes, {})
+  data.prefs.showGoalProgress = true
+  assert.equal(parseBackup(JSON.stringify(createBackup(data))).data.prefs.showGoalProgress, true)
+})
+
 test('纯图片念头可备份、删除和恢复，九张满额图片能放进最近删除', () => {
   const image = 'data:image/webp;base64,' + 'A'.repeat(4 * Math.ceil(MAX_IMAGE_BYTES / 3))
   const note = { ...idea('photo', ''), images: Array(MAX_IDEA_IMAGES).fill(image) }

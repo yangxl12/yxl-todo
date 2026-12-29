@@ -6,7 +6,10 @@ import { newId } from './utils'
 import { measureTrashEntry } from './trash'
 
 export function defaultPreferences(): Preferences {
-  return { apiKey: '', model: POLISH_MODEL.id, theme: 'system', ideaSort: 'recent', goalSort: 'due' }
+  return {
+    apiKey: '', model: POLISH_MODEL.id, theme: 'system', ideaSort: 'recent',
+    goalSort: 'due', showGoalProgress: false,
+  }
 }
 
 export function createEmptyData(): AppData {
@@ -234,7 +237,9 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     ideaSort: (v) => v === 'recent' || v === 'oldest',
     ideaLayout: (v) => v === undefined || v === 'grid' || v === 'list',
     goalSort: (v) => v === 'due' || v === 'newest' || v === 'progress' || v === 'manual',
+    showGoalProgress: (v) => v === undefined || typeof v === 'boolean',
   })
+  prefs.showGoalProgress ??= defaults.showGoalProgress
   // Keep the v1 snapshot shape and migrate the previous selectable model in place.
   prefs.model = POLISH_MODEL.id
 

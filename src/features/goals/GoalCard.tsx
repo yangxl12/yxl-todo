@@ -12,6 +12,7 @@ import { goalStats, orderTasks } from './taskUtils'
 
 interface GoalCardProps {
   goal: Goal
+  showProgress: boolean
   onEdit: (goal: Goal) => void
   onToggleTask: (goalId: string, taskId: string) => void
   onEditTask: (goalId: string, task: Task) => void
@@ -20,6 +21,7 @@ interface GoalCardProps {
 
 export const GoalCard = memo(function GoalCard({
   goal,
+  showProgress,
   onEdit,
   onToggleTask,
   onEditTask,
@@ -30,6 +32,7 @@ export const GoalCard = memo(function GoalCard({
   const [adding, setAdding] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const { total, done, complete, progress } = useMemo(() => goalStats(goal), [goal])
+  const hasProgress = showProgress && total > 0
 
   // A goal with no steps keeps the input open: the card is the place to start,
   // so it should not need a tap before there is somewhere to type.
@@ -105,9 +108,9 @@ export const GoalCard = memo(function GoalCard({
         <IconButton label="编辑目标" icon="more" size={21} className="goal-edit-button" onClick={handleEdit} />
         {goal.why && <p className="goal-why">{goal.why}</p>}
       </header>
-      {(total > 0 || goal.dueDate) && (
+      {(hasProgress || goal.dueDate) && (
         <div className="goal-meter">
-          {total > 0 && (
+          {hasProgress && (
             <>
               <span className="goal-progress-count tabular">已完成 {done}/{total}</span>
               <span className="goal-bar" role="progressbar" aria-label={`${goal.title}完成进度`}

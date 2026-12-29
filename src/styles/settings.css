@@ -3,7 +3,7 @@
 .settings-body { display: flex; flex-direction: column; gap: 28px; padding-top: 20px; }
 .settings-section { flex: none; }
 .settings-section-head, .settings-icon, .settings-status, .connected-key, .connected-actions, .key-form-actions,
-.key-mask, .data-actions, .import-review-head, .import-actions, .settings-notice, .install-row, .trash-link {
+.key-mask, .data-actions, .import-review-head, .import-actions, .settings-notice, .install-row, .trash-link, .settings-toggle {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -32,6 +32,13 @@
 .settings-notice svg { flex: none; margin-top: 4px; }
 .settings-notice.notice-ok { color: var(--moss); }
 .settings-notice.notice-error { color: var(--danger); }
+.settings-toggle {
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 10px;
+  font-size: var(--fs-ui);
+  cursor: pointer;
+}
 
 /* Miniatures use the same two-column layout as the notes view. */
 .theme-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

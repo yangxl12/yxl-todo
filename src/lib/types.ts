@@ -51,6 +51,7 @@ export interface Preferences {
   ideaSort: IdeaSort
   ideaLayout?: 'grid' | 'list'
   goalSort: GoalSort
+  showGoalProgress: boolean
 }
 
 /* 火种页里由用户自己写的卡片。内置内容仍留在代码里，这里只存用户新增的，

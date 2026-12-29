@@ -45,6 +45,19 @@ export function ThemeSettings() {
           </button>
         ))}
       </div>
+      <label className="settings-toggle">
+        显示目标卡片进度
+        <input
+          type="checkbox"
+          role="switch"
+          className="sr-only"
+          checked={data.prefs.showGoalProgress}
+          onChange={(event) =>
+            dispatch({ type: 'prefs/update', patch: { showGoalProgress: event.target.checked } })
+          }
+        />
+        <span className="switch" aria-hidden="true" />
+      </label>
     </section>
   )
 }

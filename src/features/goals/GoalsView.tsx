@@ -242,6 +242,7 @@ export default function GoalsView({ item, addRef }: { item?: ItemLocation; addRe
     <GoalCard
       key={goal.id}
       goal={goal}
+      showProgress={data.prefs.showGoalProgress}
       onEdit={openEditGoal}
       onToggleTask={toggleTask}
       onEditTask={openTaskEditor}
