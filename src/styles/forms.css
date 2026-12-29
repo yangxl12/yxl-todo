@@ -52,7 +52,6 @@
 
 .text-field,
 .textarea-field,
-.date-field,
 .secret-field input {
   width: 100%;
   border: 1px solid var(--line-strong);
@@ -68,7 +67,6 @@
 }
 
 .text-field,
-.date-field,
 .secret-field input {
   min-height: 46px;
   padding: 12px 13px;
@@ -88,7 +86,6 @@
 
 .text-field:focus,
 .textarea-field:focus,
-.date-field:focus,
 .secret-field input:focus {
   outline: 0;
   border-color: var(--focus-ring);
@@ -115,23 +112,6 @@
   margin-block: auto;
   width: 36px;
   height: 36px;
-}
-
-.date-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.date-field {
-  flex: 1;
-  min-width: 154px;
-}
-
-.date-field::-webkit-calendar-picker-indicator {
-  opacity: 0.55;
-  cursor: pointer;
 }
 
 .footer-button-group {

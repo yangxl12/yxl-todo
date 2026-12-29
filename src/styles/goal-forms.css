@@ -1,44 +1,174 @@
-.goal-editor-sheet { max-width: 540px; }
-.goal-editor-sheet .textarea-field { min-height: 76px; }
-.domain-picker, .priority-picker { display: flex; gap: 7px; }
-.domain-picker { flex-wrap: wrap; }
-.domain-picker button, .priority-option {
+.checklist-editor {
+  --editor-inset: clamp(16px, 4.5vw, 22px);
+  --accent: var(--moss);
+  --accent-hover: color-mix(in srgb, var(--moss) 88%, var(--ink));
+  --focus-ring: var(--moss);
+  --sheet: color-mix(in srgb, var(--moss-soft) 65%, var(--card-solid));
+  max-width: 540px;
+}
+.task-editor-sheet { max-width: 420px; }
+
+.checklist-editor .sheet-head {
+  padding: 10px var(--editor-inset) 0;
+  align-items: center;
+  gap: 8px;
+}
+.checklist-editor .sheet-heading { flex: 1; }
+.checklist-editor .sheet-body {
+  padding: 0 var(--editor-inset) 6px;
+  scroll-padding-block: 4px;
+}
+.checklist-editor .sheet-foot {
+  padding: 8px var(--editor-inset) calc(10px + env(safe-area-inset-bottom));
+  gap: 6px;
+}
+.checklist-editor.has-keyboard .sheet-foot { padding-bottom: 8px; }
+.checklist-editor .field-error { width: 100%; }
+.checklist-editor .btn-primary { min-width: 76px; min-height: 36px; font-size: var(--fs-body-s); }
+.checklist-editor .delete-action { margin-right: auto; margin-left: -10px; min-height: 36px; color: var(--danger); }
+.checklist-editor .delete-action:hover { color: var(--danger); background: var(--danger-soft); }
+
+.editor-title, .goal-description, .checklist-text {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  outline: none;
+  caret-color: var(--moss);
+  line-height: var(--lh-ui);
+}
+.editor-title {
+  min-height: 40px;
+  font-size: var(--fs-title);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-snug);
+}
+.task-editor-sheet .editor-title { font-size: var(--fs-title-s); }
+.editor-title::placeholder, .goal-description::placeholder, .checklist-text::placeholder {
+  color: var(--ink-ghost);
+  opacity: 1;
+}
+.editor-title:focus-visible, .goal-description:focus-visible {
+  box-shadow: inset 0 -1px color-mix(in srgb, var(--moss) 45%, transparent);
+}
+.editor-title[aria-invalid='true'] { box-shadow: inset 0 -1px var(--danger); }
+.goal-description, .checklist-text {
+  font-size: var(--fs-body);
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
+}
+.goal-description {
+  color: var(--ink-soft);
+  padding-block: 4px 6px;
+  min-height: 34px;
+  max-height: 8em;
+  margin-bottom: 6px;
+}
+
+.goal-editor-sheet {
+  --grip-width: 32px;
+  --check-width: 36px;
+  --row-height: 40px;
+}
+.goal-checklist, .checklist-add { margin-inline: -10px; }
+.checklist-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--grip-width) var(--check-width) minmax(0, 1fr) var(--check-width);
+  align-items: start;
+  border-radius: var(--radius-inner);
+}
+.checklist-grip, .checklist-row .task-check, .checklist-row .checklist-remove {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--row-height);
+  color: var(--ink-faint);
+  border-radius: inherit;
+  outline-offset: -3px;
+}
+.checklist-grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.checklist-grip:disabled { cursor: default; opacity: .5; }
+.checklist-row.is-dragging {
+  background: var(--sheet);
+  box-shadow: var(--shadow-md);
+  z-index: 1;
+}
+.checklist-row.is-dragging .checklist-grip { cursor: grabbing; }
+.checklist-row .task-check::before {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+  border-radius: 4px;
+  border-color: var(--ink-faint);
+}
+.checklist-text {
+  padding: calc((var(--row-height) - 1lh) / 2) 6px;
+  min-height: var(--row-height);
+}
+.task-check[aria-checked='true'] + .checklist-text {
+  color: var(--ink-ghost);
+  text-decoration: line-through;
+}
+.checklist-row:focus-within { background: color-mix(in srgb, var(--moss) 6%, var(--sheet)); }
+.checklist-row:not(:focus-within) .checklist-remove {
+  opacity: 0;
+  pointer-events: none;
+}
+.checklist-remove:hover { color: var(--danger); background: var(--danger-soft); }
+.checklist-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: var(--grip-width) 12px;
+  min-height: var(--row-height);
+  color: var(--moss);
+  border-radius: var(--radius-inner);
+  outline-offset: -2px;
+}
+.checklist-add svg { width: var(--check-width); }
+
+.priority-picker {
+  display: flex;
+  gap: 6px;
+  padding: 6px 0;
+}
+.priority-option {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   flex: 1;
-  min-height: 42px;
+  min-height: 34px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   font-size: var(--fs-body-s);
   font-weight: var(--fw-medium);
   white-space: nowrap;
   transition: background var(--dur-fast), border-color var(--dur-fast);
 }
-.domain-picker button:hover, .priority-option:hover { background: var(--card-deep); }
-.domain-picker [aria-pressed='true'] {
-  color: var(--domain-color);
-  border-color: var(--domain-color);
-  background: color-mix(in srgb, var(--domain-color) 9%, transparent);
+.priority-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.priority-normal { color: var(--ink-soft); }
+.priority-option[aria-pressed='true'] {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
-.priority-dot { background: currentColor; }
-.priority-normal { color: var(--accent-text); }
-.priority-option[aria-pressed='true'] { border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
-.date-shortcuts { display: flex; gap: 4px; align-items: center; }
-.date-shortcuts .mini-action { padding: 0 12px; min-width: 40px; min-height: 42px; font-size: var(--fs-body-s); border-radius: 10px; }
-.date-shortcuts .mini-action:disabled { opacity: .45; cursor: default; }
-.date-shortcuts [aria-pressed='true'] { color: var(--accent-text); border-color: var(--accent-line); background: var(--accent-soft); }
-.btn.delete-action { color: var(--danger); }
-.btn.delete-action:hover { color: var(--danger); background: var(--danger-soft); }
-@media (max-width: 407px) {
-  .date-field { flex: 1 1 100%; }
-  .date-shortcuts { width: 100%; gap: 7px; }
-  .date-shortcuts .mini-action { flex: 1; justify-content: center; }
-  .domain-picker { gap: 4px; }
-  .domain-picker button { gap: 4px; font-size: var(--fs-label); }
-  .goal-editor-sheet:has(.delete-action) .goal-cancel { display: none; }
+@media (hover: hover) {
+  .goal-checklist:not(:focus-within) .checklist-row:hover .checklist-remove { opacity: 1; pointer-events: auto; }
+  .checklist-add:hover, .priority-option:hover, .checklist-grip:enabled:hover { background: var(--line-soft); }
+}
+@media (pointer: coarse) {
+  .goal-editor-sheet { --row-height: 44px; }
+  .checklist-editor .sheet-foot .btn, .priority-option { min-height: 40px; }
 }
 @media (forced-colors: active) {
-  :is(.domain-picker, .priority-picker, .date-shortcuts) [aria-pressed='true'] { outline: 2px solid Highlight; }
+  .priority-option[aria-pressed='true'], .checklist-editor :is(input, textarea):focus { outline: 2px solid Highlight; }
 }

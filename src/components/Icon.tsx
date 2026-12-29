@@ -13,6 +13,7 @@ export type IconName =
   | 'notes'
   | 'archive'
   | 'target'
+  | 'grip'
   | 'plus'
   | 'filter'
   | 'search'
@@ -81,6 +82,13 @@ const paths: Record<IconName, ReactNode> = {
       <circle cx="12" cy="12" r="4.5" />
       <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
     </>
+  ),
+  grip: (
+    <g fill="currentColor" stroke="none">
+      <circle cx="8.5" cy="5" r="2.1" /><circle cx="15.5" cy="5" r="2.1" />
+      <circle cx="8.5" cy="12" r="2.1" /><circle cx="15.5" cy="12" r="2.1" />
+      <circle cx="8.5" cy="19" r="2.1" /><circle cx="15.5" cy="19" r="2.1" />
+    </g>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
   filter: <path d="M3 7h9m4 0h5M3 17h5m4 0h9M16 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM12 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />,

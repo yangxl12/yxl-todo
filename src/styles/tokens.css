@@ -77,12 +77,7 @@
   --toast-muted: #d3dff3;
   --toast-accent: #d1e2ff;
   --toast-action: #172842;
-
-  --domain-work: #305ace;
   --domain-study: #774cbe;
-  --domain-health: #14705c;
-  --domain-life: #a05713;
-  --domain-create: #ae3e72;
 
   --radius-tight: 6px;
   --radius-inner: 7px;
@@ -169,18 +164,8 @@ html[data-theme='dark'] {
   --shadow-action: 0 6px 24px -8px rgb(78 124 241 / 34%);
   --scrim: rgb(2 7 17 / 65%);
   --toast-bg: #304361;
-  --domain-work: #9dbbff;
   --domain-study: #c8adff;
-  --domain-health: #7dddc3;
-  --domain-life: #ffc783;
-  --domain-create: #ffaed6;
 }
-
-.domain-work { --domain-color: var(--domain-work); }
-.domain-study { --domain-color: var(--domain-study); }
-.domain-health { --domain-color: var(--domain-health); }
-.domain-life { --domain-color: var(--domain-life); }
-.domain-create { --domain-color: var(--domain-create); }
 
 @media (min-width: 980px) {
   :root {

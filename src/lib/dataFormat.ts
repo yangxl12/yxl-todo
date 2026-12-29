@@ -8,7 +8,7 @@ import { measureTrashEntry } from './trash'
 export function defaultPreferences(): Preferences {
   return {
     apiKey: '', model: POLISH_MODEL.id, theme: 'system', ideaSort: 'recent',
-    goalSort: 'due', showGoalProgress: false,
+    goalSort: 'newest', showGoalProgress: false,
   }
 }
 
@@ -230,13 +230,15 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
   } else if (value.fireHidden !== undefined) report('fireHidden', 'repaired')
 
   const defaults = defaultPreferences()
-  const prefs = fields<Preferences>(isRecord(value.prefs) ? value.prefs : {}, 'preferences', { ...defaults }, {
+  const rawPrefs = isRecord(value.prefs) ? { ...value.prefs } : {}
+  if (rawPrefs.goalSort === 'due') rawPrefs.goalSort = 'newest'
+  const prefs = fields<Preferences>(rawPrefs, 'preferences', { ...defaults }, {
     apiKey: isText,
     model: (v) => v === POLISH_MODEL.id || v === 'deepseek-v4-pro',
     theme: (v) => v === 'system' || v === 'light' || v === 'dark',
     ideaSort: (v) => v === 'recent' || v === 'oldest',
     ideaLayout: (v) => v === undefined || v === 'grid' || v === 'list',
-    goalSort: (v) => v === 'due' || v === 'newest' || v === 'progress' || v === 'manual',
+    goalSort: (v) => v === 'newest' || v === 'progress' || v === 'manual',
     showGoalProgress: (v) => v === undefined || typeof v === 'boolean',
   })
   prefs.showGoalProgress ??= defaults.showGoalProgress

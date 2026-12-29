@@ -1,14 +1,11 @@
-import { useCalendarDay } from '../../lib/calendarDay'
 import { memo, useCallback, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
-import { DOMAIN_MAP } from '../../lib/domains'
-import { TaskRow } from './TaskRow'
-import { addDays, formatDueDate, getDueTone, toDateKey } from '../../lib/date'
 import type { Goal, Task } from '../../lib/types'
 import { cx } from '../../lib/utils'
-import { goalStats, orderTasks } from './taskUtils'
+import { TaskRow } from './TaskRow'
+import { goalStats } from './taskUtils'
 
 interface GoalCardProps {
   goal: Goal
@@ -16,7 +13,7 @@ interface GoalCardProps {
   onEdit: (goal: Goal) => void
   onToggleTask: (goalId: string, taskId: string) => void
   onEditTask: (goalId: string, task: Task) => void
-  onAddTask: (goalId: string, title: string, dueDate: string | null) => boolean
+  onAddTask: (goalId: string, title: string) => boolean
 }
 
 export const GoalCard = memo(function GoalCard({
@@ -28,7 +25,6 @@ export const GoalCard = memo(function GoalCard({
   onAddTask,
 }: GoalCardProps) {
   const [taskTitle, setTaskTitle] = useState('')
-  const [schedule, setSchedule] = useState('')
   const [adding, setAdding] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const { total, done, complete, progress } = useMemo(() => goalStats(goal), [goal])
@@ -38,12 +34,6 @@ export const GoalCard = memo(function GoalCard({
   // so it should not need a tap before there is somewhere to type.
   const showAddForm = adding || total === 0
 
-  // Done steps stay in place so ticking one never moves the row under the
-  // finger; ordering ignores `done` for the same reason.
-  const orderedTasks = useMemo(() => orderTasks(goal.tasks), [goal.tasks])
-
-  const today = useCalendarDay()
-  const tone = getDueTone(goal.dueDate, complete, today)
   const handleEdit = useCallback(() => onEdit(goal), [goal, onEdit])
   const handleToggleTask = useCallback(
     (task: Task) => onToggleTask(goal.id, task.id),
@@ -56,7 +46,6 @@ export const GoalCard = memo(function GoalCard({
 
   const closeAdding = () => {
     setAdding(false)
-    setSchedule('')
     setTaskTitle('')
   }
 
@@ -73,9 +62,7 @@ export const GoalCard = memo(function GoalCard({
       inputRef.current?.focus({ preventScroll: true })
       return
     }
-    const dueDate = schedule ? toDateKey(addDays(today, Number(schedule))) : null
-    if (!onAddTask(goal.id, cleaned, dueDate)) return
-    setSchedule('')
+    if (!onAddTask(goal.id, cleaned)) return
     setTaskTitle('')
     setAdding(true)
     inputRef.current?.focus({ preventScroll: true })
@@ -96,42 +83,29 @@ export const GoalCard = memo(function GoalCard({
 
   return (
     <article
-      className={cx('goal-card', `domain-${goal.domain}`, complete && 'is-complete')}
+      className={cx('goal-card', complete && 'is-complete')}
       id={`goal-${goal.id}`}
       tabIndex={-1}
     >
       <header className="goal-summary">
-        <div className="goal-heading">
-          <h2 className="goal-title">{goal.title}</h2>
-          <span className="goal-domain"><span className="domain-dot" />{DOMAIN_MAP[goal.domain].label}</span>
-        </div>
+        <h2 className="goal-title">{goal.title}</h2>
         <IconButton label="编辑目标" icon="more" size={21} className="goal-edit-button" onClick={handleEdit} />
         {goal.why && <p className="goal-why">{goal.why}</p>}
       </header>
-      {(hasProgress || goal.dueDate) && (
+      {hasProgress && (
         <div className="goal-meter">
-          {hasProgress && (
-            <>
-              <span className="goal-progress-count tabular">已完成 {done}/{total}</span>
-              <span className="goal-bar" role="progressbar" aria-label={`${goal.title}完成进度`}
-                aria-valuenow={done} aria-valuemax={total}>
-                <span style={{ transform: `scaleX(${progress})` }} />
-              </span>
-            </>
-          )}
-          {goal.dueDate && (
-            <time dateTime={goal.dueDate} className={cx('goal-due', tone && `due-${tone}`)}>
-              <Icon name="calendar" size={14} />
-              {formatDueDate(goal.dueDate, today)}{tone === 'overdue' ? '已逾期' : '截止'}
-            </time>
-          )}
+          <span className="goal-progress-count tabular">已完成 {done}/{total}</span>
+          <span className="goal-bar" role="progressbar" aria-label={`${goal.title}完成进度`}
+            aria-valuenow={done} aria-valuemax={total}>
+            <span style={{ transform: `scaleX(${progress})` }} />
+          </span>
         </div>
       )}
 
       <div className="goal-tasks">
-        {orderedTasks.length ? (
+        {goal.tasks.length ? (
           <ul className="task-list">
-            {orderedTasks.map((task) => (
+            {goal.tasks.map((task) => (
               <TaskRow
                 key={task.id}
                 task={task}
@@ -160,15 +134,6 @@ export const GoalCard = memo(function GoalCard({
               maxLength={300}
               enterKeyHint="done"
             />
-            {taskTitle.trim() && (
-              <select className="task-schedule" aria-label="新任务日期" value={schedule}
-                onChange={(event) => setSchedule(event.target.value)}>
-                <option value="">无日期</option>
-                <option value="0">今天</option>
-                <option value="1">明天</option>
-                <option value="2">后天</option>
-              </select>
-            )}
             <button
               type="submit"
               className="task-add-submit"

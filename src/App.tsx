@@ -99,6 +99,18 @@ function AppContent() {
   // The dock stays mounted. The active editor supplies its action at commit,
   // so a pending lazy tab can never receive the previous tab's handler.
   const addToCollection = useRef<(() => void) | null>(null)
+  const pendingGoal = useRef(false)
+  const registerGoalEditor = useCallback((open: (() => void) | null) => {
+    addToCollection.current = open
+    if (open && pendingGoal.current) {
+      pendingGoal.current = false
+      open()
+    }
+  }, [])
+  const addItem = () => {
+    if (addToCollection.current) addToCollection.current()
+    else if (tab === 'goals') pendingGoal.current = true
+  }
   const wasOnThoughtPage = useRef(false)
   const openFromList = useCallback(
     (id: string) => {
@@ -113,6 +125,7 @@ function AppContent() {
   }, [openComposer])
   useLayoutEffect(() => {
     const changedTab = previousTab.current !== tab
+    if (changedTab) pendingGoal.current = false
     const cameFromThoughtPage = wasOnThoughtPage.current
     previousTab.current = tab
     wasOnThoughtPage.current = onThoughtPage
@@ -271,7 +284,7 @@ function AppContent() {
                       onEditorIntent={preloadIdeaDetail}
                     />
                   ) : null}
-                  {tab === 'goals' && <GoalsView addRef={addToCollection} item={item} />}
+                  {tab === 'goals' && <GoalsView addRef={registerGoalEditor} item={item} />}
                   {tab === 'fire' && <FireView addRef={addToCollection} item={item} onChat={openFireChat} />}
                   {onChatPage && (
                     <ChatView
@@ -298,7 +311,7 @@ function AppContent() {
           <BackToTop />
           <AddButton
             label={`新增${ideaCollection ? '念头' : collection.label}`}
-            onClick={ideaCollection ? composeFromList : () => addToCollection.current?.()}
+            onClick={ideaCollection ? composeFromList : addItem}
             onIntent={ideaCollection ? preloadIdeaDetail : undefined}
           />
         </>

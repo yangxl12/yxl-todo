@@ -1,6 +1,35 @@
-import type { Goal, GoalSort, Priority, Task } from '../../lib/types'
+import type { Goal, GoalSort, Task } from '../../lib/types'
+import { newId } from '../../lib/utils'
 
-const PRIORITY_RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 }
+export type ChecklistItem = Pick<Task, 'id' | 'title' | 'done'>
+
+export function createTask({ id, title, done }: ChecklistItem, now: number): Task {
+  return {
+    id, title, done, priority: 'normal', dueDate: null, createdAt: now, updatedAt: now,
+    completedAt: done ? now : null, completionId: done ? newId() : null,
+  }
+}
+
+export function saveChecklist(items: ChecklistItem[], original: Task[], now: number): Task[] {
+  const previous = new Map(original.map(task => [task.id, task]))
+  const tasks: Task[] = []
+  for (const item of items) {
+    const title = item.title.trim()
+    if (!title) continue
+    const old = previous.get(item.id)
+    if (!old) {
+      tasks.push(createTask({ ...item, title }, now))
+    } else if (old.done !== item.done) {
+      tasks.push({
+        ...old, title, done: item.done, updatedAt: now,
+        completedAt: item.done ? now : null, completionId: item.done ? newId() : null,
+      })
+    } else {
+      tasks.push(old.title === title ? old : { ...old, title, updatedAt: now })
+    }
+  }
+  return tasks
+}
 
 export interface GoalStats {
   total: number
@@ -33,20 +62,6 @@ export function latestCompletion(goal: Goal): number {
   return latest
 }
 
-/** Order steps by due date, then priority, then age — `done` is ignored so a
- *  ticked step keeps its slot instead of jumping to the bottom. */
-export function orderTasks(tasks: Task[]): Task[] {
-  return [...tasks].sort((a, b) => {
-    if (a.dueDate !== b.dueDate) {
-      if (!a.dueDate) return 1
-      if (!b.dueDate) return -1
-      return a.dueDate.localeCompare(b.dueDate)
-    }
-    if (a.priority !== b.priority) return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
-    return a.createdAt - b.createdAt
-  })
-}
-
 export function goalTaskCounts(goals: Goal[]): { total: number; done: number } {
   let total = 0
   let done = 0
@@ -72,14 +87,6 @@ function sortActiveGoals(
     if (sort === 'manual') {
       const diff = weightOf(b) - weightOf(a)
       return diff !== 0 ? diff : b.createdAt - a.createdAt
-    }
-    if (sort === 'due') {
-      if (a.dueDate !== b.dueDate) {
-        if (!a.dueDate) return 1
-        if (!b.dueDate) return -1
-        return a.dueDate.localeCompare(b.dueDate)
-      }
-      return b.createdAt - a.createdAt
     }
     if (sort === 'progress') {
       const diff = progressOf(b) - progressOf(a)

@@ -1,8 +1,6 @@
 import { memo } from 'react'
 import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
-import { useCalendarDay } from '../../lib/calendarDay'
-import { formatDueDate, getDueTone } from '../../lib/date'
 import { PRIORITY_LABEL } from '../../lib/domains'
 import { taskElementId } from '../../lib/itemFocus'
 import type { Task } from '../../lib/types'
@@ -17,9 +15,6 @@ interface TaskRowProps {
 }
 
 export const TaskRow = memo(function TaskRow({ task, goalId, goalTitle, onToggle, onEdit }: TaskRowProps) {
-  const today = useCalendarDay()
-  const tone = getDueTone(task.dueDate, task.done, today)
-
   return (
     <li className={cx('task-row', task.done && 'is-done')} tabIndex={-1} id={taskElementId(goalId, task.id)}>
       <button
@@ -41,23 +36,12 @@ export const TaskRow = memo(function TaskRow({ task, goalId, goalTitle, onToggle
         >
           {task.title}
         </button>
-        {!task.done && (task.dueDate || task.priority !== 'normal') ? (
-          <span className="task-meta">
-            {task.dueDate ? (
-              <time dateTime={task.dueDate} title={task.dueDate} className={cx('task-due', tone && `due-${tone}`)}>
-                <Icon name="calendar" size={14} />
-                {tone === 'overdue' && <span>已逾期</span>}
-                <span>{formatDueDate(task.dueDate, today)}</span>
-              </time>
-            ) : null}
-            {task.priority !== 'normal' ? (
-              <span className={cx('task-priority', `priority-${task.priority}`)}>
-                <Icon name="flag" size={13} />
-                {PRIORITY_LABEL[task.priority]}
-              </span>
-            ) : null}
+        {!task.done && task.priority !== 'normal' && (
+          <span className={cx('task-priority', `priority-${task.priority}`)}>
+            <Icon name="flag" size={13} />
+            {PRIORITY_LABEL[task.priority]}
           </span>
-        ) : null}
+        )}
       </div>
       <IconButton
         label={`编辑「${task.title}」`}

@@ -4,7 +4,7 @@ export type { DeepSeekModel } from './models'
 export type DomainKey = 'work' | 'study' | 'health' | 'life' | 'create'
 export type Priority = 'high' | 'normal' | 'low'
 export type IdeaSort = 'recent' | 'oldest'
-export type GoalSort = 'newest' | 'due' | 'progress' | 'manual'
+export type GoalSort = 'newest' | 'progress' | 'manual'
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export interface Idea {
@@ -159,10 +159,10 @@ export type AppAction =
   | { type: 'chat/append'; id: string; after: string; message: ChatMessage }
   | { type: 'chat/remove'; id: string }
   | { type: 'goal/add'; goal: Goal }
-  | { type: 'goal/update'; id: string; patch: Partial<Pick<Goal, 'title' | 'why' | 'domain' | 'dueDate'>> }
+  | { type: 'goal/update'; id: string; patch: Partial<Pick<Goal, 'title' | 'why'>>; checklist?: { tasks: Task[]; trashId: string } }
   | { type: 'goal/reorder'; id: string; beforeId: string | null }
   | { type: 'task/add'; goalId: string; task: Task }
-  | { type: 'task/update'; goalId: string; taskId: string; patch: Partial<Pick<Task, 'title' | 'dueDate' | 'priority'>> }
+  | { type: 'task/update'; goalId: string; taskId: string; patch: Partial<Pick<Task, 'title' | 'priority'>> }
   | { type: 'task/toggle'; goalId: string; taskId: string; completionId: string }
   | { type: 'task/undoComplete'; goalId: string; taskId: string; completionId: string }
   | { type: 'prefs/update'; patch: Partial<Preferences> }

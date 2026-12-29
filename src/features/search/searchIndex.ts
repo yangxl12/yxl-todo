@@ -1,4 +1,4 @@
-import { DOMAIN_MAP, PRIORITY_LABEL } from '../../lib/domains'
+import { PRIORITY_LABEL } from '../../lib/domains'
 import type { AppData, ComposerDraft } from '../../lib/types'
 import { normalizeSearch as normalize, originalOffset, safeOffset } from './searchText'
 import type { FireItem } from '../fire/fireContent'
@@ -68,15 +68,14 @@ function buildSearchIndex({ ideas, draft, goals, fire }: SearchSource): IndexedE
     })
   }
   for (const goal of goals) {
-    const domain = DOMAIN_MAP[goal.domain].label
     entries.push({
       target: { kind: 'goal', id: goal.id }, category: 'goals', title: goal.title,
-      context: domain, detail: [goal.why, goal.dueDate ?? ''],
+      detail: [goal.why],
     })
     for (const task of goal.tasks) {
       entries.push({
         target: { kind: 'task', id: task.id, goalId: goal.id }, category: 'goals', title: task.title,
-        context: goal.title, detail: [domain, task.dueDate ?? '', PRIORITY_LABEL[task.priority]],
+        context: goal.title, detail: [PRIORITY_LABEL[task.priority]],
       })
     }
   }

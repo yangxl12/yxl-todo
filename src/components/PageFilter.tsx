@@ -67,7 +67,7 @@ function ChoiceList<T extends FilterValue>({ selection, label, heading, onSelect
 interface PageFilterProps<T extends FilterValue, S extends string> {
   title: string
   showSelection?: boolean
-  filter: Selection<T> & { label?: string; extraGroup?: { label: string; options: Array<ChoiceOption<T>> } }
+  filter?: Selection<T> & { label?: string; extraGroup?: { label: string; options: Array<ChoiceOption<T>> } }
   sort?: Selection<S>
 }
 
@@ -82,10 +82,10 @@ export function PageFilter<T extends FilterValue, S extends string>({
     close()
     jumpTo(0)
   }
-  const active = showSelection && filter.value !== filter.options[0]?.value
-  const canFilter = filter.options.length > 1 || active || !sort
-  const extra = filter.extraGroup
-  const current = [...filter.options, ...(extra?.options ?? [])].find(option => option.value === filter.value)?.label
+  const active = filter && showSelection && filter.value !== filter.options[0]?.value
+  const canFilter = filter && (filter.options.length > 1 || active || !sort)
+  const extra = filter?.extraGroup
+  const current = filter && [...filter.options, ...(extra?.options ?? [])].find(option => option.value === filter.value)?.label
 
   return (
     <>
@@ -93,7 +93,7 @@ export function PageFilter<T extends FilterValue, S extends string>({
         aria-label={active && current ? `${title}，${current}` : title} title={active ? current : title} aria-haspopup="dialog" aria-expanded={open}
         onClick={() => setOpen(true)}>
         <Icon name="filter" size={20} />
-        <span>{active ? current : '筛选'}</span>
+        <span>{active ? current : filter ? '筛选' : '排序'}</span>
       </button>
       {active && (
         <button type="button" className="filter-reset" aria-label="取消当前筛选" title="清除筛选"
@@ -108,7 +108,7 @@ export function PageFilter<T extends FilterValue, S extends string>({
       <Sheet open={open} onClose={close} title={title} titleId={titleId} panelClassName="sheet-small">
         {canFilter && <ChoiceList selection={filter} label={filter.label ?? title} heading={Boolean(sort || extra)} onSelect={finishSelection} />}
         {extra && <ChoiceList selection={{ ...filter, options: extra.options }} label={extra.label} heading onSelect={finishSelection} />}
-        {sort && <ChoiceList selection={sort} label="排序" heading onSelect={finishSelection} />}
+        {sort && <ChoiceList selection={sort} label="排序" heading={Boolean(canFilter)} onSelect={finishSelection} />}
       </Sheet>
     </>
   )

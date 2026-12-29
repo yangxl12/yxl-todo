@@ -1,5 +1,5 @@
 import type { AppAction, AppData, Goal, TrashEntry, TrashTarget } from './types'
-import { measureTrashEntry, TRASH_LIMIT_BYTES, trimTrash } from './trash'
+import { measureTrashEntry, TRASH_LIMIT_BYTES, trashBytes, trimTrash } from './trash'
 
 function replaceAt<T>(items: T[], index: number, next: T): T[] {
   const result = items.slice()
@@ -61,6 +61,31 @@ export function moveToTrash(
   return {
     data: { ...remove(), trash }, status: 'deleted', entryId, evicted: state.trash.length + 1 - trash.length,
   }
+}
+
+// Saving the list and removing tasks share one journal entry. Replaying it
+// must produce the same trash IDs so a later restore still finds its task.
+function updateGoal(state: AppData, action: Extract<AppAction, { type: 'goal/update' }>, now: number): AppData {
+  const { id, patch, checklist } = action
+  if (!checklist) return editGoal(state, id, now, (goal) => patchFields(goal, patch))
+
+  const kept = new Set(checklist.tasks.map(task => task.id))
+  const removed: TrashEntry[] = []
+  const next = editGoal(state, id, now, goal => {
+    for (const task of goal.tasks) {
+      if (kept.has(task.id)) continue
+      const entry: TrashEntry = {
+        id: `${checklist.trashId}-${removed.length}`, kind: 'task', deletedAt: now, size: 0,
+        task: { goalId: id, goalTitle: goal.title, task },
+      }
+      entry.size = measureTrashEntry(entry)
+      removed.push(entry)
+    }
+    return patchFields(goal, { ...patch, tasks: checklist.tasks })
+  })
+  if (!removed.length) return next
+  if (trashBytes(removed) > TRASH_LIMIT_BYTES) return state
+  return { ...next, trash: trimTrash([...removed, ...state.trash]) }
 }
 
 export type RestoreStatus = 'restored' | 'missing' | 'parent-missing' | 'duplicate' | 'busy' | 'failed'
@@ -177,7 +202,7 @@ export function reduceData(state: AppData, action: AppAction, now: number): AppD
       return state.goals.some((goal) => goal.id === action.goal.id) ? state
         : { ...state, goals: [action.goal, ...state.goals] }
     case 'goal/update':
-      return editGoal(state, action.id, now, (goal) => patchFields(goal, action.patch))
+      return updateGoal(state, action, now)
     case 'goal/reorder':
       return reorderGoals(state, action.id, action.beforeId)
     case 'task/add':

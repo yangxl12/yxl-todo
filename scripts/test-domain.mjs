@@ -11,7 +11,7 @@ const { MAX_IDEA_IMAGES, MAX_IMAGE_BYTES } = await server.ssrLoadModule('/src/li
 const { moveToTrash, restoreFromTrash, reduceData } = await server.ssrLoadModule('/src/lib/operations.ts')
 const { TRASH_LIMIT_BYTES, measureTrashEntry } = await server.ssrLoadModule('/src/lib/trash.ts')
 const { polishText, checkDeepSeekKey } = await server.ssrLoadModule('/src/lib/deepseek.ts')
-const { groupGoals } = await server.ssrLoadModule('/src/features/goals/taskUtils.ts')
+const { groupGoals, saveChecklist } = await server.ssrLoadModule('/src/features/goals/taskUtils.ts')
 const { normalizeIdeaMarkdown } = await server.ssrLoadModule('/src/features/ideas/normalizeIdeaMarkdown.ts')
 const { parseDateKey, toDateKey } = await server.ssrLoadModule('/src/lib/date.ts')
 const { tagCounts } = await server.ssrLoadModule('/src/lib/tags.ts')
@@ -324,7 +324,46 @@ test('过期撤回对同一毫秒内的新完成无效', () => {
 
 test('目标按完成状态分组', () => {
   const goals = [goal('g'), goal('done', [{ ...task('d'), done: true, completedAt: 2 }])]
-  assert.deepEqual(groupGoals(goals, 'due').completed.map((item) => item.id), ['done'])
+  assert.deepEqual(groupGoals(goals, 'newest').completed.map((item) => item.id), ['done'])
+})
+
+test('旧备份保留分类和日期，按新建时间排序，搜索忽略旧字段', () => {
+  const data = createEmptyData()
+  data.goals = [goal('g'), { ...goal('new'), createdAt: 50, dueDate: null }]
+  data.prefs.goalSort = 'due'
+  const decoded = parseBackup(JSON.stringify(createBackup(data)))
+  assert.deepEqual(decoded.changes, {})
+  assert.deepEqual(decoded.data.goals, data.goals)
+  assert.equal(decoded.data.prefs.goalSort, 'newest')
+  assert.deepEqual(groupGoals(decoded.data.goals, decoded.data.prefs.goalSort).active.map(item => item.id), ['new', 'g'])
+  const search = createSearchIndex({ ...decoded.data, fire: [], draft: null })
+  for (const term of ['生活', '2026-11-28']) {
+    assert.equal(search(term, { ideas: 5, goals: 5, fire: 5 }).goals.total, 0)
+  }
+})
+
+test('保存清单保留优先级、完成记录和手动顺序，跳过空行，删除可以恢复', () => {
+  const done = { ...task('a'), priority: 'high', done: true, completedAt: 7, completionId: 'previous' }
+  const original = [done, task('b'), task('c'), task('d')]
+  const state = { ...createEmptyData(), goals: [goal('g', original)] }
+  const items = [original[2], { ...done, title: ' 修改 ' }, { id: 'e', title: '新增', done: true },
+    { id: 'empty', title: '  ', done: false }]
+  const tasks = saveChecklist(items, original, 20)
+  assert.equal(tasks[0], original[2])
+  assert.deepEqual(tasks[1], { ...done, title: '修改', updatedAt: 20 })
+  assert.equal(tasks[2].dueDate, null)
+  assert.equal(tasks[2].completedAt, 20)
+  assert.ok(tasks[2].completionId)
+  const action = { type: 'goal/update', id: 'g', patch: { title: '新目标' }, checklist: { tasks, trashId: 'save' } }
+  const updated = reduceData(state, action, 20)
+  assert.deepEqual(updated.goals[0].tasks.map(item => item.id), ['c', 'a', 'e'])
+  assert.deepEqual(updated.trash.map(entry => entry.task.task.id), ['b', 'd'])
+  assert.deepEqual(reduceData(state, JSON.parse(JSON.stringify(action)), 20), updated)
+  const restored = restoreFromTrash(updated, updated.trash[0].id, 30)
+  assert.deepEqual(restored.data.goals[0].tasks.at(-1), original[1])
+  const unchecked = saveChecklist([{ ...done, done: false }], original, 32)[0]
+  assert.equal(unchecked.completedAt, null)
+  assert.equal(unchecked.completionId, null)
 })
 
 test('拖动排序换位置并留下权重，原地移动不再写入', () => {

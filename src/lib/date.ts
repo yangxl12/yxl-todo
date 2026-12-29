@@ -37,30 +37,6 @@ export function formatRecordTime(ts: number): string {
   return `${toDateKey(new Date(ts))} ${formatTime(ts)}`
 }
 
-export function formatDueDate(key: string | null, today = new Date()): string {
-  if (!key) return ''
-  const date = parseDateKey(key)
-  if (!date) return key
-  if (key === toDateKey(today)) return '今天'
-  if (key === toDateKey(addDays(today, 1))) return '明天'
-  if (key === toDateKey(addDays(today, -1))) return '昨天'
-  if (date.getFullYear() === today.getFullYear()) return `${date.getMonth() + 1}月${date.getDate()}日`
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
-}
-
-export type DueTone = 'overdue' | 'today' | 'tomorrow' | 'later'
-
-export function getDueTone(key: string | null, done = false, today = new Date()): DueTone | null {
-  if (!key || done) return null
-  const date = parseDateKey(key)
-  if (!date) return null
-  const todayKey = toDateKey(today)
-  if (key < todayKey) return 'overdue'
-  if (key === todayKey) return 'today'
-  if (key === toDateKey(addDays(today, 1))) return 'tomorrow'
-  return 'later'
-}
-
 export function daysSinceEpoch(date = new Date()): number {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000)
 }

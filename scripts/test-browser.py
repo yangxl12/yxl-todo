@@ -570,7 +570,7 @@ class BrowserTest(unittest.TestCase):
         page.locator(".idea-card-open").click()
         check_table(page.locator(".ProseMirror .table-wrapper"))
 
-    def test_overdue_task_fits_with_enlarged_text(self):
+    def test_task_priority_fits_with_enlarged_text(self):
         page = self.page
         page.set_viewport_size({"width": 320, "height": 680})
         task = dict(id="walk", title="沿河散步", done=False, createdAt=1, updatedAt=1,
@@ -580,8 +580,9 @@ class BrowserTest(unittest.TestCase):
         self.seed(library(goals=[goal]))
         self.open_app(tab="goals")
         page.add_style_tag(content="html { font-size: 150%; }")
-        expect(page.locator(".task-due")).to_contain_text("已逾期")
-        self.assertTrue(page.locator(".task-meta").evaluate("""el =>
+        expect(page.locator(".task-due")).to_have_count(0)
+        expect(page.locator(".task-priority")).to_have_text("要紧")
+        self.assertTrue(page.locator(".task-priority").evaluate("""el =>
             el.scrollWidth <= el.clientWidth &&
             el.getBoundingClientRect().right <= el.closest('.task-row').querySelector('.task-edit').getBoundingClientRect().left
         """))
@@ -940,7 +941,7 @@ class BrowserTest(unittest.TestCase):
         errors = []
         portable.on("pageerror", lambda error: errors.append(str(error)))
         portable.goto((ROOT / "shiyan.html").as_uri() + "#/goals")
-        expect(portable.locator(".topbar").get_by_role("button", name="目标筛选")).to_be_visible()
+        expect(portable.locator(".topbar").get_by_role("button", name="目标排序")).to_be_visible()
         portable.locator(".skip-link").focus()
         portable.keyboard.press("Enter")
         expect(portable.get_by_role("main")).to_be_focused()
@@ -986,7 +987,7 @@ class BrowserTest(unittest.TestCase):
         finally:
             Handler.extra_worker = None
 
-    def test_capture_search_and_schedule_on_small_screen(self):
+    def test_capture_search_and_quick_task_on_small_screen(self):
         self.page.set_viewport_size({"width": 360, "height": 740})
         note = idea("周末整理读书笔记")
         note["tags"] = ["复盘"]
@@ -1019,26 +1020,29 @@ class BrowserTest(unittest.TestCase):
 
         self.page.get_by_role("navigation", name="主导航").get_by_role("button", name="目标").click()
         expect(self.page.locator(".goal-title")).to_have_count(2)
-        self.page.get_by_role("button", name="目标筛选").click()
-        filters = self.page.get_by_role("dialog", name="目标筛选")
-        filters.get_by_role("button", name="学习", exact=True).click()
+        self.page.get_by_role("button", name="目标排序").click()
+        filters = self.page.get_by_role("dialog", name="目标排序")
+        expect(filters.get_by_text("学习", exact=True)).to_have_count(0)
+        expect(filters.get_by_text("截止优先")).to_have_count(0)
+        expect(filters.get_by_role("button", name="新建在前")).to_have_attribute("aria-pressed", "true")
+        filters.get_by_role("button", name="进展优先").click()
         expect(filters).not_to_be_visible()
-        expect(self.page.locator(".goal-title")).to_have_text(["阅读计划"])
+        expect(self.page.locator(".goal-title")).to_have_text(["阅读计划", "整理项目"])
         expect(self.page.get_by_role("region", name="任务日程")).to_have_count(0)
         entry = self.page.get_by_role("textbox", name="为「阅读计划」添加一步")
         entry.fill("读一章")
         entry.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
         expect(entry).to_have_value("读一章")
-        self.page.get_by_role("combobox", name="新任务日期").select_option(label="明天")
-        self.page.get_by_role("button", name="添加这一步").click()
+        expect(self.page.get_by_role("combobox", name="新任务日期")).to_have_count(0)
+        self.page.locator("#goal-g").get_by_role("button", name="添加这一步").click()
         task = self.page.get_by_role("checkbox", name="完成「读一章」")
-        expect(self.page.locator(".task-due")).to_have_text("明天")
+        expect(self.page.locator(".task-due")).to_have_count(0)
         task.click()
         expect(self.page.get_by_role("button", name="已达成", exact=False)).to_be_visible()
         self.page.locator(".toast-action").click()
         expect(task).to_be_visible()
 
-    def test_goal_progress_visibility_persists_without_hiding_due_dates(self):
+    def test_goal_progress_visibility_persists_and_legacy_fields_are_hidden(self):
         page = self.page
         task = dict(id="first", title="读第一章", done=False, createdAt=1, updatedAt=1,
                     completedAt=None, dueDate=None, priority="normal")
@@ -1046,8 +1050,7 @@ class BrowserTest(unittest.TestCase):
                     createdAt=1, updatedAt=1, tasks=[task])
         self.seed(library(goals=[goal, {**goal, "id": "other", "title": "读书笔记", "dueDate": None}]))
         self.open_app(tab="goals")
-        expect(page.locator(".goal-due")).to_be_visible()
-        expect(page.locator(".goal-meter")).to_have_count(1)
+        expect(page.locator(".goal-due, .goal-domain, .goal-meter")).to_have_count(0)
         expect(page.locator(".goal-progress-count, .goal-bar")).to_have_count(0)
 
         settings = self.settings()
@@ -1063,7 +1066,7 @@ class BrowserTest(unittest.TestCase):
         self.settings().get_by_text("显示目标卡片进度").click()
         page.keyboard.press("Escape")
         expect(page.locator(".goal-progress-count, .goal-bar")).to_have_count(0)
-        expect(page.locator(".goal-due")).to_be_visible()
+        expect(page.locator(".goal-due, .goal-domain, .goal-meter")).to_have_count(0)
 
     def test_goal_reorder_by_long_press_and_keyboard_without_button_row(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -1253,14 +1256,12 @@ class BrowserTest(unittest.TestCase):
         expect(self.page.locator("#fire-quote-franklin-evening-question")).to_be_focused()
 
     def test_keyboard_history_and_midnight_refresh(self):
-        task = dict(id="today-step", title="跨日后到期", done=False, createdAt=1, updatedAt=1,
-                    completedAt=None, dueDate="2026-11-28", priority="normal")
-        goal = dict(id="daily-goal", title="跨日目标", why="", domain="life", dueDate="2026-11-28",
-                    createdAt=1, updatedAt=1, tasks=[task])
-        self.seed(library(goals=[goal]))
+        note = idea("跨日笔记")
+        note["createdAt"] = note["updatedAt"] = 1795794600000  # 2026-11-27 23:50 UTC+8
+        self.seed(library(note))
         self.page.clock.install(time="2026-11-27T23:55:00+08:00")
-        self.open_app(tab="goals")
-        expect(self.page.locator(".task-due")).to_have_text("明天")
+        self.open_app()
+        expect(self.page.locator(".idea-card time")).to_contain_text("今天")
         for name, tab in (("目标", "goals"), ("火种", "fire"), ("念头", "ideas")):
             self.page.locator(".desktop-nav").get_by_role("button", name=name).click()
             self.page.locator(".skip-link").focus()
@@ -1278,8 +1279,8 @@ class BrowserTest(unittest.TestCase):
         self.page.clock.fast_forward(10 * 60 * 1000)
         # 首屏不再跟着日期换：看到哪一句，跨日之后还是哪一句。
         expect(quote).to_have_text(before)
-        self.page.locator(".desktop-nav").get_by_role("button", name="目标").click()
-        expect(self.page.locator(".task-due")).to_have_text("今天")
+        self.page.locator(".desktop-nav").get_by_role("button", name="念头").click()
+        expect(self.page.locator(".idea-card time")).to_contain_text("昨天")
 
     def test_ai_rejects_partial_and_ignores_late_previous_run(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -1700,7 +1701,8 @@ class BrowserTest(unittest.TestCase):
             expect(page.locator("main h1")).to_have_class("sr-only")
             expect(page.locator(".collection-header, .filter-strip, .fire-tabs")).to_have_count(0)
             actions = page.locator(".topbar-actions")
-            expect(page.locator(".topbar .collection-filter")).to_have_accessible_name(name + "筛选")
+            expect(page.locator(".topbar .collection-filter")).to_have_accessible_name(
+                "目标排序" if tab == "goals" else name + "筛选")
             expect(actions.get_by_role("button").first).to_have_accessible_name("全局搜索")
             add = page.get_by_role("button", name="新增" + name, exact=True)
             expect(add).to_be_visible()
@@ -1716,9 +1718,9 @@ class BrowserTest(unittest.TestCase):
 
             if tab == "goals":
                 add.click()
-                editor = page.get_by_role("dialog", name="立下一个目标")
-                editor.get_by_role("textbox", name="想做成什么").fill("每周跑步")
-                editor.get_by_role("button", name="立下目标").click()
+                editor = page.get_by_role("dialog", name="新增目标")
+                editor.get_by_placeholder("标题").fill("每周跑步")
+                editor.get_by_role("button", name="保存").click()
                 expect(page.get_by_text("每周跑步", exact=True)).to_be_visible()
             elif tab == "fire":
                 page.evaluate("window.scrollTo({ top: 1000, behavior: 'instant' })")
@@ -2187,30 +2189,143 @@ class BrowserTest(unittest.TestCase):
         page.get_by_role("button", name="双列卡片").click()
         expect(page.locator(".idea-grid")).to_have_attribute("data-layout", "grid")
 
-    def test_goal_domain_and_quick_date_survive_reload(self):
+    def test_goal_add_tap_while_view_is_loading(self):
+        page = self.browser.new_page(service_workers="block", has_touch=True, is_mobile=True,
+                                     viewport={"width": 390, "height": 740})
+        self.addCleanup(page.close)
+        requests = []
+        page.route("**/GoalsView-*.js", lambda route: requests.append(route))
+        page.goto(self.base + "#/goals", wait_until="domcontentloaded")
+        page.locator(".floating-add").tap()
+        expect(page.locator(".goals-view")).to_have_count(0)
+        self.assertTrue(requests)
+        for request in requests:
+            request.continue_()
+        dialog = page.get_by_role("dialog", name="新增目标")
+        expect(dialog.get_by_placeholder("标题")).to_be_focused()
+        dialog.get_by_role("button", name="添加清单项").tap()
+        item = dialog.get_by_placeholder("清单项")
+        item.fill("第一项")
+        item.press("Enter")
+        item.last.fill("第二项")
+        item.first.tap()
+        dialog.get_by_role("button", name="删除第 1 项").tap()
+        expect(item).to_have_count(1)
+        expect(item).to_have_value("第二项")
+
+    def test_goal_checklist_create_reorder_edit_cancel_and_reload(self):
         page = self.page
         page.set_viewport_size({"width": 320, "height": 680})
+        page.emulate_media(reduced_motion="reduce")
         self.open_app(tab="goals")
         page.get_by_role("button", name="新增目标", exact=True).first.click()
-        dialog = page.get_by_role("dialog", name="立下一个目标")
-        dialog.get_by_label("想做成什么").fill("整理十二张照片")
-        dialog.get_by_role("button", name="创作").click()
-        date = dialog.locator("#goal-due")
-        dialog.get_by_role("button", name="今天", exact=True).click()
-        today = date.input_value()
-        self.assertTrue(today)
-        dialog.get_by_role("button", name="清除日期").click()
-        expect(date).to_have_value("")
-        dialog.get_by_role("button", name="明天", exact=True).click()
-        tomorrow = date.input_value()
-        self.assertGreater(tomorrow, today)
-        dialog.get_by_role("button", name="立下目标").click()
-        card = page.locator(".goal-card.domain-create")
-        expect(card.locator(".goal-due")).to_have_attribute("datetime", tomorrow)
-        page.reload()
+        dialog = page.get_by_role("dialog", name="新增目标")
+        title = dialog.get_by_placeholder("标题")
+        expect(title).to_be_focused()
+        expect(dialog.locator(".field-label, .domain-picker, input[type=date]")).to_have_count(0)
+        dialog.get_by_role("button", name="保存").click()
+        expect(dialog.get_by_role("alert")).to_have_text("请输入标题")
+        title.fill("整理十二张照片")
+        title.press("Enter")
+        expect(dialog.get_by_placeholder("说明")).to_be_focused()
+        dialog.get_by_placeholder("说明").fill("送给家人")
+        dialog.get_by_role("button", name="添加清单项").click()
+        rows = page.locator(".checklist-text")
+        for i, text in enumerate(["选片", "打印", "装订"]):
+            field = rows.nth(i)
+            expect(field).to_be_focused()
+            field.fill(text)
+            field.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
+            expect(rows).to_have_count(i + 1)
+            field.press("Enter")
+        rows.last.press("Backspace")
+        expect(rows).to_have_count(3)
+        dialog.get_by_role("checkbox", name="选片").click()
+        grips = dialog.locator(".checklist-grip")
+        grips.nth(2).drag_to(grips.first)
+        expect(rows.first).to_have_value("装订")
+        rows.first.press("Alt+ArrowDown")
+        expect(rows.nth(1)).to_have_value("装订")
+        expect(rows.nth(1)).to_be_focused()
+        rows.last.press("Enter")  # Ignore a trailing blank row on save.
+        dialog.get_by_role("button", name="保存").click()
+
+        card = page.locator(".goal-card")
+        expect(card.locator(".goal-why")).to_have_text("送给家人")
+        expect(card.locator(".task-title")).to_have_text(["选片", "装订", "打印"])
+        expect(card.get_by_role("checkbox").first).to_be_checked()
+        edit = page.get_by_role("dialog", name="编辑目标")
         card.get_by_role("button", name="编辑目标").click()
-        expect(page.locator("#goal-due")).to_have_value(tomorrow)
-        expect(page.get_by_role("button", name="创作", exact=True)).to_have_attribute("aria-pressed", "true")
+        rows.first.fill("取消这次改动")
+        edit.get_by_role("button", name="删除第 1 项").click()
+        edit.get_by_role("button", name="关闭").click()
+        expect(card.locator(".task-title")).to_have_text(["选片", "装订", "打印"])
+
+        card.get_by_role("button", name="编辑目标").click()
+        edit.get_by_placeholder("标题").fill("摄影集")
+        rows.nth(1).click()
+        edit.get_by_role("button", name="删除第 2 项").click()
+        rows.last.fill("打印照片")
+        edit.get_by_role("button", name="保存").click()
+        expect(card.locator(".task-title")).to_have_text(["选片", "打印照片"])
+        page.reload()
+        expect(card.locator(".goal-title")).to_have_text("摄影集")
+        expect(card.locator(".task-title")).to_have_text(["选片", "打印照片"])
+        expect(card.get_by_role("checkbox").first).to_be_checked()
+        stored = page.evaluate(READ_DB)
+        self.assertIsNone(stored["goals"][0]["dueDate"])
+        self.assertTrue(all(task["dueDate"] is None for task in stored["goals"][0]["tasks"]))
+        self.assertEqual([entry["task"]["task"]["title"] for entry in stored["trash"]], ["装订"])
+
+    def test_task_editor_and_completed_checklist(self):
+        page = self.page
+        page.emulate_media(reduced_motion="reduce")
+        self.open_app(tab="goals")
+        page.get_by_role("button", name="新增目标", exact=True).first.click()
+        dialog = page.get_by_role("dialog", name="新增目标")
+        dialog.get_by_placeholder("标题").fill("读书")
+        dialog.get_by_role("button", name="添加清单项").click()
+        dialog.get_by_placeholder("清单项").fill("读一章")
+        dialog.get_by_role("checkbox").click()
+        dialog.get_by_role("button", name="保存").click()
+        completed = page.locator(".goal-list-completed")
+        completed.locator(".task-title").click()
+        task = page.get_by_role("dialog", name="编辑任务")
+        expect(task.locator(".sheet-title, .field-label, .sheet-subtitle, input[type=date]")).to_have_count(0)
+        expect(task.get_by_placeholder("任务")).to_be_focused()
+        task.get_by_placeholder("任务").fill("读两章")
+        task.get_by_role("button", name="要紧").click()
+        task.get_by_role("button", name="保存").click()
+        expect(completed.locator(".task-title")).to_have_text("读两章")
+        completed.get_by_role("button", name="编辑目标").click()
+        edit = page.get_by_role("dialog", name="编辑目标")
+        edit.get_by_role("checkbox").click()
+        edit.get_by_role("button", name="保存").click()
+        expect(completed).not_to_be_visible()
+        expect(page.locator(".task-priority")).to_have_text("要紧")
+        page.locator(".task-title").click()
+        task.get_by_role("button", name="保存").click()
+        expect(task).not_to_be_visible()
+
+    def test_other_tab_cannot_silently_overwrite_checklist(self):
+        page = self.page
+        goal = dict(id="reading", title="阅读", why="", domain="study", dueDate=None,
+                    createdAt=1, updatedAt=1, tasks=[])
+        self.seed(library(goals=[goal]))
+        self.open_app(tab="goals")
+        page.get_by_role("button", name="编辑目标").click()
+        dialog = page.get_by_role("dialog", name="编辑目标")
+        dialog.get_by_placeholder("标题").fill("我的阅读计划")
+        other = self.context.new_page()
+        self.open_app(other, tab="goals")
+        field = other.locator(".task-add input")
+        field.fill("另一页的任务")
+        field.press("Enter")
+        expect(page.locator(".task-title")).to_have_text("另一页的任务")
+        dialog.get_by_role("button", name="保存").click()
+        expect(dialog.get_by_role("alert")).to_contain_text("已在另一页修改")
+        expect(dialog.get_by_placeholder("标题")).to_have_value("我的阅读计划")
+        expect(other.locator(".goal-title")).to_have_text("阅读")
 
     def test_chat_starters_drafts_and_history_search_and_delete(self):
         page = self.page
