@@ -16,10 +16,13 @@ import { formatRecordTime } from '../../lib/date'
 import { clearDraft, loadDraft, saveDraft } from '../../lib/draft'
 import { useApp } from '../../lib/store'
 import { collectTags } from '../../lib/tags'
-import type { Idea } from '../../lib/types'
+import type { DrawingStroke, Idea } from '../../lib/types'
 import { useTrashAction } from '../../lib/useTrashAction'
 import { cx, newId } from '../../lib/utils'
 import { AiPolishSheet } from './AiPolishSheet'
+import { DrawingEditor } from './drawing/DrawingEditor'
+import { DrawingPreview } from './drawing/DrawingPreview'
+import type { SaveDrawing } from './drawing/useDrawingSession'
 import { IdeaToolbar } from './IdeaToolbar'
 import { IdeaImages } from './IdeaImages'
 import { IdeaMarkdownEditor, type IdeaEditorHandle } from './IdeaMarkdownEditor'
@@ -54,12 +57,15 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   const [localId] = useState(() => ideaId ?? newId())
   const idea = data.ideas.find((item) => item.id === localId) ?? null
   const images = idea?.images ?? []
+  const drawing = idea?.drawing ?? []
+  const hasDrawing = drawing.length > 0
   const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
   const [initialDraft] = useState(() => (composing ? loadDraft() : null))
   const [text, setText] = useState(idea?.text ?? initialDraft?.text ?? '')
   const [tags, setTags] = useState<string[]>(idea?.tags ?? initialDraft?.tags ?? [])
   const [restored, setRestored] = useState(Boolean(initialDraft))
   const [aiOpen, setAiOpen] = useState(false)
+  const [drawingOpen, setDrawingOpen] = useState(false)
   const [tagOpen, setTagOpen] = useState(false)
   const [aiUndo, setAiUndo] = useState<string | null>(null)
   const [source, setSource] = useState(false)
@@ -194,14 +200,15 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
     }
   }
 
-  const ensureIdea = (nextText: string, nextImages = images): boolean => {
+  const ensureIdea = (nextText: string, nextImages = images, drawing?: DrawingStroke[]): boolean => {
     if (created.current) return true
-    if (!nextText.trim() && !nextImages.length) return false
+    if (!nextText.trim() && !nextImages.length && !drawing?.length) return false
     const now = Date.now()
     const nextIdea: Idea = {
       id: localId,
       text: nextText,
       ...(nextImages.length ? { images: nextImages } : {}),
+      ...(drawing?.length ? { drawing } : {}),
       tags,
       pinned: false,
       pinnedAt: null,
@@ -228,7 +235,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
 
   const updateImages = (next: string[]) => {
     const value = latestText.current
-    if (!value.trim() && !next.length) {
+    if (!value.trim() && !next.length && !hasDrawing) {
       if (!composing) {
         showToast('请先添加文字或其他图片。也可以在「更多念头操作」中删除这一念。')
         return
@@ -248,13 +255,29 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   }
   const { addFiles, progress, transfer } = useIdeaImageUpload(images, updateImages)
 
+  const saveDrawing: SaveDrawing = (drawing, previous) => {
+    const current = getData().ideas.find(item => item.id === localId)
+    const stored = current?.drawing ?? []
+    if (stored !== previous && JSON.stringify(stored) !== JSON.stringify(previous)) return 'conflict'
+    if (!drawing.length && !latestText.current.trim() && !current?.images?.length) {
+      if (!composing) return 'empty'
+      discardEmptyIdea()
+      persistDraft(latestText.current, tags)
+      return created.current ? 'failed' : 'saved'
+    }
+    if (!created.current) return ensureIdea(latestText.current, images, drawing) ? 'saved' : 'failed'
+    if (stored.length === drawing.length && stored.every((stroke, i) => stroke === drawing[i])) return 'saved'
+    return dispatch({ type: 'idea/update', id: localId, patch: { drawing, text: latestText.current } })
+      ? 'saved' : 'failed'
+  }
+
   const writeText = (next: string) => {
     setText(next)
     latestText.current = next
     setRestored(false)
     setAiUndo(null)
     scheduleCatchUp()
-    if (next.trim() || images.length) {
+    if (next.trim() || images.length || hasDrawing) {
       if (ensureIdea(next)) dispatch({ type: 'idea/update', id: localId, patch: { text: next, tags } })
       return
     }
@@ -333,7 +356,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   }
 
   const count = text.trim().length
-  const status = (count || images.length) && idea && idea.text === text && ['pending', 'idle'].includes(saveStatus)
+  const status = (count || images.length || hasDrawing) && idea && idea.text === text && ['pending', 'idle'].includes(saveStatus)
     ? saveStatus === 'pending' ? '正在保存' : '已保存到本机'
     : null
 
@@ -386,6 +409,14 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
           placeholder={composing ? '此刻在想什么？' : '继续写下去…'}
         />
 
+        {hasDrawing && !drawingOpen && (
+          <button type="button" className="drawing-edit" aria-haspopup="dialog" aria-label="编辑画作"
+            onClick={() => setDrawingOpen(true)}>
+            <DrawingPreview drawing={drawing} />
+            <Icon name="draw" size={19} />
+          </button>
+        )}
+
         {(images.length > 0 || progress) && (
           <IdeaImages images={images} progress={progress}
             onRemove={index => updateImages(images.filter((_, i) => i !== index))} />
@@ -411,7 +442,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
           </div>
         ) : null}
 
-        {!text.trim() && !images.length && !progress ? (
+        {!text.trim() && !images.length && !hasDrawing && !progress ? (
           <p className={cx('field-hint', !composing && 'field-hint-warn')}>
             {!composing && <Icon name="alert" size={13} />}
             {composing ? '支持 Markdown，可粘贴或拖入图片，自动保存到本机。' : '正文为空，原文仍保留。可在「更多念头操作」中删除。'}
@@ -445,6 +476,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
         tags={tags}
         onHistory={(action) => editorRef.current?.runHistory(action)}
         onCopy={copyText}
+        onDraw={() => setDrawingOpen(true)}
         onUpload={addFiles}
         onPin={() => dispatch({ type: 'idea/togglePin', id: localId })}
         onRemove={remove}
@@ -452,6 +484,11 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
         onPolish={() => setAiOpen(true)}
         onFinish={finish}
       />
+
+      {drawingOpen && (
+        <DrawingEditor drawing={idea?.drawing} onSave={saveDrawing} onRemove={remove}
+          onClose={() => { void flushSave(); setDrawingOpen(false) }} />
+      )}
 
       <Sheet
         open={tagOpen}

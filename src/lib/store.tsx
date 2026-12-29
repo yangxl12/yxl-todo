@@ -122,7 +122,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       changes.current.push({ action, now })
     }
     const journalSaved = remember()
-    const editingText = action.type === 'idea/update' && !action.patch.images && typeof action.patch.text === 'string'
+    const editingText = action.type === 'idea/update' && !action.patch.images && !action.patch.drawing &&
+      typeof action.patch.text === 'string'
     if (editingText) latest.current = next
     else showData(next)
     setSaveStatus((current) => current === 'conflict' || current === 'failed' ? current : 'pending')
@@ -360,13 +361,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const restoreIdeaCopies = useCallback(async (entry: Recovery) => {
     if (replacing.current || base.current === null || changes.current.length) return false
-    const drafts = new Map<string, Pick<Idea, 'text' | 'tags' | 'images'>>()
+    const drafts = new Map<string, Pick<Idea, 'text' | 'tags' | 'images' | 'drawing'>>()
     for (const { action } of entry.journal.changes) {
       if (action.type === 'idea/add') drafts.set(action.idea.id, action.idea)
       if (action.type === 'idea/update') {
         const previous = drafts.get(action.id) ?? latest.current.ideas.find(idea => idea.id === action.id)
-        const { text = '', tags = [], images } = { ...previous, ...action.patch }
-        if (text.trim() || images?.length) drafts.set(action.id, { text, tags, images })
+        const { text = '', tags = [], images, drawing } = { ...previous, ...action.patch }
+        if (text.trim() || images?.length || drawing?.length) drafts.set(action.id, { text, tags, images, drawing })
       }
       if (action.type === 'idea/undoAdd') drafts.delete(action.idea.id)
     }
@@ -374,7 +375,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const now = Date.now()
     for (const draft of drafts.values()) {
       dispatch({ type: 'idea/add', idea: {
-        id: newId(), text: draft.text, tags: draft.tags, images: draft.images, pinned: false, pinnedAt: null,
+        id: newId(), text: draft.text, tags: draft.tags, images: draft.images, drawing: draft.drawing,
+        pinned: false, pinnedAt: null,
         createdAt: now, updatedAt: now,
       } })
     }

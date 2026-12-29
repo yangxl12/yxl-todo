@@ -127,6 +127,24 @@ test('纯图片念头可备份、删除和恢复，九张满额图片能放进�
   assert.deepEqual(repaired.data.ideas[0].images, [image])
 })
 
+test('手绘念头可单独保存、导入和恢复，损坏的笔画不会进入画布', () => {
+  const stroke = { tool: 'pen', color: '#00b0ff', width: 7, points: [1, 2, .5, 30, 50, 1] }
+  const sketch = { ...idea('sketch', ''), drawing: [stroke] }
+  const data = { ...createEmptyData(), ideas: [sketch] }
+  const deleted = moveToTrash(data, { kind: 'idea', id: sketch.id }, 'removed', 10)
+  const backup = parseBackup(JSON.stringify(createBackup(deleted.data)))
+  assert.deepEqual(backup.changes, {})
+  assert.deepEqual(restoreFromTrash(decodeLocalData(backup.data), 'removed').data.ideas, [sketch])
+  const invalid = { ...data, ideas: [{ ...sketch, drawing: [
+    stroke, { ...stroke, width: -1 }, { ...stroke, points: [0, 1] }, { ...stroke, tool: 'unknown' },
+    { ...stroke, points: [0, 0, 2] }, { ...stroke, color: 'not-a-color' },
+  ] }] }
+  assert.throws(() => decodeLocalData(invalid))
+  const repaired = parseBackup(JSON.stringify(invalid))
+  assert.equal(repaired.changes.ideas.repaired, 1)
+  assert.deepEqual(repaired.data.ideas, [sketch])
+})
+
 test('搜索保留原始字符和高亮范围，裁剪长行时不拆开 emoji', () => {
   assert.deepEqual([...matchMarks('…Ａe\u0301!', ['a', 'é'])], [0, 1, 1, 1, 0])
   assert.deepEqual([...matchMarks('ﬀ与e\u0301', ['与'])], [0, 1, 0, 0])

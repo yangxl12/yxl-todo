@@ -31,6 +31,12 @@ const isTime = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 8.64e15
 const isDomain = (value: unknown) => ['work', 'study', 'health', 'life', 'create'].includes(String(value))
 const isPriority = (value: unknown) => ['high', 'normal', 'low'].includes(String(value))
+const isStroke = (value: unknown) => isRecord(value) &&
+  (value.tool === 'pen' || value.tool === 'marker' || value.tool === 'highlighter') &&
+  isText(value.color) && /^#[0-9a-f]{6}$/i.test(value.color) &&
+  typeof value.width === 'number' && value.width > 0 && value.width <= 1000 &&
+  Array.isArray(value.points) && value.points.length >= 3 && value.points.length % 3 === 0 &&
+  value.points.every((n, i) => Number.isFinite(n) && (i % 3 === 2 ? n >= 0 && n <= 1 : Math.abs(n) <= 1e7))
 
 // Stored snapshots must decode without destructive repair. A backup preview may
 // report repairs, and the user can confirm them before replacing any data.
@@ -112,7 +118,15 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
         raw = { ...raw, images }
       }
     }
-    if (!text.trim() && !(Array.isArray(raw.images) && raw.images.length)) return null
+    if (raw.drawing !== undefined) {
+      const drawing = Array.isArray(raw.drawing) ? raw.drawing.filter(isStroke) : []
+      if (!Array.isArray(raw.drawing) || drawing.length !== raw.drawing.length) {
+        report('ideas', 'repaired')
+        raw = { ...raw, drawing }
+      }
+    }
+    if (!text.trim() && !(Array.isArray(raw.images) && raw.images.length) &&
+      !(Array.isArray(raw.drawing) && raw.drawing.length)) return null
     return fields<Idea>(raw, 'ideas', {
       ...dateDefaults(raw), tags: [], pinned: false, pinnedAt: raw.pinned ? dateDefaults(raw).updatedAt : null,
     }, { ...timestamps, tags: (v) => Array.isArray(v) && v.every(isText),

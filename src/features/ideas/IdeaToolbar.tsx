@@ -16,6 +16,7 @@ interface IdeaToolbarProps {
   tags: string[]
   onHistory: (action: HistoryAction) => void
   onCopy: () => void
+  onDraw: () => void
   onUpload: (files: File[]) => void
   onPin: () => void
   onRemove: () => void
@@ -30,7 +31,7 @@ const markdownExamples = [
 ]
 
 export function IdeaToolbar({
-  ref, history, hasText, progress, pinned, tags, onHistory, onCopy, onUpload, onPin, onRemove, onTag, onPolish, onFinish,
+  ref, history, hasText, progress, pinned, tags, onHistory, onCopy, onDraw, onUpload, onPin, onRemove, onTag, onPolish, onFinish,
 }: IdeaToolbarProps) {
   const [open, setOpen] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
@@ -55,8 +56,7 @@ export function IdeaToolbar({
           onMouseDown={event => event.preventDefault()} onClick={() => onHistory('undo')} />
         <IconButton label="重做" icon="redo" title={`重做 · ${shortcut} Shift Z`} disabled={!history.canRedo}
           onMouseDown={event => event.preventDefault()} onClick={() => onHistory('redo')} />
-        <IconButton label="复制念头" icon="copy" disabled={!hasText}
-          onMouseDown={event => event.preventDefault()} onClick={onCopy} />
+        <IconButton label="画画" icon="draw" aria-haspopup="dialog" onClick={onDraw} />
         <input hidden ref={picker} type="file" multiple accept={IMAGE_TYPES.join(',') + ',.jpg,.jpeg,.png,.webp,.gif,.avif'}
           aria-label="选择念头图片"
           onChange={event => {
@@ -85,6 +85,9 @@ export function IdeaToolbar({
         title={`完成 · ${shortcut} Enter`} aria-keyshortcuts="Control+Enter Meta+Enter">完成</Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="念头操作" titleId={id} panelClassName="sheet-small">
         <div className="idea-options">
+          <button type="button" disabled={!hasText} onClick={() => { onCopy(); setOpen(false) }}>
+            <Icon name="copy" size={19} />复制念头
+          </button>
           {pinned !== undefined && (
             <button type="button" onClick={() => { onPin(); setOpen(false) }}>
               <Icon name="pin" size={19} filled={pinned} />{pinned ? '取消置顶' : '置顶这一念'}

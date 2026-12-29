@@ -1,0 +1,234 @@
+.drawing-preview {
+  display: block;
+  width: min(100%, 21rem);
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: #fafafa;
+}
+.idea-card .drawing-preview { width: min(100%, 15rem); }
+.drawing-edit {
+  position: relative;
+  width: min(100%, 21rem);
+  margin-bottom: 12px;
+  border-radius: var(--radius-inner);
+}
+.drawing-edit svg {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 50%;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.drawing-edit:hover .drawing-preview { border-color: var(--accent); }
+
+.modal.drawing-modal {
+  --sheet-offset: none;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  background: #fafafa;
+  transition: opacity var(--dur-fast);
+}
+
+.drawing-editor {
+  --mint: #ddffdf;
+  --forest: #0b671c;
+  --control: #406347;
+  --tool: #727773;
+  --rule: rgb(42 86 52 / 28%);
+  --ink-dot: #10351e;
+  --tool-height: 54px;
+  --cell: clamp(36px, min(11.2vw, 6dvh), 48px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  color: var(--control);
+}
+html[data-theme='dark'] .drawing-editor {
+  --mint: #183629;
+  --forest: #9befac;
+  --control: #d3f1d7;
+  --tool: #bdcec4;
+  --rule: rgb(175 231 194 / 35%);
+  --ink-dot: #ddffdf;
+}
+.drawing-head,
+.drawing-tools {
+  background: var(--mint);
+  padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+}
+.drawing-head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-top: calc(5px + env(safe-area-inset-top));
+  padding-bottom: 5px;
+  gap: 5px;
+}
+.drawing-head .icon-btn { color: inherit; }
+.drawing-head .icon-btn:first-child { margin-right: auto; }
+.drawing-head .icon-btn:last-child svg { transform: rotate(90deg); }
+.drawing-editor button:disabled { opacity: .28; cursor: default; }
+.drawing-surface {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-bottom: calc(var(--tool-height) + env(safe-area-inset-bottom));
+  overflow: hidden;
+  touch-action: none;
+}
+.drawing-surface canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  cursor: crosshair;
+}
+.drawing-surface canvas[data-tool='select'] { cursor: default; }
+.drawing-error {
+  position: absolute;
+  top: calc(60px + env(safe-area-inset-top));
+  align-self: center;
+  font-size: var(--fs-body-s);
+  color: var(--danger);
+  background: var(--danger-soft);
+  padding: 8px;
+}
+.drawing-error button { margin-left: 10px; text-decoration: underline; }
+
+/* The palette covers the lower part of the paper without rescaling the drawing. */
+.drawing-tools {
+  position: absolute;
+  inset: auto 0 0;
+  box-shadow: 0 -3px 12px rgb(28 57 39 / 8%);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.drawing-instruments,
+.drawing-colors,
+.drawing-widths {
+  display: grid;
+  margin: 0 auto;
+}
+.drawing-instruments {
+  grid-template-columns: repeat(5, 1fr);
+  max-width: 500px;
+  height: var(--tool-height);
+  color: var(--tool);
+}
+.drawing-tools button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  outline-offset: -3px;
+}
+.drawing-instruments button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 24px;
+  height: 4px;
+  border-radius: 5px 5px 0 0;
+  background: var(--forest);
+}
+.drawing-instruments::after,
+.drawing-widths::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--tool-height) - 1px);
+  inset-inline: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.drawing-clear {
+  color: var(--forest);
+  font-weight: var(--fw-bold);
+  width: 100%;
+  height: 54px;
+  letter-spacing: .04em;
+}
+.drawing-colors,
+.drawing-widths {
+  max-width: calc(8 * var(--cell));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.drawing-colors {
+  grid-auto-rows: var(--cell);
+  padding-block: 8px 4px;
+}
+.drawing-colors button:last-child {
+  grid-area: 1 / 8 / 2 / 9;
+  color: var(--tool);
+}
+.drawing-colors button:nth-child(7n + 1):not(:last-child) { grid-column-start: 1; }
+.drawing-colors i,
+.drawing-widths i,
+.drawing-widths button[aria-pressed='true']::before {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.drawing-colors i {
+  width: 52%;
+  transition: transform var(--dur-instant);
+}
+.drawing-colors button:nth-child(8) i { border: 1px solid #9da69f; }
+.drawing-colors button[aria-pressed='true'] i { transform: scale(1.45); }
+.drawing-widths {
+  color: var(--ink-dot);
+  height: 54px;
+}
+.drawing-widths::before { top: auto; bottom: calc(54px + env(safe-area-inset-bottom)); opacity: .48; }
+.drawing-widths i { background: currentColor; max-width: 74%; }
+.drawing-widths button[aria-pressed='true']::before {
+  position: absolute;
+  content: '';
+  width: min(90%, 39px);
+  border: 2px solid currentColor;
+}
+@media (hover: hover) {
+  .drawing-tools button:hover { background: color-mix(in srgb, var(--forest) 7%, transparent); }
+}
+@media (min-width: 720px) {
+  .drawing-head { padding-inline: max(22px, env(safe-area-inset-left)) max(22px, env(safe-area-inset-right)); }
+  .drawing-palette,
+  .drawing-tools .drawing-clear {
+    position: absolute;
+    bottom: 100%;
+    inset-inline: 0;
+    margin: auto;
+    max-width: 424px;
+    padding-inline: 16px;
+    border-radius: 18px 18px 0 0;
+    background: var(--mint);
+    box-shadow: 0 -6px 18px rgb(28 57 39 / 10%);
+  }
+  .drawing-widths::before { bottom: 54px; }
+}
+@media (max-height: 500px) {
+  .drawing-editor { --tool-height: 44px; --cell: 34px; }
+  .drawing-head { padding-block: env(safe-area-inset-top) 0; }
+  .drawing-tools:has(.drawing-palette) {
+    left: auto;
+    width: min(100%, 326px);
+    border-radius: 14px 0 0 0;
+  }
+  .drawing-palette { position: static; padding: 0; box-shadow: none; }
+  .drawing-widths, .drawing-clear { height: 44px; }
+  .drawing-widths::before { bottom: calc(44px + env(safe-area-inset-bottom)); }
+}

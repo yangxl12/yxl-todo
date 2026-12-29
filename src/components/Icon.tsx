@@ -33,6 +33,7 @@ export type IconName =
   | 'calendar'
   | 'flag'
   | 'copy'
+  | 'draw'
   | 'refresh'
   | 'quote'
   | 'flask'
@@ -59,6 +60,7 @@ export type IconName =
   | 'code'
 
 const paths: Record<IconName, ReactNode> = {
+  draw: <path d="M3 17.5c0-2.4 4-2.2 5-5L12 16c-1.5 4-5 5-10 4.5.9-.8 1-1.6 1-3ZM8 12.5l10-9a2 2 0 0 1 2.8 2.8L12 16m-1.5-6 3.8 3.6" />,
   code: <path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-13-4 16" />,
   spark: <path d="M11 2.5c0 5-3 8-8 8 5 0 8 3 8 8 0-5 3-8 8-8-5 0-8-3-8-8ZM19 15v6m-3-3h6" />,
   flame: <path d="M12.6 2c.6 5.6-6 6.3-4.5 11.6-1.7-.8-2.6-2.4-2.6-4.1C.8 16.6 6.5 22 12 22c5 0 8.7-3.8 7.7-9.7-.7-4.1-3.1-7.3-7.1-10.3Zm.3 10.3c.3 2.8-3.2 3.9-3.2 6.8a2.7 2.7 0 0 0 5.4.1c.7-2.8-.6-5.1-2.2-6.9Z" />,

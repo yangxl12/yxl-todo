@@ -196,7 +196,8 @@
 .idea-options summary::-webkit-details-marker { display: none; }
 .idea-options summary svg:last-child { margin-left: auto; }
 .idea-options [open] summary svg:last-child { transform: rotate(180deg); }
-.idea-options :is(button, summary):hover { background: var(--paper-wash); }
+.idea-options :is(button:enabled, summary):hover { background: var(--paper-wash); }
+.idea-options button:disabled { opacity: .4; cursor: not-allowed; }
 .idea-options .danger-link { margin-top: 4px; color: var(--danger); }
 .idea-options .danger-link:hover { background: var(--danger-soft); }
 .idea-options dl { margin: 4px 0 12px; border-radius: var(--radius-control); padding: 6px 14px; background: var(--card-deep); }

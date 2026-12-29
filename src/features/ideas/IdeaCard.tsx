@@ -7,6 +7,7 @@ import type { Idea } from '../../lib/types'
 import { cx } from '../../lib/utils'
 import { IdeaMarkdown } from './IdeaMarkdown'
 import { IdeaImages } from './IdeaImages'
+import { DrawingPreview } from './drawing/DrawingPreview'
 
 interface IdeaCardProps {
   idea: Idea
@@ -49,6 +50,7 @@ export const IdeaCard = memo(function IdeaCard({
         <div ref={preview} className={cx('idea-preview', clipped && 'is-clipped')} hidden={!idea.text.trim()}>
           <IdeaMarkdown text={idea.text} />
         </div>
+        {!!idea.drawing?.length && <DrawingPreview drawing={idea.drawing} />}
         {!!idea.images?.length && <IdeaImages images={idea.images} />}
       </div>
       <div className="idea-card-foot">

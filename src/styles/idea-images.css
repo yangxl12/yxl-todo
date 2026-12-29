@@ -5,7 +5,7 @@
   gap: 10px;
 }
 
-.idea-page-content:has(.idea-images) .idea-page-editor {
+.idea-page-content:has(.idea-images, .drawing-edit) .idea-page-editor {
   --idea-editor-height: 2lh;
   flex: none;
 }

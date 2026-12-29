@@ -194,7 +194,7 @@ class BrowserTest(unittest.TestCase):
                 bar = page.locator(".idea-page-bar")
                 expect(bar).to_be_visible()
                 toolbar = bar.locator(".idea-page-tools")
-                for index, label in enumerate(("撤销", "重做", "复制念头")):
+                for index, label in enumerate(("撤销", "重做", "画画")):
                     button = toolbar.get_by_role("button").nth(index)
                     expect(button).to_have_accessible_name(label)
                     expect(button).to_have_text("")
@@ -248,6 +248,7 @@ class BrowserTest(unittest.TestCase):
         redo.click()
         expect(editor).to_contain_text("详细记录")
         expect(redo).to_be_disabled()
+        page.get_by_role("button", name="更多念头操作").click()
         copy.click()
         copied = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
         self.assertEqual(copied, markdown + "详细记录")
@@ -269,6 +270,114 @@ class BrowserTest(unittest.TestCase):
         page.get_by_role("button", name="完成", exact=True).click()
         page.reload()
         expect(page.locator(".idea-card")).to_contain_text("改写")
+
+    def test_drawing_touch_palette_and_persistence(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        self.open_app()
+        page.get_by_role("button", name="新增念头", exact=True).click()
+        page.get_by_role("button", name="画画", exact=True).click()
+        dialog = page.get_by_role("dialog", name="画画", exact=True)
+        button = lambda label: dialog.get_by_role("button", name=label, exact=True)
+        surface = dialog.locator("canvas[data-tool]")
+        self.assertGreater(surface.bounding_box()["height"], 710)
+        button("马克笔").click()
+        expect(dialog.locator(".drawing-colors button[aria-pressed]")).to_have_count(28)
+        expect(dialog.locator(".drawing-widths button")).to_have_count(8)
+        self.assertEqual(button("黑色").bounding_box()["y"], button("收起调色板").bounding_box()["y"])
+        button("绿色").click()
+        button("粗细 6").click()
+        session = self.context.new_cdp_session(page)
+        session.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+
+        def touch(event, *points):
+            session.send("Input.dispatchTouchEvent", {
+                "type": "touch" + event,
+                "touchPoints": [dict(x=x, y=y, id=i) for i, (x, y) in enumerate(points)],
+            })
+
+        touch("Start", (50, 150))
+        touch("Move", (200, 150))
+        touch("End")
+        expect(button("撤销")).to_be_enabled()
+        expect(button("收起调色板")).to_have_count(0)
+        touch("Start", (110, 300), (220, 300))
+        touch("Move", (80, 320), (250, 320))
+        touch("End")
+        button("保存并返回").click()
+        expect(page.get_by_role("button", name="编辑画作")).to_be_visible()
+        page.get_by_role("button", name="完成", exact=True).click()
+        expect(page.locator(".idea-card .drawing-preview")).to_be_visible()
+        page.reload()
+        page.get_by_role("button", name="打开念头：手绘念头").click()
+        drawing = page.evaluate(READ_DB)["ideas"][0]["drawing"]
+        self.assertEqual(len(drawing), 1)
+        self.assertEqual([drawing[0][field] for field in ("tool", "width", "color")], ["marker", 16, "#00c853"])
+        page.get_by_role("button", name="编辑画作").click()
+        button("橡皮擦").click()
+        button("清空画布").click()
+        button("保存并返回").click()
+        page.get_by_role("button", name="继续画").click()
+        button("撤销").click()
+        button("保存并返回").click()
+        expect(page.get_by_role("button", name="编辑画作")).to_be_visible()
+
+    def test_drawing_transform_erase_history_and_export(self):
+        page = self.page
+        self.seed(library(idea("画好之后保留正文")))
+        self.open_app()
+        page.locator(".idea-card-open").click()
+        page.get_by_role("button", name="画画", exact=True).click()
+        dialog = page.get_by_role("dialog", name="画画", exact=True)
+        button = lambda label: dialog.get_by_role("button", name=label, exact=True)
+        surface = dialog.locator("canvas[data-tool]")
+        box = surface.bounding_box()
+
+        def drag(x, y, dx, dy):
+            page.mouse.move(x + box["x"], y + box["y"])
+            page.mouse.down()
+            page.mouse.move(x + dx + box["x"], y + dy + box["y"], steps=5)
+            page.mouse.up()
+
+        drag(100, 100, 120, 80)
+        button("选择").click()
+        drag(60, 60, 200, 160)
+        expect(button("删除选中笔画")).to_be_visible()
+        drag(160, 140, 100, 20)
+        drag(324, 204, 60, 40)
+        drag(290, 84, 100, 96)
+        button("保存并返回").click()
+        expect(page.get_by_label("已保存到本机")).to_be_visible()
+        points = page.evaluate(READ_DB)["ideas"][0]["drawing"][0]["points"]
+        self.assertAlmostEqual(points[0], 349, delta=6)
+        self.assertAlmostEqual(points[1], 91, delta=6)
+        self.assertAlmostEqual(points[-3], 231, delta=6)
+        self.assertAlmostEqual(points[-2], 269, delta=6)
+        page.get_by_role("button", name="编辑画作").click()
+        button("更多画画操作").click()
+        with page.expect_download() as download:
+            page.get_by_role("button", name="导出图片").click()
+        self.assertTrue(download.value.path().read_bytes().startswith(b"\x89PNG"))
+        expect(page.get_by_role("dialog", name="画画操作", exact=True)).to_have_count(0)
+        page.keyboard.press("ControlOrMeta+a")
+        expect(button("删除选中笔画")).to_be_visible()
+        page.keyboard.press("Delete")
+        expect(button("撤销")).to_be_enabled()
+        page.keyboard.press("ControlOrMeta+z")
+        expect(button("重做")).to_be_enabled()
+        page.keyboard.down("Space")
+        drag(80, 80, 20, 0)
+        page.keyboard.up("Space")
+        expect(dialog).to_be_visible()
+        expect(button("重做")).to_be_enabled()
+        button("橡皮擦").click()
+        drag(box["width"] / 2 - 50, box["height"] / 2, 100, 0)
+        expect(button("重做")).to_be_disabled()
+        button("保存并返回").click()
+        expect(page.locator(".drawing-preview")).to_have_count(0)
+        page.reload()
+        expect(page.get_by_role("textbox", name="念头正文")).to_have_text("画好之后保留正文")
+        expect(page.locator(".drawing-preview")).to_have_count(0)
 
     def test_idea_images_survive_edit_preview_and_reload(self):
         page = self.page
@@ -436,7 +545,9 @@ class BrowserTest(unittest.TestCase):
             editor.fill("一则新念头")
             page.get_by_role("button", name="撤销", exact=True).click()
             expect(editor).to_have_text("")
+            page.get_by_role("button", name="更多念头操作").click()
             expect(page.get_by_role("button", name="复制念头", exact=True)).to_be_disabled()
+            page.keyboard.press("Escape")
             if should_redo:
                 page.get_by_role("button", name="重做", exact=True).click()
                 expect(editor).to_have_text("一则新念头")

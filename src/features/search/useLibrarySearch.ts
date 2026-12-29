@@ -48,8 +48,8 @@ export function useLibrarySearch(open: boolean, term: string, limits: SearchLimi
   const getPayload = useMemo(() => {
     let payload: Promise<SearchSource> | undefined
     return () => payload ??= import('../fire/fireLibrary').then(({ getFireLibrary }) => ({
-      ideas: source.ideas.map(idea => idea.images?.length
-        ? { ...idea, text: ideaLabel(idea), images: undefined } : idea),
+      ideas: source.ideas.map(idea => idea.images?.length || idea.drawing?.length
+        ? { ...idea, text: ideaLabel(idea), images: undefined, drawing: undefined } : idea),
       goals: source.goals, draft: source.draft,
       fire: getFireLibrary(source.fireCards, source.fireHidden),
     }))

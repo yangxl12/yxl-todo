@@ -7,10 +7,19 @@ export type IdeaSort = 'recent' | 'oldest'
 export type GoalSort = 'newest' | 'progress' | 'manual'
 export type ThemeMode = 'system' | 'light' | 'dark'
 
+export interface DrawingStroke {
+  tool: 'pen' | 'marker' | 'highlighter'
+  color: string
+  width: number
+  /** Repeated x, y, pressure triples in drawing coordinates. */
+  points: number[]
+}
+
 export interface Idea {
   id: string
   text: string
   images?: string[]
+  drawing?: DrawingStroke[]
   tags: string[]
   pinned: boolean
   pinnedAt: number | null
@@ -152,7 +161,7 @@ export interface ComposerDraft {
 
 export type AppAction =
   | { type: 'idea/add'; idea: Idea }
-  | { type: 'idea/update'; id: string; patch: Partial<Pick<Idea, 'text' | 'tags' | 'images'>> }
+  | { type: 'idea/update'; id: string; patch: Partial<Pick<Idea, 'text' | 'tags' | 'images' | 'drawing'>> }
   | { type: 'idea/togglePin'; id: string }
   | { type: 'idea/undoAdd'; idea: Idea }
   | { type: 'chat/add'; chat: ChatConversation }
