@@ -8,16 +8,22 @@ const TAB_ICONS: Record<TabKey, IconName> = {
   archive: 'archive',
 }
 
+const bottomOrder: TabKey[] = ['ideas', 'archive', 'goals', 'fire']
+const bottomTabs = [...TABS].sort((a, b) => bottomOrder.indexOf(a.key) - bottomOrder.indexOf(b.key))
+
 interface NavigationProps {
   active?: TabKey
   onNavigate: (tab: TabKey) => void
   onIntent: (tab: TabKey) => void
 }
 
-function Navigation({ active, onNavigate, onIntent, className }: NavigationProps & { className: string }) {
+function Navigation({ active, onNavigate, onIntent, className, tabs }: NavigationProps & {
+  className: string
+  tabs: typeof TABS
+}) {
   return (
     <nav className={className} aria-label="主导航">
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <button
           key={tab.key}
           type="button"
@@ -36,9 +42,9 @@ function Navigation({ active, onNavigate, onIntent, className }: NavigationProps
 }
 
 export function BottomNav(props: NavigationProps) {
-  return <Navigation {...props} className="bottom-nav" />
+  return <Navigation {...props} className="bottom-nav" tabs={bottomTabs} />
 }
 
 export function DesktopNav(props: NavigationProps) {
-  return <Navigation {...props} className="desktop-nav" />
+  return <Navigation {...props} className="desktop-nav" tabs={TABS} />
 }

@@ -1651,6 +1651,7 @@ class BrowserTest(unittest.TestCase):
 
         dock = page.locator(".bottom-nav")
         expect(dock).to_be_visible()
+        expect(dock.get_by_role("button")).to_have_text(["念头", "归档", "目标", "火种"])
         expect(dock).to_have_css("position", "fixed")
         self.assertEqual(dock.evaluate("el => getComputedStyle(el, '::before').backgroundColor"), "rgb(255, 255, 255)")
         self.assertTrue(dock.evaluate("""el => [...el.querySelectorAll('button')].every(button => {
