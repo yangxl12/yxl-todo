@@ -1,6 +1,6 @@
 import type { DrawingStroke } from '../../../lib/types'
 import {
-  bounds, boxBetween, clamp, coordinate, distance, fit, hits, inside, selectionBox, toWorld,
+  bounds, boxBetween, clamp, coordinate, distance, eraseBetween, fit, hits, inside, overlaps, selectionBox, toWorld,
   transformSelection, type Handle, type Point, type View,
 } from './geometry'
 import { clearLayer, paintSelection, paintStroke, setView } from './paint'
@@ -27,6 +27,7 @@ export class DrawingBoard {
   private view: View = { x: 0, y: 0, scale: 1 }
   private renderedView = this.view
   private settle?: number
+  private lastState?: BoardState
 
   constructor(base: HTMLCanvasElement, overlay: HTMLCanvasElement, private strokes: DrawingStroke[],
     private onState: (state: BoardState) => void, private onEdit: (strokes: DrawingStroke[]) => void) {
@@ -36,10 +37,15 @@ export class DrawingBoard {
   }
 
   private notify() {
-    this.onState({
+    const state = {
       canUndo: !!this.past.length, canRedo: !!this.future.length,
       selected: !!this.selected.length, empty: !this.strokes.length,
-    })
+    }
+    const last = this.lastState
+    if (last && state.canUndo === last.canUndo && state.canRedo === last.canRedo &&
+      state.selected === last.selected && state.empty === last.empty) return
+    this.lastState = state
+    this.onState(state)
   }
 
   resize(width: number, height: number) {
@@ -87,8 +93,14 @@ export class DrawingBoard {
     const current = this.gesture?.kind === 'erase' ? this.gesture.remaining : this.strokes
     this.base.canvas.style.opacity = selection.size ? '.52' : '1'
     this.overlay.canvas.style.opacity = '1'
+    const { width, height } = this.base.canvas
+    const viewport = boxBetween(toWorld({ x: 0, y: 0 }, this.view),
+      toWorld({ x: width / this.ratio, y: height / this.ratio }, this.view))
     for (const stroke of current) {
-      if (!selection.has(stroke)) paintStroke(this.base, stroke)
+      // Leave room for angled square caps and antialiasing at the edge.
+      if (!selection.has(stroke) && overlaps(bounds(stroke), viewport, stroke.width + 1 / this.view.scale)) {
+        paintStroke(this.base, stroke)
+      }
     }
     if (selection.size) this.paintOverlay()
   }
@@ -217,19 +229,9 @@ export class DrawingBoard {
       const weight = n ? .7 * points[n - 1] + .3 * target : pressure == null ? .45 : target
       points.push(coordinate(p.x), coordinate(p.y), g.stroke.tool === 'pen' ? Math.round(weight * 20) / 20 : 1)
     } else if (g.kind === 'erase') {
-      // Sweep the gap between events so a quick swipe cannot skip a thin line.
-      const radius = 9 / this.view.scale
-      const steps = Math.max(1, Math.ceil(distance(g.last, p) / radius))
-      const remaining = g.remaining.filter(stroke => {
-        for (let i = 1; i <= steps; i++) {
-          const x = g.last.x + (p.x - g.last.x) * i / steps
-          const y = g.last.y + (p.y - g.last.y) * i / steps
-          if (hits(stroke, { x, y }, radius)) return false
-        }
-        return true
-      })
+      const remaining = eraseBetween(g.remaining, g.last, p, 9 / this.view.scale)
       g.last = p
-      if (remaining.length === g.remaining.length) return
+      if (remaining === g.remaining) return
       g.remaining = remaining
     } else g.end = p
     this.schedule()
@@ -253,8 +255,11 @@ export class DrawingBoard {
     } else {
       clearLayer(this.overlay)
       if (distance(g.start, g.end) * this.view.scale < 5) {
-        const stroke = this.strokes.slice().reverse().find(s => hits(s, g.start, 10 / this.view.scale))
-        this.select(stroke ? [stroke] : [])
+        for (let i = this.strokes.length - 1; i >= 0; i--) {
+          const stroke = this.strokes[i]
+          if (hits(stroke, g.start, 10 / this.view.scale)) return this.select([stroke])
+        }
+        this.select([])
       } else {
         const box = boxBetween(g.start, g.end)
         this.select(this.strokes.filter(s => {

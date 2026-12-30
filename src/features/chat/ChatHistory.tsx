@@ -1,9 +1,11 @@
-import { useId, useMemo, useState } from 'react'
+import { useDeferredValue, useId, useMemo, useState } from 'react'
 import { IconButton } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
+import { MoreRows, ROWS_PER_PAGE } from '../../components/MoreRows'
 import type { ChatConversation } from '../../lib/types'
 import { chatTitle } from './chatContext'
+import { normalizeSearch as normalize } from '../search/searchText'
 
 interface ChatHistoryProps {
   chats: ChatConversation[]
@@ -12,18 +14,23 @@ interface ChatHistoryProps {
   onRemove: (id: string) => void
 }
 
-function normalize(text: string) {
-  return text.normalize('NFKC').toLocaleLowerCase('zh-CN')
-}
-
 export function ChatHistory({ chats, currentId, onSelect, onRemove }: ChatHistoryProps) {
   const [query, setQuery] = useState('')
+  const [limit, setLimit] = useState(ROWS_PER_PAGE)
   const previewId = useId()
-  const term = normalize(query.trim())
-  const results = useMemo(() => term ? chats.filter(chat =>
-    normalize(chat.source?.kind === 'idea' ? chat.source.content : chat.source?.title ?? '').includes(term)
-      || chat.messages.some(message => normalize(message.content).includes(term)),
-  ) : chats, [chats, term])
+  const term = useDeferredValue(normalize(query.trim()))
+  const [cache] = useState(() => new WeakMap<ChatConversation, string[]>())
+  const results = useMemo(() => term ? chats.filter(chat => {
+    let fields = cache.get(chat)
+    if (!fields) {
+      fields = [
+        normalize(chat.source?.kind === 'idea' ? chat.source.content : chat.source?.title ?? ''),
+        ...chat.messages.map(message => normalize(message.content)),
+      ]
+      cache.set(chat, fields)
+    }
+    return fields.some(field => field.includes(term))
+  }) : chats, [cache, chats, term])
 
   return (
     <section className="chat-history" aria-label="对话记录">
@@ -32,13 +39,16 @@ export function ChatHistory({ chats, currentId, onSelect, onRemove }: ChatHistor
         {chats.length > 0 && (
           <label className="history-filter">
             <Icon name="search" size={18} />
-            <input type="search" aria-label="搜索对话" placeholder="搜索对话" value={query} onChange={event => setQuery(event.target.value)} />
+            <input type="search" aria-label="搜索对话" placeholder="搜索对话" value={query} onChange={event => {
+              setQuery(event.target.value)
+              setLimit(ROWS_PER_PAGE)
+            }} />
           </label>
         )}
       </header>
       {results.length ? (
         <ul>
-          {results.map((chat, index) => {
+          {results.slice(0, limit).map((chat, index) => {
             const title = chatTitle(chat).replace(/\s+/g, ' ')
             const idea = chat.source?.kind === 'idea'
             const fire = chat.source && !idea
@@ -67,6 +77,7 @@ export function ChatHistory({ chats, currentId, onSelect, onRemove }: ChatHistor
         </ul>
       ) : <EmptyState compact icon={term ? 'search' : 'history'} title={term ? '没有匹配的对话' : '暂无对话'}
         body={term ? '试试简短的关键词。' : '发送第一条消息后，对话会保存在这里。'} />}
+      <MoreRows limit={limit} total={results.length} onLimit={setLimit} />
     </section>
   )
 }

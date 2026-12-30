@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { loadDraft } from '../../lib/draft'
 import { ideaLabel } from '../../lib/ideaImages'
 import { useApp } from '../../lib/store'
@@ -48,17 +48,29 @@ export function useLibrarySearch(open: boolean, term: string, limits: SearchLimi
   const getPayload = useMemo(() => {
     let payload: Promise<SearchSource> | undefined
     return () => payload ??= import('../fire/fireLibrary').then(({ getFireLibrary }) => ({
-      ideas: source.ideas.map(idea => idea.images?.length || idea.drawing?.length
-        ? { ...idea, text: ideaLabel(idea), images: undefined, drawing: undefined } : idea),
-      goals: source.goals, draft: source.draft,
+      ideas: source.ideas.map(idea => ({ id: idea.id, text: ideaLabel(idea), tags: idea.tags })),
+      goals: source.goals.map(({ id, title, why, tasks }) => ({
+        id, title, why, tasks: tasks.map(({ id, title, priority }) => ({ id, title, priority })),
+      })),
+      draft: source.draft,
       fire: getFireLibrary(source.fireCards, source.fireHidden),
     }))
   }, [source])
 
-  useEffect(() => () => {
+  const releaseIndex = useCallback(() => {
     client.current?.close()
     client.current = null
+    fallbackIndex.current = null
   }, [])
+
+  // Keep quick reopens fast, but release the worker's full copy of the
+  // library when its source changes or search has been closed for a minute.
+  useEffect(() => releaseIndex, [releaseIndex, source])
+  useEffect(() => {
+    if (open || (!client.current && !fallbackIndex.current)) return
+    const timer = window.setTimeout(releaseIndex, 60_000)
+    return () => window.clearTimeout(timer)
+  }, [open, releaseIndex])
 
   useEffect(() => {
     if (!open || !term) {
@@ -70,8 +82,7 @@ export function useLibrarySearch(open: boolean, term: string, limits: SearchLimi
       if (!cancelled) setResult({ term, source, page })
     }
     const disableWorker = () => {
-      client.current?.close()
-      client.current = null
+      releaseIndex()
       setUseWorker(false)
     }
     void getPayload().then(async (data) => {
@@ -94,7 +105,7 @@ export function useLibrarySearch(open: boolean, term: string, limits: SearchLimi
       receive(fallbackIndex.current.search(term, limits))
     }).catch(() => receive(null))
     return () => { cancelled = true }
-  }, [open, term, limits, source, getPayload, useWorker])
+  }, [open, term, limits, source, getPayload, useWorker, releaseIndex])
 
   return result?.term === term && result.source === source ? result.page : undefined
 }

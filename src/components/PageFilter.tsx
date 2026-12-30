@@ -85,7 +85,9 @@ export function PageFilter<T extends FilterValue, S extends string>({
   const active = filter && showSelection && filter.value !== filter.options[0]?.value
   const canFilter = filter && (filter.options.length > 1 || active || !sort)
   const extra = filter?.extraGroup
-  const current = filter && [...filter.options, ...(extra?.options ?? [])].find(option => option.value === filter.value)?.label
+  const current = active
+    ? (filter.options.find(option => option.value === filter.value) ?? extra?.options.find(option => option.value === filter.value))?.label
+    : undefined
 
   return (
     <>

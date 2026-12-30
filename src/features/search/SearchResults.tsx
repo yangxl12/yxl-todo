@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Icon, type IconName } from '../../components/Icon'
 import { formatNoteTime } from '../../lib/date'
+import { ideaLabel } from '../../lib/ideaImages'
 import { useApp } from '../../lib/store'
 import { matchMarks, normalizeSearch, safeOffset } from './searchText'
 import type { SearchPage, SearchResult, SearchTarget } from './searchIndex'
@@ -84,15 +85,29 @@ export function RecentEdits({ onSelect }: { onSelect: OnSelect }) {
   const { data: { ideas, goals, fireCards } } = useApp()
   const recent = useMemo(() => {
     const items: (SearchResult & { updatedAt: number })[] = []
-    for (const { id, text, updatedAt } of ideas) {
-      items.push({ updatedAt, target: { kind: 'idea', id }, title: text.trim().slice(0, 80).split('\n')[0], context: '念头' })
+    // Only format candidates for the three slots. Equal timestamps keep
+    // their library order, as in a stable descending sort.
+    const qualifies = (time: number) => items.length < 3 || time > items[2].updatedAt
+    const add = (item: typeof items[number]) => {
+      const before = items.findIndex(other => other.updatedAt < item.updatedAt)
+      items.splice(before < 0 ? items.length : before, 0, item)
+      if (items.length > 3) items.pop()
     }
-    for (const { id, title, updatedAt } of goals) items.push({ updatedAt, target: { kind: 'goal', id }, title: title.slice(0, 80), context: '目标' })
-    for (const card of fireCards) items.push({
+    for (const idea of ideas) {
+      if (!qualifies(idea.updatedAt)) continue
+      add({
+        updatedAt: idea.updatedAt, target: { kind: 'idea', id: idea.id },
+        title: ideaLabel(idea).trim().slice(0, 80).split('\n')[0], context: '念头',
+      })
+    }
+    for (const { id, title, updatedAt } of goals) {
+      if (qualifies(updatedAt)) add({ updatedAt, target: { kind: 'goal', id }, title: title.slice(0, 80), context: '目标' })
+    }
+    for (const card of fireCards) if (qualifies(card.updatedAt)) add({
       updatedAt: card.updatedAt, target: { kind: 'fire', id: card.id }, context: '火种',
       title: (card.kind === 'method' ? card.title : card.body).slice(0, 80),
     })
-    return items.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3)
+    return items
   }, [ideas, goals, fireCards])
   if (!recent.length) return <p className="search-empty">可以搜索念头、标签、目标、任务和火种。多个关键词用空格隔开。</p>
   return (

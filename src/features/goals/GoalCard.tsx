@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { memo, useCallback, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { IconButton } from '../../components/Button'
 import { Icon } from '../../components/Icon'
@@ -27,7 +27,7 @@ export const GoalCard = memo(function GoalCard({
   const [taskTitle, setTaskTitle] = useState('')
   const [adding, setAdding] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { total, done, complete, progress } = useMemo(() => goalStats(goal), [goal])
+  const { total, done, complete, progress } = goalStats(goal)
   const hasProgress = showProgress && total > 0
 
   // A goal with no steps keeps the input open: the card is the place to start,
@@ -84,6 +84,7 @@ export const GoalCard = memo(function GoalCard({
   return (
     <article
       className={cx('goal-card', complete && 'is-complete')}
+      style={{ containIntrinsicBlockSize: `auto ${78 + total * 44}px` }}
       id={`goal-${goal.id}`}
       tabIndex={-1}
     >

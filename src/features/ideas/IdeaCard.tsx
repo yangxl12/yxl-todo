@@ -1,13 +1,15 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { lazy, memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { useCalendarDay } from '../../lib/calendarDay'
 import { formatNoteTime, formatRecordTime } from '../../lib/date'
 import { ideaLabel } from '../../lib/ideaImages'
 import type { Idea } from '../../lib/types'
 import { cx } from '../../lib/utils'
-import { IdeaMarkdown } from './IdeaMarkdown'
+import { plainParagraph, previewSource } from './ideaPreview'
 import { IdeaImages } from './IdeaImages'
 import { DrawingPreview } from './drawing/DrawingPreview'
+
+const IdeaMarkdown = lazy(() => import('./IdeaMarkdown'))
 
 interface IdeaCardProps {
   idea: Idea
@@ -28,15 +30,20 @@ export const IdeaCard = memo(function IdeaCard({
   const timestamp = edited ? idea.updatedAt : idea.createdAt
   const today = useCalendarDay()
   const preview = useRef<HTMLDivElement>(null)
-  const [clipped, setClipped] = useState(false)
+  const hasText = Boolean(idea.text.trim())
+  const text = useMemo(() => previewSource(idea.text), [idea.text])
+  const shortened = text.length < idea.text.length
+  const [overflow, setOverflow] = useState(false)
+  const clipped = hasText && (shortened || overflow)
 
   // Measure the full Markdown block, including images that may load later.
   useEffect(() => {
-    const container = preview.current!
-    const observer = new ResizeObserver(() => setClipped(container.scrollHeight > container.clientHeight + 1))
-    observer.observe(container.firstElementChild!)
+    const container = preview.current
+    if (shortened || !container?.firstElementChild) return
+    const observer = new ResizeObserver(() => setOverflow(container.scrollHeight > container.clientHeight + 1))
+    observer.observe(container.firstElementChild)
     return () => observer.disconnect()
-  }, [])
+  }, [shortened, text])
 
   return (
     <article className={cx('idea-card', idea.pinned && 'is-pinned', isNew && 'is-new')}>
@@ -47,9 +54,13 @@ export const IdeaCard = memo(function IdeaCard({
         </time>
       </div>
       <div className="idea-card-content">
-        <div ref={preview} className={cx('idea-preview', clipped && 'is-clipped')} hidden={!idea.text.trim()}>
-          <IdeaMarkdown text={idea.text} />
-        </div>
+        {hasText && (
+          <div ref={preview} className={cx('idea-preview', clipped && 'is-clipped')}>
+            {plainParagraph.test(text)
+              ? <div className="idea-card-text idea-markdown prose"><p>{text.trimEnd()}</p></div>
+              : <IdeaMarkdown text={text} />}
+          </div>
+        )}
         {!!idea.drawing?.length && <DrawingPreview drawing={idea.drawing} />}
         {!!idea.images?.length && <IdeaImages images={idea.images} />}
       </div>
@@ -60,7 +71,7 @@ export const IdeaCard = memo(function IdeaCard({
             aria-label={`删除念头：${label.slice(0, 30)}`} title="删除这则念头" onClick={() => onDelete(idea)}>
             <Icon name="trash" size={17} />
           </button>
-          {idea.text.trim() && <button type="button" className="idea-card-action idea-card-copy"
+          {hasText && <button type="button" className="idea-card-action idea-card-copy"
             aria-label={`复制念头：${idea.text.slice(0, 30)}`} title="复制这则念头" onClick={() => onCopy(idea.text)}>
             <Icon name="copy" size={17} />
           </button>}

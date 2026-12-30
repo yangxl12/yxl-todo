@@ -31,6 +31,11 @@ const isTime = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 8.64e15
 const isDomain = (value: unknown) => ['work', 'study', 'health', 'life', 'create'].includes(String(value))
 const isPriority = (value: unknown) => ['high', 'normal', 'low'].includes(String(value))
+function validArray(value: unknown, check: (item: unknown) => boolean, limit = Infinity) {
+  if (!Array.isArray(value) || value.length > limit) return false
+  for (const item of value) if (!check(item)) return false
+  return true
+}
 const isStroke = (value: unknown) => isRecord(value) &&
   (value.tool === 'pen' || value.tool === 'marker' || value.tool === 'highlighter') &&
   isText(value.color) && /^#[0-9a-f]{6}$/i.test(value.color) &&
@@ -63,8 +68,8 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
   function fields<T>(raw: Raw, group: Collection, defaults: Raw, valid: Record<string, (v: unknown) => boolean>): T {
     let repaired = false
     const result = { ...raw }
-    for (const [field, check] of Object.entries(valid)) {
-      if (check(raw[field])) continue
+    for (const field of Object.keys(valid)) {
+      if (valid[field](raw[field])) continue
       if (!legacy || raw[field] !== undefined) repaired = true
       result[field] = defaults[field]
     }
@@ -84,8 +89,7 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
       return []
     }
     const result: T[] = []
-    // Reserve existing ids before assigning replacements to malformed records.
-    const reserved = new Set(raw.filter(isRecord).map((item) => item.id))
+    let reserved: Set<unknown> | undefined
     const seen = new Set<string>()
     for (const item of raw) {
       const record = isRecord(item) ? read(item) : null
@@ -95,6 +99,8 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
       }
       if (!isText(record.id) || !record.id.trim() || seen.has(record.id)) {
         report(group, 'repaired')
+        // Only a backup with broken ids needs to reserve ids further down the list.
+        reserved ??= new Set(raw.filter(isRecord).map(item => item.id))
         let id = newId()
         while (reserved.has(id) || seen.has(id)) id = newId()
         record.id = id
@@ -107,31 +113,34 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
 
   const timestamps = { createdAt: isTime, updatedAt: isTime }
   const dateDefaults = (raw: Raw) => ({ createdAt: 0, updatedAt: isTime(raw.createdAt) ? raw.createdAt : 0 })
+  const isBoolean = (v: unknown) => typeof v === 'boolean'
+  const nullableTime = (v: unknown) => v === null || isTime(v)
+  const ideaFields = {
+    ...timestamps, tags: (v: unknown) => Array.isArray(v) && v.every(isText),
+    pinned: isBoolean, pinnedAt: nullableTime,
+  }
+  const taskFields = {
+    ...timestamps, done: isBoolean, completedAt: nullableTime, dueDate: isDueDate, priority: isPriority,
+  }
 
   const readIdea = (raw: Raw): Idea | null => {
     const text = raw.text
     if (!isText(text)) return null
-    if (raw.images !== undefined) {
+    if (raw.images !== undefined && !validArray(raw.images, isIdeaImage, MAX_IDEA_IMAGES)) {
+      report('ideas', 'repaired')
       const images = Array.isArray(raw.images) ? raw.images.filter(isIdeaImage).slice(0, MAX_IDEA_IMAGES) : []
-      if (!Array.isArray(raw.images) || images.length !== raw.images.length) {
-        report('ideas', 'repaired')
-        raw = { ...raw, images }
-      }
+      raw = { ...raw, images }
     }
-    if (raw.drawing !== undefined) {
+    if (raw.drawing !== undefined && !validArray(raw.drawing, isStroke)) {
+      report('ideas', 'repaired')
       const drawing = Array.isArray(raw.drawing) ? raw.drawing.filter(isStroke) : []
-      if (!Array.isArray(raw.drawing) || drawing.length !== raw.drawing.length) {
-        report('ideas', 'repaired')
-        raw = { ...raw, drawing }
-      }
+      raw = { ...raw, drawing }
     }
     if (!text.trim() && !(Array.isArray(raw.images) && raw.images.length) &&
       !(Array.isArray(raw.drawing) && raw.drawing.length)) return null
     return fields<Idea>(raw, 'ideas', {
       ...dateDefaults(raw), tags: [], pinned: false, pinnedAt: raw.pinned ? dateDefaults(raw).updatedAt : null,
-    }, { ...timestamps, tags: (v) => Array.isArray(v) && v.every(isText),
-      pinned: (v) => typeof v === 'boolean', pinnedAt: (v) => v === null || isTime(v),
-    })
+    }, ideaFields)
   }
 
   const readTask = (raw: Raw): Task | null => {
@@ -139,9 +148,7 @@ function decode(value: unknown, changes?: BackupChanges): AppData {
     return fields<Task>(raw, 'tasks', {
       ...dateDefaults(raw), done: false, completedAt: raw.done ? dateDefaults(raw).updatedAt : null,
       dueDate: null, priority: 'normal',
-    }, { ...timestamps, done: (v) => typeof v === 'boolean',
-      completedAt: (v) => v === null || isTime(v), dueDate: isDueDate, priority: isPriority,
-    })
+    }, taskFields)
   }
 
   const readGoal = (raw: Raw): Goal | null => {

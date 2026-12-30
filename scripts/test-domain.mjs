@@ -13,6 +13,8 @@ const { TRASH_LIMIT_BYTES, measureTrashEntry } = await server.ssrLoadModule('/sr
 const { polishText, checkDeepSeekKey } = await server.ssrLoadModule('/src/lib/deepseek.ts')
 const { groupGoals, saveChecklist } = await server.ssrLoadModule('/src/features/goals/taskUtils.ts')
 const { normalizeIdeaMarkdown } = await server.ssrLoadModule('/src/features/ideas/normalizeIdeaMarkdown.ts')
+const { previewSource } = await server.ssrLoadModule('/src/features/ideas/ideaPreview.ts')
+const { eraseBetween } = await server.ssrLoadModule('/src/features/ideas/drawing/geometry.ts')
 const { parseDateKey, toDateKey } = await server.ssrLoadModule('/src/lib/date.ts')
 const { tagCounts } = await server.ssrLoadModule('/src/lib/tags.ts')
 const { archiveMonths, archiveSummary, calendarDays, shiftMonth } = await server.ssrLoadModule('/src/features/archive/archive.ts')
@@ -55,6 +57,30 @@ test('念头还原转义的 Markdown 标记，保留引用内容、代码和普�
   ].join('\r\n\r\n')
   assert.equal(normalizeIdeaMarkdown(input), expected)
   assert.equal(normalizeIdeaMarkdown(expected), expected)
+})
+
+test('长篇卡片预览限制清单和单行长度，保留跨段引用与图片', () => {
+  const list = '- [ ] 任务\r\n'.repeat(200)
+  const preview = previewSource(list)
+  assert.equal(preview, '- [ ] 任务\r\n'.repeat(12).trimEnd())
+  const longLine = '字'.repeat(899) + '🌙' + '末尾'.repeat(500)
+  assert.equal(previewSource(longLine), '字'.repeat(899))
+  const reference = '[文献][1]\n\n' + list + '\n[1]: https://example.org'
+  const image = '![图](data:image/png;base64,' + 'abcd'.repeat(300) + ')'
+  for (const text of [reference, image, '## 短文\n\n正文']) assert.equal(previewSource(text), text)
+  assert.ok(previewSource('\n'.repeat(1200) + list).startsWith('- [ ]'))
+})
+
+test('快速擦除跨过细线和粗点，保留顺序，未命中时沿用原列表', () => {
+  const stroke = (x, y, width = 2) => ({ tool: 'pen', color: '#000000', width, points: [x, y, 1] })
+  const first = stroke(15, 35)
+  const last = stroke(60, 45)
+  const line = { ...stroke(50, 0), points: [50, -30, 1, 50, 30, 1] }
+  const strokes = [first, line, stroke(80, 13, 20), last]
+  assert.equal(eraseBetween(strokes, { x: -50, y: 0 }, { x: -10, y: 0 }, 6), strokes)
+  assert.deepEqual(eraseBetween(strokes, { x: 0, y: 0 }, { x: 100, y: 0 }, 6), [first, last])
+  assert.equal(strokes.length, 4)
+  assert.deepEqual(eraseBetween([first], { x: 15, y: 35 }, { x: 15, y: 35 }, 6), [])
 })
 
 test('归档按本地创建时间倒序分月，置顶和编辑不影响顺序，同一念头只计一次标签', () => {
@@ -143,6 +169,23 @@ test('手绘念头可单独保存、导入和恢复，损坏的笔画不会进�
   const repaired = parseBackup(JSON.stringify(invalid))
   assert.equal(repaired.changes.ideas.repaired, 1)
   assert.deepEqual(repaired.data.ideas, [sketch])
+})
+
+test('多词搜索按标题前缀和命中词数排序，翻页保留同分顺序和分组总数', () => {
+  const ideas = [
+    idea('body', '手记\n秋天 河边'), idea('mixed', '秋天\n河边'),
+    idea('title', '河边的秋天'), idea('first', '秋天 河边'), idea('second', '秋天 河边 随记'),
+    idea('partial', '秋天'),
+  ]
+  const goals = [{ ...goal('walk', [{ ...task('step'), title: '河边' }]), title: '秋天' }]
+  const search = createSearchIndex({ ideas, goals, fire: [], draft: null })
+  const query = limit => search('秋天 河边', { ideas: limit, goals: limit, fire: limit })
+  const page = query(2)
+  assert.equal(page.ideas.total, 5)
+  assert.deepEqual(page.ideas.results.map(item => item.target.id), ['first', 'second'])
+  assert.deepEqual(page.goals.results.map(item => item.target.id), ['step'])
+  assert.deepEqual(query(10).ideas.results.map(item => item.target.id), ['first', 'second', 'title', 'mixed', 'body'])
+  assert.equal(search('找不到', { ideas: 2, goals: 2, fire: 2 }).ideas.total, 0)
 })
 
 test('搜索保留原始字符和高亮范围，裁剪长行时不拆开 emoji', () => {
@@ -343,6 +386,19 @@ test('过期撤回对同一毫秒内的新完成无效', () => {
 test('目标按完成状态分组', () => {
   const goals = [goal('g'), goal('done', [{ ...task('d'), done: true, completedAt: 2 }])]
   assert.deepEqual(groupGoals(goals, 'newest').completed.map((item) => item.id), ['done'])
+})
+
+test('勾选和撤回刷新进度与完成时间排序，原目标不受影响', () => {
+  const active = goal('g')
+  const done = goal('done', [{ ...task('d'), done: true, completedAt: 2 }])
+  const initial = { ...createEmptyData(), goals: [active, done] }
+  assert.deepEqual(groupGoals(initial.goals, 'progress').active, [active])
+  const action = { type: 'task/toggle', goalId: 'g', taskId: 'step', completionId: 'c' }
+  const next = reduceData(initial, action, 3)
+  assert.deepEqual(groupGoals(next.goals, 'progress').completed.map(g => g.id), ['g', 'done'])
+  assert.deepEqual(groupGoals(initial.goals, 'progress').completed, [done])
+  const undone = reduceData(next, { ...action, type: 'task/undoComplete' }, 4)
+  assert.deepEqual(groupGoals(undone.goals, 'progress').completed, [done])
 })
 
 test('旧备份保留分类和日期，按新建时间排序，搜索忽略旧字段', () => {

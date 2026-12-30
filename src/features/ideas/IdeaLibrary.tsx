@@ -56,6 +56,7 @@ export function IdeaLibrary({ archive, browse, onShowIdeas, ...actions }: IdeaLi
       <div className="idea-library" inert={browse.overlay}>
         {archive ? (
           <ArchiveView ideas={data.ideas} tags={tags} onTag={onTag}
+            restoringScroll={actions.restoringScroll}
             onOpenIdea={actions.onOpenIdea} onEditorIntent={actions.onEditorIntent} />
         ) : (
           <IdeasView {...actions} tags={tags} filter={filter} onFilter={applyFilter} />

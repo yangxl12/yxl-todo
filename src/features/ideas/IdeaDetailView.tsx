@@ -14,7 +14,7 @@ import { useToast } from '../../components/Toast'
 import { writeClipboard } from '../../lib/clipboard'
 import { formatRecordTime } from '../../lib/date'
 import { clearDraft, loadDraft, saveDraft } from '../../lib/draft'
-import { useApp } from '../../lib/store'
+import { useApp, useSaveState } from '../../lib/store'
 import { collectTags } from '../../lib/tags'
 import type { DrawingStroke, Idea } from '../../lib/types'
 import { useTrashAction } from '../../lib/useTrashAction'
@@ -50,16 +50,16 @@ const CARET_AIR = 16
  * first word or photo, so leaving the page never strands what was typed.
  */
 export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailViewProps) {
-  const { data, dispatch, flushSave, getData, saveStatus } = useApp()
+  const { data, dispatch, flushSave, getData } = useApp()
+  const { saveStatus } = useSaveState()
   const { showToast } = useToast()
   const moveToTrash = useTrashAction()
   const composing = ideaId === null
   const [localId] = useState(() => ideaId ?? newId())
-  const idea = data.ideas.find((item) => item.id === localId) ?? null
+  const idea = useMemo(() => data.ideas.find(item => item.id === localId) ?? null, [data.ideas, localId])
   const images = idea?.images ?? []
   const drawing = idea?.drawing ?? []
   const hasDrawing = drawing.length > 0
-  const allTags = useMemo(() => collectTags(data.ideas), [data.ideas])
   const [initialDraft] = useState(() => (composing ? loadDraft() : null))
   const [text, setText] = useState(idea?.text ?? initialDraft?.text ?? '')
   const [tags, setTags] = useState<string[]>(idea?.tags ?? initialDraft?.tags ?? [])
@@ -67,6 +67,7 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
   const [aiOpen, setAiOpen] = useState(false)
   const [drawingOpen, setDrawingOpen] = useState(false)
   const [tagOpen, setTagOpen] = useState(false)
+  const allTags = useMemo(() => tagOpen ? collectTags(data.ideas) : [], [tagOpen, data.ideas])
   const [aiUndo, setAiUndo] = useState<string | null>(null)
   const [source, setSource] = useState(false)
   const [history, setHistory] = useState<IdeaEditorHistory>({ canUndo: false, canRedo: false })
@@ -278,7 +279,8 @@ export default function IdeaDetailView({ ideaId, onBack, onChat }: IdeaDetailVie
     setAiUndo(null)
     scheduleCatchUp()
     if (next.trim() || images.length || hasDrawing) {
-      if (ensureIdea(next)) dispatch({ type: 'idea/update', id: localId, patch: { text: next, tags } })
+      if (created.current) dispatch({ type: 'idea/update', id: localId, patch: { text: next, tags } })
+      else ensureIdea(next)
       return
     }
     // Undoing the first edit should leave an empty composer without an auto-created card.

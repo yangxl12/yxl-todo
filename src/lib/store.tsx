@@ -24,13 +24,16 @@ interface Recovery {
   restorable: boolean
 }
 
+interface SaveState {
+  savedInFallback: boolean
+  saveStatus: SaveStatus
+  recovery: Recovery[]
+}
+
 interface AppContextValue {
   data: AppData
   ready: boolean
   problem: LoadedProblem | null
-  savedInFallback: boolean
-  saveStatus: SaveStatus
-  recovery: Recovery[]
   dispatch: (action: AppAction) => boolean
   getData: () => AppData
   deleteRecord: (target: TrashTarget) => Promise<DeleteResult>
@@ -46,6 +49,7 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
+const SaveContext = createContext<SaveState | null>(null)
 
 function reconcileJournal(journal: EditJournal, revision: string): EditJournal {
   if (journal.attempt?.revision !== revision) return journal
@@ -218,7 +222,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const items = await getRecovery()
     const journalStore = getEditJournal()
     const sameTab = items.find((item) => item.key === journalStore.previousKey)
-    setRecovery(items)
+    if (items.length) setRecovery(items)
     if (sameTab && recover(sameTab)) void flushSave()
   }, [adopt, flushSave, getRecovery, recover])
 
@@ -247,25 +251,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [adopt])
 
   useEffect(() => {
+    // Returning to a tab usually sends both visibilitychange and focus.
+    let refreshTimer: number | undefined
+    const scheduleRefresh = () => {
+      window.clearTimeout(refreshTimer)
+      refreshTimer = window.setTimeout(() => void refresh(), 32)
+    }
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') void flushSave()
-      else void refresh()
+      else scheduleRefresh()
     }
-    const onPageHide = () => void flushSave()
+    const onPageHide = (event: PageTransitionEvent) => {
+      if (!event.persisted && changes.current.length) getEditJournal().markLeaving()
+      void flushSave()
+    }
     const onStorage = (event: StorageEvent) => {
-      if (event.key === CHANGE_KEY) void refresh()
+      if (event.key !== CHANGE_KEY || event.newValue === base.current) return
+      window.clearTimeout(refreshTimer)
+      void refresh()
     }
-    const onFocus = () => void refresh()
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', onPageHide)
     window.addEventListener('storage', onStorage)
-    window.addEventListener('focus', onFocus)
+    window.addEventListener('focus', scheduleRefresh)
     return () => {
+      window.clearTimeout(refreshTimer)
       window.clearTimeout(timer.current)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', onPageHide)
       window.removeEventListener('storage', onStorage)
-      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('focus', scheduleRefresh)
     }
   }, [flushSave, refresh])
 
@@ -395,12 +410,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [dispatch, flushSave])
 
   const value = useMemo<AppContextValue>(() => ({
-    data, ready, problem, savedInFallback, saveStatus, recovery, dispatch, getData, deleteRecord, restoreRecord,
+    data, ready, problem, dispatch, getData, deleteRecord, restoreRecord,
     flushSave, retryLoad, resolveCopies, restoreJournal, keepLatest, restoreIdeaCopies, replaceData, saveToPrimary,
-  }), [data, ready, problem, savedInFallback, saveStatus, recovery, dispatch, getData, deleteRecord, restoreRecord,
+  }), [data, ready, problem, dispatch, getData, deleteRecord, restoreRecord,
     flushSave, retryLoad, resolveCopies, restoreJournal, keepLatest, restoreIdeaCopies, replaceData, saveToPrimary])
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+  const save = useMemo(() => ({ savedInFallback, saveStatus, recovery }), [savedInFallback, saveStatus, recovery])
+  return (
+    <AppContext.Provider value={value}>
+      <SaveContext.Provider value={save}>{children}</SaveContext.Provider>
+    </AppContext.Provider>
+  )
+}
+
+export function useSaveState(): SaveState {
+  const context = useContext(SaveContext)
+  if (!context) throw new Error('useSaveState must be used inside AppProvider')
+  return context
 }
 
 export function useApp(): AppContextValue {

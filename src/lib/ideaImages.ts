@@ -15,6 +15,6 @@ export function isIdeaImage(value: unknown): value is string {
 }
 
 export function ideaLabel(idea: Idea): string {
-  if (!idea.text.trim() && idea.drawing?.length) return '手绘念头'
-  return !idea.text.trim() && idea.images?.length ? `图片念头 · ${idea.images.length} 张` : idea.text
+  if (idea.drawing?.length && !idea.text.trim()) return '手绘念头'
+  return idea.images?.length && !idea.text.trim() ? `图片念头 · ${idea.images.length} 张` : idea.text
 }

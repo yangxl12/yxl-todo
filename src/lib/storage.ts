@@ -153,20 +153,18 @@ export async function loadArchivedCopy(): Promise<AppData | null> {
   }
 }
 
-function transact(expected: string, next: Snapshot, archive?: Copy): Promise<boolean> {
+function transact(expected: string, prepare: (current: Copy) => Snapshot, archive?: Copy): Promise<Snapshot | null> {
   return openDatabase().then((db) => new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, 'readwrite')
     const store = transaction.objectStore(STORE_NAME)
     const request = store.get(STATE_KEY)
-    let matched = false
+    let next: Snapshot | null = null
     let failure: unknown
     request.onsuccess = () => {
       try {
-        const raw: unknown = request.result
-        const revision = isRecord(raw) && raw.format === 1 && typeof raw.revision === 'string'
-          ? raw.revision : readPrimary(raw).copy.revision
-        if (revision !== expected) return
-        matched = true
+        const current = readPrimary(request.result).copy
+        if (current.revision !== expected) return
+        next = prepare(current)
         if (archive) {
           store.put({ ...archive.data, prefs: { ...archive.data.prefs, apiKey: '' } }, RECOVERY_KEY)
         } else if (next.cleared) {
@@ -178,7 +176,7 @@ function transact(expected: string, next: Snapshot, archive?: Copy): Promise<boo
         transaction.abort()
       }
     }
-    transaction.oncomplete = () => resolve(matched)
+    transaction.oncomplete = () => resolve(next)
     transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Local write aborted'))
   }))
 }
@@ -205,13 +203,31 @@ export function commitState(
 ): Promise<SaveResult> {
   const { recovery, primaryOnly, clearArchive } = options
   return underLock<SaveResult>(async (locked) => {
-    const primary = await getPrimary().catch(() => null)
     let fallback: Secondary | null
     try {
       fallback = readFallback()
     } catch {
       return { status: 'failed' }
     }
+    const snapshot = (sequence: number, cleared = false): Snapshot => ({
+      format: 1, revision, sequence: sequence + 1, data,
+      ...(clearArchive || cleared ? { cleared: true } : {}),
+    })
+
+    // The primary alone needs just one transaction. Validate the existing
+    // snapshot and compare revisions inside the same transaction as the put.
+    if (!fallback) {
+      try {
+        const copy = await transact(base, current => snapshot(current.sequence))
+        return copy ? { status: 'saved', copy, source: 'primary' } : { status: 'conflict' }
+      } catch {
+        if (!locked || recovery || primaryOnly) return { status: 'failed' }
+        // Read-only access may still work. Verify the anchor before falling
+        // back, even if opening the write transaction itself failed.
+      }
+    }
+
+    const primary = await getPrimary().catch(() => null)
     const loaded = select(primary, fallback)
     const current = 'current' in loaded ? loaded.current
       : recovery && loaded.status === 'diverged' &&
@@ -222,13 +238,10 @@ export function commitState(
       return { status: loaded.status === 'unreadable' ? 'failed' : 'conflict' }
     }
 
-    const next: Snapshot = {
-      format: 1,
-      revision,
-      sequence: Math.max(current.sequence, primary?.copy.sequence ?? 0, fallback?.copy.sequence ?? 0) + 1,
-      data,
-      ...(clearArchive || (loaded.status === 'fallback' && current.cleared) ? { cleared: true } : {}),
-    }
+    const next = snapshot(
+      Math.max(current.sequence, primary?.copy.sequence ?? 0, fallback?.copy.sequence ?? 0),
+      loaded.status === 'fallback' && current.cleared,
+    )
     // A browser without Web Locks can still use IndexedDB CAS. It must
     // leave emergency copies alone because it cannot coordinate the two layers.
     if (fallback && !locked) return { status: 'failed' }
@@ -250,21 +263,19 @@ export function commitState(
     const previousFallback = stageEmergency ? localStorage.getItem(FALLBACK_KEY) : null
     if (stageEmergency && !writeEmergency()) return { status: 'failed' }
 
-    if (primary) {
+    if (primary && fallback) {
       try {
         const archive = loaded.status === 'diverged'
           ? (current === loaded.primary ? loaded.fallback : loaded.primary)
           : undefined
-        if (!(await transact(primary.copy.revision, next, archive))) {
+        if (!(await transact(primary.copy.revision, () => next, archive))) {
           if (previousFallback !== null) localStorage.setItem(FALLBACK_KEY, previousFallback)
           return { status: 'conflict' }
         }
-        if (fallback) {
-          try {
-            localStorage.removeItem(FALLBACK_KEY)
-          } catch {
-            if (!stageEmergency) writeEmergency()
-          }
+        try {
+          localStorage.removeItem(FALLBACK_KEY)
+        } catch {
+          if (!stageEmergency) writeEmergency()
         }
         return { status: 'saved', copy: next, source: 'primary' }
       } catch {

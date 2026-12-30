@@ -34,6 +34,7 @@ export function paintStroke(ctx: CanvasRenderingContext2D, stroke: DrawingStroke
       ctx.fill()
     }
   } else {
+    let lineWidth = width
     let x = from ? (p[from - 3] + p[from]) / 2 : p[0]
     let y = from ? (p[from - 2] + p[from + 1]) / 2 : p[1]
     ctx.beginPath()
@@ -43,9 +44,9 @@ export function paintStroke(ctx: CanvasRenderingContext2D, stroke: DrawingStroke
       if (last && live) break
       if (tool === 'pen') {
         const size = width * p[i + 2]
-        if (size !== ctx.lineWidth) {
+        if (size && size !== lineWidth) {
           if (i > from) ctx.stroke()
-          ctx.lineWidth = size
+          ctx.lineWidth = lineWidth = size
           ctx.beginPath()
           ctx.moveTo(x, y)
         }

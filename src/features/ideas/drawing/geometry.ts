@@ -58,6 +58,10 @@ export function inside(box: Box, p: Point, pad = 0) {
   return p.x >= box.left - pad && p.x <= box.right + pad && p.y >= box.top - pad && p.y <= box.bottom + pad
 }
 
+export function overlaps(a: Box, b: Box, pad = 0) {
+  return a.left <= b.right + pad && a.right >= b.left - pad && a.top <= b.bottom + pad && a.bottom >= b.top - pad
+}
+
 export function hits(stroke: DrawingStroke, p: Point, tolerance: number) {
   if (!inside(bounds(stroke), p, tolerance)) return false
   const { points, width } = stroke
@@ -71,6 +75,31 @@ export function hits(stroke: DrawingStroke, p: Point, tolerance: number) {
     y = points[i + 1]
   }
   return false
+}
+
+// Skip strokes outside the entire sweep before sampling the gap between
+// events. Moving across empty paper should not copy the stroke list.
+export function eraseBetween(strokes: DrawingStroke[], from: Point, to: Point, radius: number) {
+  const sweep = boxBetween(from, to)
+  const steps = Math.max(1, Math.ceil(distance(from, to) / radius))
+  let remaining: DrawingStroke[] | undefined
+  for (let index = 0; index < strokes.length; index++) {
+    const stroke = strokes[index]
+    let erased = false
+    if (overlaps(bounds(stroke), sweep, radius)) {
+      for (let i = 1; i <= steps; i++) {
+        const x = from.x + (to.x - from.x) * i / steps
+        const y = from.y + (to.y - from.y) * i / steps
+        if (hits(stroke, { x, y }, radius)) {
+          erased = true
+          break
+        }
+      }
+    }
+    if (erased) remaining ??= strokes.slice(0, index)
+    else remaining?.push(stroke)
+  }
+  return remaining ?? strokes
 }
 
 export interface Handle extends Point { horizontal: number; vertical: number; rotate?: boolean }

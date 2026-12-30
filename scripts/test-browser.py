@@ -879,6 +879,34 @@ class BrowserTest(unittest.TestCase):
         paste({"text/plain": "# 注释", "text/html": '<pre><code class="language-python"># 注释</code></pre>'})
         expect(editor.locator(".cm-content")).to_have_text("# 注释")
 
+    def test_save_reads_once_and_checks_version_without_web_locks(self):
+        page = self.page
+        self.seed(library(idea("第一版")))
+        page.add_init_script("""
+          Object.defineProperty(navigator, "locks", {value: undefined});
+          window.reads = 0;
+          const read = IDBObjectStore.prototype.get;
+          IDBObjectStore.prototype.get = function(key) {
+            if (key === 'app-state') window.reads++;
+            return read.call(this, key);
+          };
+        """)
+        self.open_app()
+        page.evaluate("reads = 0")
+        page.locator(".idea-card-open").click()
+        self.edit_and_finish(page, "第二版")
+        page.wait_for_function("localStorage.getItem('shiyan:committed')")
+        self.assertEqual(page.evaluate("reads"), 1)
+        saved = page.evaluate(READ_DB, "raw")
+        self.assertEqual(saved["sequence"], 1)
+        self.assertEqual(saved["data"]["ideas"][0]["text"], "第二版")
+        # Simulate an independent writer that did not send a storage event.
+        page.evaluate(SEED_DB, dict(saved, sequence=2, revision="external", data=library(idea("外部更新"))))
+        page.locator(".idea-card-open").click()
+        self.edit_and_finish(page, "过期编辑")
+        expect(page.get_by_role("button", name="读取最新版")).to_be_visible()
+        self.assertEqual(page.evaluate(READ_DB)["ideas"][0]["text"], "外部更新")
+
     def test_boot_read_failure_leaves_legacy_data_untouched(self):
         text = "火" * 50001
         initial = library(idea(text))
@@ -968,6 +996,31 @@ class BrowserTest(unittest.TestCase):
         self.page.locator(".desktop-nav").get_by_role("button", name="目标").click()
         self.page.reload()
         self.assertEqual(self.page.evaluate(READ_DB)["ideas"][0]["text"], "点击完成后切页")
+
+    def test_pending_edit_is_recovered_by_the_leaving_tab_only(self):
+        page = self.page
+        # Some Firefox reloads report "navigate", just like a newly opened tab.
+        self.context.add_init_script("""
+          const entries = performance.getEntriesByType.bind(performance);
+          performance.getEntriesByType = type => type === 'navigation' ? [{type: 'navigate'}] : entries(type);
+        """)
+        self.seed(library(idea("原文")))
+        self.open_app()
+        page.evaluate("Object.assign(faults, { write: true, fallback: true })")
+        page.locator(".idea-card-open").click()
+        self.edit_and_finish(page, "离开前的修改")
+        expect(page.get_by_role("button", name="重试保存")).to_be_visible()
+        with self.context.expect_page() as opened:
+            page.evaluate("() => { window.open(location.href, '_blank') }")
+        other = opened.value
+        expect(other.locator(".idea-card-text")).to_have_text("原文")
+        other.wait_for_load_state("networkidle")
+        self.assertEqual(other.evaluate("puts"), 0)
+        other.close()
+        page.reload()
+        expect(page.locator(".idea-card-text")).to_have_text("离开前的修改")
+        page.wait_for_function("localStorage.getItem('shiyan:committed')")
+        self.assertEqual(page.evaluate(READ_DB)["ideas"][0]["text"], "离开前的修改")
 
     def test_stale_tab_retains_new_idea_and_same_record_edits(self):
         for same_record in (False, True):
@@ -2113,6 +2166,50 @@ class BrowserTest(unittest.TestCase):
         expect(dialog.get_by_role("status")).to_have_text("找到 11 条结果")
         dialog.locator(".search-result").last.click()
         expect(self.page.get_by_role("textbox", name="念头正文")).to_contain_text("独有的末尾标记")
+
+    def test_large_archive_grows_across_months_and_returns_to_loaded_row(self):
+        page = self.page
+        page.emulate_media(reduced_motion="reduce")
+        stamp = page.evaluate("new Date(2026, 5, 1).getTime()")
+        self.seed(library(*(dict(idea(f"归档记录 {i}", str(i)), createdAt=stamp-i*86400000)
+                            for i in range(145))))
+        self.open_app(tab="archive")
+        rows = page.locator(".archive-row")
+        expect(rows).to_have_count(60)
+        expect(page.locator(".archive-heading")).to_contain_text("共 145 则念头")
+        rows.last.scroll_into_view_if_needed()
+        expect(rows).to_have_count(120)
+        rows.nth(85).scroll_into_view_if_needed()
+        position = page.evaluate("scrollY")
+        rows.nth(85).click()
+        expect(page.get_by_role("textbox", name="念头正文")).to_have_text("归档记录 85")
+        page.go_back()
+        expect(rows.nth(85)).to_be_in_viewport()
+        self.assertEqual(page.evaluate("scrollY"), position)
+        rows.last.scroll_into_view_if_needed()
+        expect(rows).to_have_count(145)
+        expect(rows.last.locator("span")).to_have_text("归档记录 144")
+        self.assertEqual(len(set(page.locator(".archive-month h2").all_inner_texts())),
+                         page.locator(".archive-month").count())
+
+    def test_large_history_search_includes_unmounted_conversations(self):
+        page = self.page
+        state = library()
+        state["chats"] = [dict(id=str(i), messages=[
+            dict(id=f"u{i}", role="user", content=f"对话 {i}"),
+            dict(id=f"a{i}", role="assistant", content="Ｍｅｍｏ散步" if i == 132 else "阅读"),
+        ]) for i in range(140)]
+        self.seed(state)
+        self.open_app(tab="ai?view=history")
+        items = page.locator(".history-item")
+        expect(items).to_have_count(60)
+        items.last.scroll_into_view_if_needed()
+        expect(items).to_have_count(120)
+        field = page.get_by_role("searchbox", name="搜索对话")
+        field.fill("memo散步")
+        expect(items).to_have_text(["对话 132"])
+        field.fill("")
+        expect(items).to_have_count(60)
 
     def test_archive_opens_ideas_restores_scroll_and_filters_by_tag(self):
         page = self.page

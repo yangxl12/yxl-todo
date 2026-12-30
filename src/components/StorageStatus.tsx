@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { downloadBackup, downloadJson } from '../lib/backup'
-import { useApp } from '../lib/store'
+import { useApp, useSaveState } from '../lib/store'
 import { Button } from './Button'
 import { Icon } from './Icon'
 
@@ -53,7 +53,8 @@ export function StorageRecovery() {
 }
 
 export function StorageNotice() {
-  const { data, saveStatus, savedInFallback, recovery, flushSave, keepLatest, saveToPrimary, restoreJournal, restoreIdeaCopies } = useApp()
+  const { data, flushSave, keepLatest, saveToPrimary, restoreJournal, restoreIdeaCopies } = useApp()
+  const { saveStatus, savedInFallback, recovery } = useSaveState()
   const [fallbackFailed, setFallbackFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

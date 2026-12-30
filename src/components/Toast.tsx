@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -64,8 +65,9 @@ export function ToastProvider({ children, banner }: { children: ReactNode; banne
     [],
   )
 
+  const value = useMemo(() => ({ showToast, dismissToast }), [showToast, dismissToast])
   return (
-    <ToastContext.Provider value={{ showToast, dismissToast }}>
+    <ToastContext.Provider value={value}>
       {children}
       {toast || banner
         ? createPortal(

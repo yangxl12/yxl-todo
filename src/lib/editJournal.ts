@@ -4,6 +4,7 @@ import { newId } from './utils'
 
 const SESSION_KEY = 'shiyan:journal-owner'
 const PREFIX = 'shiyan:pending/'
+const EXIT_PREFIX = 'leaving:'
 
 export interface Change {
   action: AppAction
@@ -45,11 +46,14 @@ function openEditJournal() {
   let previousKey: string | null = null
   let previous: EditJournal | null = null
   try {
-    const storedKey = sessionStorage.getItem(SESSION_KEY)
-    // A newly opened tab can inherit a copy of its opener's sessionStorage.
-    if (storedKey?.startsWith(PREFIX) &&
-      performance.getEntriesByType('navigation').some((entry) =>
-        (entry as PerformanceNavigationTiming).type !== 'navigate')) {
+    const owner = sessionStorage.getItem(SESSION_KEY) ?? ''
+    const leaving = owner.startsWith(EXIT_PREFIX)
+    const storedKey = leaving ? owner.slice(EXIT_PREFIX.length) : owner
+    // A new tab can inherit its opener's sessionStorage. Only an exiting
+    // document marks its journal, even if Firefox reports a reload as navigate.
+    if (storedKey.startsWith(PREFIX) &&
+      (leaving || performance.getEntriesByType('navigation').some((entry) =>
+        (entry as PerformanceNavigationTiming).type !== 'navigate'))) {
       previousKey = storedKey
       const sessionCopy = read(sessionStorage.getItem(previousKey))
       let localCopy: EditJournal | null = null
@@ -68,6 +72,14 @@ function openEditJournal() {
 
   if (navigator.locks) {
     void navigator.locks.request(key, () => new Promise<void>(() => {})).catch(() => {})
+  }
+
+  function markLeaving() {
+    try {
+      sessionStorage.setItem(SESSION_KEY, EXIT_PREFIX + key)
+    } catch {
+      // Navigation timing and manual recovery remain available.
+    }
   }
 
   function remember(journal: EditJournal | null): boolean {
@@ -131,6 +143,6 @@ function openEditJournal() {
   return {
     get previous() { return previous },
     get previousKey() { return previousKey },
-    remember, archive, remove, abandoned,
+    remember, markLeaving, archive, remove, abandoned,
   }
 }

@@ -89,9 +89,12 @@ export function IdeasView({
   // Paint the first screenful before parsing the rest of the page. A scroll
   // restore needs its original list height in the first layout.
   const targetCount = Math.min(visibleCount, sortedIdeas.length)
-  const renderedCount = useProgressiveCount(targetCount, 8, restoringScroll)
+  const renderedCount = useProgressiveCount(targetCount, 4, restoringScroll)
   const shown = sortedIdeas.slice(0, renderedCount)
   const remaining = sortedIdeas.length - shown.length
+  const tagOptions = useMemo(() => [
+    { value: null, label: '全部' }, ...tags.map(([tag]) => ({ value: tag, label: tag })),
+  ], [tags])
 
   const { showToast } = useToast()
   const moveToTrash = useTrashAction()
@@ -120,7 +123,7 @@ export function IdeasView({
           title="念头筛选"
           filter={{
             label: '按标签筛选',
-            options: [{ value: null, label: '全部' }, ...tags.map(([tag]) => ({ value: tag, label: tag }))],
+            options: tagOptions,
             value: activeTag,
             onChange: setActiveTag,
           }}

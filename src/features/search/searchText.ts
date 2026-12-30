@@ -1,5 +1,5 @@
 /** Keep matching in the worker and emphasis in the UI on the same Unicode form. */
-export const normalizeSearch = (text: string) => text.normalize('NFKC').toLocaleLowerCase('zh-CN')
+export const normalizeSearch = (text: string) => text.normalize('NFKC').toLowerCase()
 
 // A cropped line must not start or end in the middle of a surrogate pair.
 export function safeOffset(text: string, index: number) {

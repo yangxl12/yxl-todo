@@ -2,6 +2,7 @@
 .goals-view { padding-bottom: var(--task-keyboard-inset, 0px); }
 .goal-list { display: flex; flex-direction: column; gap: var(--card-gap); }
 .goal-card {
+  content-visibility: auto;
   padding: 15px var(--card-inset) 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);

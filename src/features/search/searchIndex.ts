@@ -1,5 +1,5 @@
 import { PRIORITY_LABEL } from '../../lib/domains'
-import type { AppData, ComposerDraft } from '../../lib/types'
+import type { ComposerDraft, Goal, Idea, Task } from '../../lib/types'
 import { normalizeSearch as normalize, originalOffset, safeOffset } from './searchText'
 import type { FireItem } from '../fire/fireContent'
 
@@ -13,7 +13,9 @@ export type SearchTarget =
 export type SearchCategory = 'ideas' | 'goals' | 'fire'
 export type SearchLimits = Record<SearchCategory, number>
 
-export interface SearchSource extends Pick<AppData, 'ideas' | 'goals'> {
+export interface SearchSource {
+  ideas: Pick<Idea, 'id' | 'text' | 'tags'>[]
+  goals: (Pick<Goal, 'id' | 'title' | 'why'> & { tasks: Pick<Task, 'id' | 'title' | 'priority'>[] })[]
   fire: FireItem[]
   draft: ComposerDraft | null
 }
@@ -54,33 +56,41 @@ function ideaTitle(text: string) {
 }
 
 function buildSearchIndex({ ideas, draft, goals, fire }: SearchSource): IndexedEntry[] {
-  const entries: Entry[] = []
-  for (const idea of ideas) {
+  const entries: IndexedEntry[] = []
+  function add(entry: Entry) {
+    const normalizedDetail = entry.detail.map(normalize)
     entries.push({
+      ...entry, normalizedDetail,
+      normalizedTitle: entry.title === entry.detail[0] ? normalizedDetail[0] : normalize(entry.title),
+      normalizedContext: entry.context ? normalize(entry.context) : '',
+    })
+  }
+  for (const idea of ideas) {
+    add({
       target: { kind: 'idea', id: idea.id }, category: 'ideas', title: ideaTitle(idea.text),
       detail: [idea.text, ...idea.tags],
     })
   }
   if (draft) {
-    entries.push({
+    add({
       target: { kind: 'draft' }, category: 'ideas', title: ideaTitle(draft.text),
       context: '草稿', detail: [draft.text, ...draft.tags],
     })
   }
   for (const goal of goals) {
-    entries.push({
+    add({
       target: { kind: 'goal', id: goal.id }, category: 'goals', title: goal.title,
       detail: [goal.why],
     })
     for (const task of goal.tasks) {
-      entries.push({
+      add({
         target: { kind: 'task', id: task.id, goalId: goal.id }, category: 'goals', title: task.title,
         context: goal.title, detail: [PRIORITY_LABEL[task.priority]],
       })
     }
   }
   for (const item of fire) {
-    entries.push({
+    add({
       target: { kind: 'fire', id: item.id }, category: 'fire',
       title: item.kind === 'method' ? item.title : item.body,
       context: item.kind === 'method' ? item.theme : item.attribution,
@@ -89,15 +99,7 @@ function buildSearchIndex({ ideas, draft, goals, fire }: SearchSource): IndexedE
         : [item.theme, item.title, item.excerpt ?? '', item.note ?? '', item.practice ?? '', item.source, item.sourceUrl ?? ''],
     })
   }
-  return entries.map((entry) => {
-    const normalizedDetail = entry.detail.map(normalize)
-    return {
-      ...entry,
-      normalizedDetail,
-      normalizedTitle: entry.title === entry.detail[0] ? normalizedDetail[0] : normalize(entry.title),
-      normalizedContext: normalize(entry.context ?? ''),
-    }
-  })
+  return entries
 }
 
 function crop(text: string, offset: number, length: number) {
@@ -133,42 +135,50 @@ function snippet(text: string, normalized: string, terms: string[]) {
   return crop(text, start, 120)
 }
 
+// A title prefix ranks highest, followed by the number of title hits.
+// Buckets preserve the original order for tied entries without a full sort.
+function rank(index: IndexedEntry[], phrase: string, terms: string[]) {
+  const scores: IndexedEntry[][] = []
+  entries: for (const entry of index) {
+    let score = 0
+    for (const term of terms) {
+      if (entry.normalizedTitle.includes(term)) score++
+      else if (!entry.normalizedContext.includes(term) &&
+        !entry.normalizedDetail.some(field => field.includes(term))) continue entries
+    }
+    if (entry.normalizedTitle.startsWith(phrase)) score = terms.length + 1
+    const bucket = scores[score] ??= []
+    bucket.push(entry)
+  }
+  const matches: Record<SearchCategory, IndexedEntry[]> = { ideas: [], goals: [], fire: [] }
+  for (const bucket of scores.reverse()) {
+    if (bucket) for (const entry of bucket) matches[entry.category].push(entry)
+  }
+  return matches
+}
+
 export function createSearchIndex(source: SearchSource) {
   const index = buildSearchIndex(source)
   let previousQuery: string | undefined
   let terms: string[] = []
-  let matches: { entry: IndexedEntry; score: number }[] = []
+  let matches: ReturnType<typeof rank>
   return (query: string, limits: SearchLimits): SearchPage => {
     if (query !== previousQuery) {
       previousQuery = query
       const phrase = normalize(query).trim()
       terms = phrase.split(/\s+/)
-      matches = index.flatMap((entry) => {
-        const titleMatches = terms.filter((term) => entry.normalizedTitle.includes(term)).length
-        const matchesAll = titleMatches === terms.length || terms.every((term) =>
-          entry.normalizedTitle.includes(term) || entry.normalizedContext.includes(term)
-          || entry.normalizedDetail.some((field) => field.includes(term)),
-        )
-        if (!matchesAll) return []
-        return [{ entry, score: entry.normalizedTitle.startsWith(phrase) ? terms.length + 1 : titleMatches }]
-      }).sort((a, b) => b.score - a.score)
+      matches = rank(index, phrase, terms)
     }
-    const page: SearchPage = {
-      ideas: { total: 0, results: [] },
-      goals: { total: 0, results: [] },
-      fire: { total: 0, results: [] },
-    }
-    for (const { entry } of matches) {
-      const group = page[entry.category]
-      group.total += 1
-      if (group.results.length >= limits[entry.category]) continue
-      group.results.push({
+    function group(category: SearchCategory) {
+      const items = matches[category]
+      const results = items.slice(0, limits[category]).map(entry => ({
         target: entry.target,
         title: snippet(entry.title, entry.normalizedTitle, terms),
         context: entry.context && snippet(entry.context, entry.normalizedContext, terms),
         excerpt: excerptFor(entry, terms),
-      })
+      }))
+      return { total: items.length, results }
     }
-    return page
+    return { ideas: group('ideas'), goals: group('goals'), fire: group('fire') }
   }
 }
